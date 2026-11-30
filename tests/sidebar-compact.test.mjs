@@ -74,5 +74,35 @@ for (const [w, h, touch] of [[1280, 800, false], [390, 844, true]]) {
   t.check('a wide sidebar shows the label "New note", still on the find box\'s row', wide.label && wide.row, JSON.stringify(wide));
   await ctx.close();
 }
+{
+  // Review: the narrowest sidebar (180 px). Nothing is cut off: the tabs wrap, and the find box keeps room for its placeholder.
+  const { ctx, p } = await setup(1280, 800, false);
+  await p.evaluate(() => document.documentElement.style.setProperty('--side-w', '180px')); await H.settle(p, 200);
+  const r = await p.evaluate(() => { const side = document.getElementById('sidebar').getBoundingClientRect(), area = document.getElementById('side-sections'), f = document.getElementById('filter'), s = getComputedStyle(f), c = document.createElement('canvas').getContext('2d'); c.font = s.fontSize + ' ' + s.fontFamily;
+    return { tabsInside: [...document.querySelectorAll('#side-tabs button, #btn-new, #btn-today')].every(b => { const q = b.getBoundingClientRect(); return q.left >= side.left - 1 && q.right <= side.right + 1; }), sideways: area.scrollWidth - area.clientWidth,
+      placeholder: c.measureText(f.placeholder).width <= f.getBoundingClientRect().width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 2 + 1, side: side.width }; });
+  t.check('180 px sidebar: every tab and button is inside it, nothing scrolls sideways', r.tabsInside && r.sideways <= 0, JSON.stringify(r));
+  t.check('180 px sidebar: the find box still shows its placeholder', r.placeholder, JSON.stringify(r));
+  await p.click(tab('deleted-notes'), { timeout: 3000 }).catch(() => {}); await H.settle(p, 300);
+  t.check('180 px sidebar: Deleted can be tapped and opens its list', await p.evaluate(() => document.getElementById('deleted-notes').open));
+  await ctx.close();
+}
+{
+  // Review: on a phone, all of each Files-heading button takes the tap (the first file row used to lie over its bottom).
+  const { ctx, p } = await setup(390, 844, true);
+  const hits = await p.evaluate(() => ['btn-refresh', 'btn-collapse', 'btn-new-folder'].map(id => { const b = document.getElementById(id), q = b.getBoundingClientRect();
+    return { id, h: Math.round(q.height), top: document.elementFromPoint(q.left + q.width / 2, q.top + 2)?.closest('button') === b, bottom: document.elementFromPoint(q.left + q.width / 2, q.bottom - 2)?.closest('button') === b }; }));
+  t.check('phone: Refresh, Collapse all and New folder take a tap anywhere on their 38 px', hits.every(x => x.h >= 38 && x.top && x.bottom), JSON.stringify(hits));
+  await ctx.close();
+}
+{
+  // Review: messages name the buttons as they are shown now.
+  const gh = H.fakeGitHub({ files: {}, empty: true });
+  const ctx = await H.context(gh, { noCdn: true }); const p = await H.page(ctx); await H.signIn(p); p.setDefaultTimeout(5000);
+  await p.waitForFunction(() => /repository is empty/i.test(document.getElementById('tree').textContent));
+  t.check('an empty repository points to + (New note) beside the find box', /\+ \(New note\), beside the find box/.test(await p.textContent('#tree')), await p.textContent('#tree'));
+  t.check('the empty note area says the same', /\+ \(New note\) beside the find box/.test(await p.textContent('#placeholder')));
+  await ctx.close();
+}
 await H.stop();
 t.finish();

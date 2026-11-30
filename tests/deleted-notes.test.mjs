@@ -33,7 +33,7 @@ const open = async () => {
   await p.waitForFunction(() => !deletedLoading && /deleted in the last/.test(document.getElementById('deleted-status').textContent));
 };
 const rows = () => p.$$eval('#deleted-list > div small', e => e.map(s => s.textContent.split(' · ')[0]));
-t.check('Recently deleted is in the sidebar', await p.locator('#deleted-notes summary').textContent() === 'Recently deleted');
+t.check('Recently deleted is in the sidebar', await p.locator('#side-tabs [aria-controls="deleted-notes"]').isVisible() && await p.locator('#side-tabs [aria-controls="deleted-notes"]').getAttribute('title') === 'Recently deleted notes');
 await open();
 const listed = await rows();
 t.check('a deleted note is listed, with its folder and when', listed.includes('Garden/Plan.md') &&

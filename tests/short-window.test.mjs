@@ -49,14 +49,16 @@ for (const [w, h] of [[844, 390], [390, 600]]) {
     if (w <= 820) { await p.click('#btn-tree'); await H.still(p); }
   } else t.check(`${where}: tapping a row on screen opens that note`, false, 'no row on screen');
 
-  // With every section above open (Recent, Recently deleted, Tags), the list still keeps its rows on screen.
-  await p.evaluate(() => { for (const id of ['recent-notes', 'deleted-notes', 'tags-panel']) document.getElementById(id).open = true; });
-  await H.settle(p, 300);
-  rows = await visibleRows(p);
-  t.check(`${where}: with Recent, Recently deleted and Tags open, rows are still on screen`, rows.length >= 3, JSON.stringify({ rows, ...(await layout(p)) }));
+  // With each list above open in turn (Recent, Recently deleted, Tags: one at a time since N57), the list still keeps its rows on screen.
+  const each = [];
+  for (const id of ['recent-notes', 'deleted-notes', 'tags-panel']) {
+    await p.evaluate(id => { document.getElementById(id).open = true; }, id); await H.settle(p, 300);
+    each.push({ id, rows: await visibleRows(p), ...(await layout(p)) });
+  }
+  t.check(`${where}: with Recent, Recently deleted or Tags open, rows are still on screen`, each.every(e => e.rows.length >= 3), JSON.stringify(each));
 
   // The sections above Files are not lost: each heading can be scrolled to and touched.
-  const reach = await p.evaluate(() => ['#pinned-files .side-head', '#pin-tabs button', '#recent-notes summary', '#deleted-notes summary', '#tags-panel summary'].map(sel => {
+  const reach = await p.evaluate(() => ['#pinned-files .side-head', '#pin-tabs button', '#side-tabs [aria-controls="recent-notes"]', '#side-tabs [aria-controls="deleted-notes"]', '#side-tabs [aria-controls="tags-panel"]'].map(sel => {
     const el = document.querySelector(sel); el.scrollIntoView({ block: 'nearest' }); const q = el.getBoundingClientRect();
     return { sel, ok: q.top >= -1 && q.bottom <= innerHeight + 1 && el.contains(document.elementFromPoint(q.left + 10, q.top + q.height / 2)) };
   }));
@@ -79,7 +81,7 @@ for (const [w, h] of [[844, 390], [390, 600]]) {
   // while showing a row or two of itself, so the sections under it could not be reached.
   for (const [w, h] of [[844, 390], [740, 360], [390, 600], [1280, 800]]) {
     let { ctx, p } = await setup(w, h, MANY);
-    await p.evaluate(() => { for (const id of ['recent-notes', 'deleted-notes', 'tags-panel']) document.getElementById(id).open = true; });
+    await p.evaluate(() => { document.getElementById('tags-panel').open = true; });   // the longest of the three here (N57: one open at a time)
     await p.waitForFunction(() => document.querySelectorAll('#tag-counts button').length > 3).catch(() => {}); await H.settle(p, 300);
     const inner = await p.evaluate(() => [...document.querySelectorAll('#side-sections *')].filter(e => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)).map(e => e.id || e.className));
     t.check(`${w}×${h}: nothing inside the sections area scrolls on its own`, inner.length === 0, JSON.stringify(inner));
@@ -112,7 +114,7 @@ for (const [w, h] of [[844, 390], [390, 600]]) {
   await p.evaluate(() => openFile('Pin 7.md')); await p.waitForFunction(() => current?.path === 'Pin 7.md' && current.sha);
   await p.evaluate(() => [...document.querySelectorAll('#tag-chips button')].find(b => b.textContent === '#shared').click());
   await H.settle(p, 300);
-  const seen = await p.evaluate(() => { const s = document.querySelector('#tags-panel summary').getBoundingClientRect(), a = document.getElementById('side-sections').getBoundingClientRect(); return { ok: document.getElementById('tags-panel').open && s.top >= a.top - 1 && s.bottom <= a.bottom + 1, s: [s.top, s.bottom], a: [a.top, a.bottom] }; });
+  const seen = await p.evaluate(() => { const s = document.querySelector('#side-tabs [aria-controls="tags-panel"]').getBoundingClientRect(), a = document.getElementById('side-sections').getBoundingClientRect(); return { ok: document.getElementById('tags-panel').open && s.top >= a.top - 1 && s.bottom <= a.bottom + 1, s: [s.top, s.bottom], a: [a.top, a.bottom] }; });
   t.check('844×390: tapping an inline #tag shows the Tags panel, scrolled into view', seen.ok, JSON.stringify(seen));
   await ctx.close();
 }

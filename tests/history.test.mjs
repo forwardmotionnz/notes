@@ -17,7 +17,8 @@ async function setup(opts={}) {
   return {gh,ctx,p};
 }
 async function recent(p) {
-  await p.evaluate(()=>{const d=document.getElementById('recent-notes');d.open=false;d.open=true;});
+  // Clear the last load's status first: the reload starts on the toggle event, a moment later, and until then the old status (and the old list) would satisfy the wait. As in deleted-notes.
+  await p.evaluate(()=>{const d=document.getElementById('recent-notes');document.getElementById('recent-status').textContent='';d.open=false;d.open=true;});
   await p.waitForFunction(()=>!recentLoading&&/first 20 notes|No recent/.test(document.querySelector('#recent-status').textContent));
   return p.evaluate(()=>[...document.querySelectorAll('#recent-list button')].map(b=>({text:b.textContent,fresh:b.classList.contains('fresh')})));
 }

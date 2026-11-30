@@ -104,7 +104,7 @@ elsewhere creates a differently named one, the app follows it and says so.
 
 ## Writing, saving and organising
 
-**Today** in Files opens your daily note using your device's local date.
+**Today** (the calendar beside the find box) opens your daily note using your device's local date.
 Without Obsidian settings it uses `Daily/YYYY-MM-DD.md`. If your vault has
 `.obsidian/daily-notes.json`, Padgit reads its folder, format and template
 without changing that file. An empty folder means the repository root.
@@ -131,9 +131,12 @@ invalid settings show an explanation and leave the current note alone.
   and scrolls Files to it; folders you opened stay open, and the keyboard
   stays where it was. **Collapse all** (the button beside New folder in the
   Files heading) closes every folder at once; it only changes the list.
+  **Refresh**, in the same heading, reloads the list from the repository.
+  Above Files, **Recent**, **Tags** and **Deleted** are tabs: each opens its
+  list, one at a time, and tapping it again closes it.
   While you scroll a long folder, the folders it is in stay at the top of
   the list, so you can always see where a note is
-- **New note** asks for a name and a folder: it starts in the folder of the
+- **New note** (the **+** beside the find box) asks for a name and a folder: it starts in the folder of the
   note you have open, lists every folder in the repository, and offers **New
   folder…** for one that does not exist yet (it is made when the note is first
   saved). The line underneath shows exactly where the note will go; if a note
@@ -167,7 +170,7 @@ invalid settings show an explanation and leave the current note alone.
   github.com the file's history (or the commit that deleted it) lets you
   copy it back. If it changed elsewhere since you opened it, it is not
   deleted.
-- **Recently deleted**, under Recent in Files, lists notes deleted in the
+- **Recently deleted** (the **Deleted** tab above Files) lists notes deleted in the
   last 30 changes to the repository (here or anywhere else), newest first.
   **Restore** brings a note back as it was just before its latest deletion,
   in one commit, and opens it. It never overwrites a note made at that name
@@ -425,7 +428,7 @@ unavailable files. Refresh Files to pick up repository changes, then reopen
 Linked from. If the Markdown library fails to load, the section explains why
 it is unavailable; editing remains available.
 
-Expand **Tags** in Files to find Markdown notes by tag. Counts include nested
+Open the **Tags** tab above Files to find Markdown notes by tag. Counts include nested
 tags (`project` includes `project/notes`) and ignore case. Opening the section
 scans up to 300 loaded Markdown notes using the shared reader; skipped or
 unavailable notes are reported. Close and reopen it to refresh.
@@ -439,7 +442,7 @@ Simple YAML tag lists and scalar tags are supported. Complex or ambiguous
 frontmatter must be edited in the source; the tag controls explain this without
 rewriting it. No tag index is written into your repository or browser storage.
 
-Expand **Recent** in Files for recently opened notes and repository changes,
+Open the **Recent** tab above Files for recently opened notes and repository changes,
 with the first heading, a short preview and a time. Local drafts take precedence.
 The list reads history only when expanded: up to 10 commits, the first 100 files
 in each commit and 20 notes. It is a bounded view, not a complete activity log.

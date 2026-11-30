@@ -7,7 +7,7 @@ const sha='a'.repeat(40);let historyReads=0;
 await c.route('https://api.github.com/**/commits**',r=>{historyReads++;const detail=new URL(r.request().url()).pathname.endsWith('/'+sha);return r.fulfill({contentType:'application/json',body:JSON.stringify(detail?{files:[{filename:'b.md',status:'modified'},{filename:'.secret.md',status:'modified'}]}:[{sha,commit:{committer:{date:'2026-09-28T12:00:00Z'}}}])});});
 const exists=await p.locator('#recent-notes').count();t.check('Recent section exists',exists===1);
 if(exists){
- t.check('history loads only on demand',historyReads===0);await p.evaluate(()=>openFile('a.md'));await p.locator('#recent-notes summary').click();await p.waitForFunction(()=>!recentLoading&&document.querySelector('#recent-status').textContent.includes('10 commits'));
+ t.check('history loads only on demand',historyReads===0);await p.evaluate(()=>openFile('a.md'));await p.locator('#side-tabs [aria-controls="recent-notes"]').click();await p.waitForFunction(()=>!recentLoading&&document.querySelector('#recent-status').textContent.includes('10 commits'));
  const text=await p.textContent('#recent-list');t.check('recently opened and repository changes have titles and previews',text.includes('Alpha')&&text.includes('A useful preview')&&text.includes('Beta')&&text.includes('Changed elsewhere'));
  t.check('times and bounded history are described',/2026|202[7-9]/.test(text)&&/10 commits/.test(await p.textContent('#recent-status')));
  t.check('hidden notes never appear',!text.includes('private')&&!text.includes('.secret'));

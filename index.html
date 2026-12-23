@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-it75xJdjOH64lOlWtUSnlLKe0P4DJ5jl4xp1MKfdRuc=' 'sha256-faP7KHx2ZpdjdBHjEkM6sYJAczNpp8q8yqxgk5Wlf1M=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-it75xJdjOH64lOlWtUSnlLKe0P4DJ5jl4xp1MKfdRuc=' 'sha256-+Il9b1Xgu5THDKuF3kAbGJo9iVtXJFv4GrdS6vJpMlI=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -22,9 +22,9 @@ Provider calls stay in PROVIDER/AUTH. MIT licensed; see LICENSE. -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" integrity="sha384-zaeBlB/vwYsDRSlFajnDd7OydJ0cWk+c2OWybl3eSUf6hW2EbhlCsQPqKr3gkznT" crossorigin="anonymous">
 <style>
 :root{color-scheme:light;--bg: #ffffff;--bg-soft: #f5f7f5;--bg-sunk: #ebefec;--bg-hover: #eaefeb;--fg: #1b1f1c;--fg-soft: #5d6660;--muted: var(--fg-soft);--line: #e0e5e1;--accent: #2f6f4f;--accent-soft: #e2eee6;--danger: #b3261e;--radius: 8px;--shadow: 0 1px 2px rgba(20,30,24,.06), 0 12px 32px rgba(20,30,24,.14);--c-note: #1d5fb4;--c-abstract: #0f6f77;--c-tip: #2f6f4f;--c-success: #2f6f4f;--c-question: #8a5a00;--c-warning: #8a5a00;--c-danger: #b3261e;--c-example: #6b3fa0;--c-quote: #5d6660;--mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;--sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;--serif: Charter, "Bitstream Charter", "Iowan Old Style", "Sitka Text", Cambria, Georgia, serif;}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg: #151816;--bg-soft: #1a1d1b;--bg-sunk: #101311;--bg-hover: #242926;--fg: #e4e8e5;--fg-soft: #9ea7a1;--line: #2b312d;--accent: #7fc8a0;--accent-soft: #1f2e25;--danger: #f2837c;--shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 36px rgba(0,0,0,.55);--c-note: #8ab4f8;--c-abstract: #6fd0d6;--c-tip: #7fc8a0;--c-success: #7fc8a0;--c-question: #e0b456;--c-warning: #e0b456;--c-danger: #f2837c;--c-example: #c3a6f0;--c-quote: #9ea7a1;color-scheme:dark;}
+@media screen and (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg: #151816;--bg-soft: #1a1d1b;--bg-sunk: #101311;--bg-hover: #242926;--fg: #e4e8e5;--fg-soft: #9ea7a1;--line: #2b312d;--accent: #7fc8a0;--accent-soft: #1f2e25;--danger: #f2837c;--shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 36px rgba(0,0,0,.55);--c-note: #8ab4f8;--c-abstract: #6fd0d6;--c-tip: #7fc8a0;--c-success: #7fc8a0;--c-question: #e0b456;--c-warning: #e0b456;--c-danger: #f2837c;--c-example: #c3a6f0;--c-quote: #9ea7a1;color-scheme:dark;}
 }
-:root[data-theme="dark"]{--bg: #151816;--bg-soft: #1a1d1b;--bg-sunk: #101311;--bg-hover: #242926;--fg: #e4e8e5;--fg-soft: #9ea7a1;--line: #2b312d;--accent: #7fc8a0;--accent-soft: #1f2e25;--danger: #f2837c;--shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 36px rgba(0,0,0,.55);--c-note: #8ab4f8;--c-abstract: #6fd0d6;--c-tip: #7fc8a0;--c-success: #7fc8a0;--c-question: #e0b456;--c-warning: #e0b456;--c-danger: #f2837c;--c-example: #c3a6f0;--c-quote: #9ea7a1;color-scheme:dark;}
+@media screen{:root[data-theme="dark"]{--bg: #151816;--bg-soft: #1a1d1b;--bg-sunk: #101311;--bg-hover: #242926;--fg: #e4e8e5;--fg-soft: #9ea7a1;--line: #2b312d;--accent: #7fc8a0;--accent-soft: #1f2e25;--danger: #f2837c;--shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 36px rgba(0,0,0,.55);--c-note: #8ab4f8;--c-abstract: #6fd0d6;--c-tip: #7fc8a0;--c-success: #7fc8a0;--c-question: #e0b456;--c-warning: #e0b456;--c-danger: #f2837c;--c-example: #c3a6f0;--c-quote: #9ea7a1;color-scheme:dark;}}
 *{box-sizing:border-box;}
 html, body{height:100%;margin:0;}
 body{font-family:var(--sans);background:var(--bg);color:var(--fg);font-size:15px;line-height:1.5;overflow:hidden;}
@@ -156,7 +156,7 @@ body.preview-view #editor-pane{display:none;}
 #preview pre{white-space:pre-wrap;background:var(--bg-soft);padding:12px;border:1px solid var(--line);}
 #preview table{border-collapse:collapse;display:block;overflow:auto;overflow-wrap:break-word;}   /* not anywhere: that broke words inside cells to fit; a wide table scrolls */
 #preview th, #preview td{border:1px solid var(--line);padding:6px;}
-#preview input{width:auto;}
+input[data-task]{width:auto;}
 #preview .frontmatter{font-size:12px;color:var(--fg-soft);}
 #preview a{color:var(--accent);}
 #preview img{max-width:100%;height:auto;display:block;margin:8px 0;}
@@ -245,7 +245,7 @@ header{position:relative;min-height:52px;gap:4px;padding:6px 10px;padding-top:ma
 #btn-save .saving, #btn-save.busy .saved{display:none;}
 #btn-save.busy .saving{display:inline;}
 #btn-save.busy .dot{background:none;border:1.5px solid currentColor;}
-body:not(.has-note) #btn-save, body:not(.has-note) #btn-preview{visibility:hidden;}
+#btn-save.unsaved:disabled, body:not(.has-note) #btn-save, body:not(.has-note) #btn-preview{visibility:hidden;}
 #btn-save:not(:disabled){background:var(--accent-soft);color:var(--accent);font-weight:600;}
 #btn-save:not(:disabled) .dot{background:none;border:1.5px solid currentColor;}
 #btn-save:not(:disabled):hover{filter:brightness(.97);}
@@ -429,6 +429,8 @@ header:has(#btn-discard:not([hidden])) #btn-save:not(:disabled) .to-save{display
 #preview pre{border-radius:var(--radius);background:var(--bg-soft);}
 #preview pre code{background:none;padding:0;}
 #preview .frontmatter{border-radius:var(--radius);}
+#preview mark{background:rgba(230,180,60,.35);color:inherit;border-radius:3px;padding:0 2px;}
+#preview sup{line-height:0;}#preview sup a{padding:0 3px;text-decoration:none;}
 #preview .props{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px;background:none;border:0;padding:0;}
 .chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:24px;padding:2px 10px;border-radius:999px;background:var(--bg-sunk);color:var(--fg-soft);font-size:12.5px;line-height:1.3;overflow-wrap:anywhere;}
 .chip svg{width:13px;height:13px;}
@@ -439,8 +441,9 @@ header:has(#btn-discard:not([hidden])) #btn-save:not(:disabled) .to-save{display
 #preview li > ul:has(> li > .task), #preview li > ol:has(> li > .task){padding-left:28px;}
 .task{position:relative;display:flex;align-items:flex-start;gap:10px;margin:0 -8px 2px;padding:4px 8px;border-radius:var(--radius);color:var(--fg);}
 .task:hover, .task:focus-within{background:var(--bg-hover);}
-.task label{flex:none;display:flex;margin:0;padding:.28em 0 0;cursor:pointer;}
-.task input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer;}
+.task label{position:relative;flex:none;display:flex;margin:0;padding:.28em 0 0;cursor:pointer;}
+.task label::after{content:"";position:absolute;inset:-5px -8px -9px -12px;}   /* room for a finger, without reaching the text or the next row */
+.task input[type=checkbox]{position:relative;z-index:1;width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer;}
 .task-text{flex:1;min-width:0;cursor:text;overflow-wrap:anywhere;}
 .task.done .task-text{color:var(--fg-soft);text-decoration:line-through;}
 .task-tools{flex:none;display:flex;align-items:center;opacity:0;}
@@ -475,6 +478,15 @@ details.callout[open] summary.callout-title::after{transform:rotate(45deg);}
 .callout-body>:first-child{margin-top:6px;}
 .callout-body>:last-child{margin-bottom:0;}
 .callout-body:empty{display:none;}
+/* N58: on paper, the whole note without the app around it */
+#print-text{display:none;}
+@media print{
+html, body, #shell, main, #note-workspace, #note-content, #preview{display:block;height:auto;overflow:visible;}
+header, #demo-bar, #sidebar, #sidebar-resize, #scrim, #note-tabs, #note-tags, #format-toolbar, #placeholder, #backlinks, #note-summary, #pin-undo, .task-tools, .clear-done, #pin-list>.empty, #print-text:not(:empty)+#editor-pane{display:none !important;}
+#print-text:not(:empty){display:block;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:11pt/1.5 var(--mono);}
+#preview table{display:table;overflow-wrap:anywhere;}
+#preview h1, #preview h2, #preview h3{break-after:avoid;}.task, #preview tr, #preview img{break-inside:avoid;}
+}
 </style>
 <script>try{var t=localStorage.getItem("notes.theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=t==="dark"?"#151816":"#2f6f4f"})}}catch(e){}</script>
 </head>
@@ -576,6 +588,7 @@ details.callout[open] summary.callout-title::after{transform:rotate(45deg);}
 		<details id="note-tabs" hidden><summary>Open notes</summary><div role="group" aria-label="Note tabs"></div></details>
 		<div id="note-tags" role="group" aria-label="Tags" hidden><span id="tag-chips"></span><form id="tag-add"><input id="tag-input" aria-label="New tag" placeholder="Add tag" maxlength="100" autocomplete="off"><button>Add</button></form></div>
 		<div id="note-content">
+		<pre id="print-text"></pre>
 		<section id="editor-pane">
 			<div id="format-toolbar" role="group" aria-label="Markdown formatting" hidden></div>
 			<div id="placeholder">Open a note from Files, or choose + (New note) beside the find box.<span class="side-note"> The button at the top left shows Files.</span></div>
@@ -2591,6 +2604,7 @@ function updateNoteSummary() {
 		: current.saveError ? "Not saved: try Save again" : "Unsaved changes";
 	if (changed && !kept && message.indexOf("local copy unavailable") === -1) message += " · local copy unavailable";
 	if ($("note-save-status").textContent !== message) $("note-save-status").textContent = message;
+	$("btn-save").classList.toggle("unsaved", !changed && !/^Sav(ed|ing)/.test(message));   // the header says Saved only when this line does
 	$("note-save-time").textContent = current.savedAt ? "Last saved " + new Date(current.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 	var count = (text.match(/\S+/g) || []).length;
 	$("note-word-count").textContent = count + (count === 1 ? " word" : " words");
@@ -3499,7 +3513,11 @@ function suggestPath() {
 function renderPinTabs() {
 	var host = $("pin-tabs");
 	host.textContent = "";
-	pins().forEach(function (path, i) {
+	/* N58: once the list is in, a pin with no note behind it (deleted elsewhere; todo.md in a repository without one) is not
+	   shown. An empty repository keeps it, as somewhere to start. */
+	pins().filter(function (path) {
+		return files.truncated || !files.length || readDraft(path) || files.some(function (f) { return f.path === path; });
+	}).forEach(function (path) {
 		var b = document.createElement("button");
 		b.append(icon("star"), document.createTextNode(path.split("/").pop()));   // a file name: text
 		if (current && current.path === path) { b.className = "active"; b.setAttribute("aria-current", "true"); }
@@ -3550,6 +3568,46 @@ async function previewImages(items, seq, scope, note) {
 	}
 	await Promise.all([worker(), worker(), worker(), worker()]);
 }
+/* N58: ==highlights== and footnotes, read by the Markdown library so that links and bold still work in them. Everything that reads a
+   note's structure (Preview, tick boxes, headings, links) uses this one parser, so that they agree about what each line is.
+   A reference with no footnote stays as typed, and so does x==1. The searches are bounded: a long note must not become slow. */
+var noteParser = null, footnotes = new Set();
+function parserFor(text) {
+	function number(kind, id) { return '<sup data-note-foot="' + kind + id + '">' + id + "</sup>"; }
+	noteParser = noteParser || new marked.Marked({ extensions: [{
+		name: "mark", level: "inline", start: function (s) { return s.indexOf("=="); },
+		tokenizer: function (s, before) {
+			var m = /^==(?=[^\s=])([^]{0,2000}?[^\s=])==(?!=)/.exec(s), last = before[before.length - 1];
+			if (m && !(last && /[\w=]$/.test(last.raw))) return { type: "mark", raw: m[0], tokens: this.lexer.inlineTokens(m[1]) };
+		},
+		renderer: function (t) { return "<mark>" + this.parser.parseInline(t.tokens) + "</mark>"; }
+	}, {
+		name: "footref", level: "inline", start: function (s) { return s.indexOf("[^"); },
+		tokenizer: function (s) { var m = /^\[\^([^\]\s]+)\]/.exec(s); if (m && footnotes.has(m[1])) return { type: "footref", raw: m[0], id: m[1] }; },
+		renderer: function (t) { return number("r", t.id); }
+	}, {
+		/* A footnote ends where a paragraph would, or at the next footnote. */
+		name: "footnote", level: "block", start: function (s) { var m = footnotes.size && /^[^\n]*\n(?:[^\n\S]*\S[^\n]*\n){0,40}?(?=\[\^[^\]\s]+\]:)/.exec(s); return m ? m[0].length : -1; },
+		tokenizer: function (s) {
+			var m = /^\[\^([^\]\s]+)\]:[ \t]*/.exec(s); if (!m || !footnotes.has(m[1])) return;
+			var raw = this.lexer.tokenizer.rules.block.paragraph.exec(s)[0].split(/\n(?=\[\^[^\]\s]+\]:)/)[0];
+			return { type: "footnote", raw: raw, id: m[1], tokens: this.lexer.inline(raw.slice(m[0].length)) };
+		},
+		renderer: function (t) { return "<p>" + number("d", t.id) + " " + this.parser.parseInline(t.tokens) + "</p>\n"; }
+	}] });
+	footnotes = new Set(Array.from(text.matchAll(/^\[\^([^\]\s<>"'&]+)\]:/gm), function (m) { return m[1]; }));   // ids that cannot hold markup
+	return noteParser;
+}
+/* A number goes to its footnote, and the footnote's goes back. */
+function bindFootnotes(root) {
+	var all = Array.from(root.querySelectorAll("sup[data-note-foot]"));
+	all.forEach(function (el) {
+		var key = el.getAttribute("data-note-foot"), a = document.createElement("a"), to = key.charAt(0) === "r" ? "d" : "r";
+		a.href = "#"; a.textContent = el.textContent; a.setAttribute("aria-label", (to === "d" ? "Footnote " : "Back to the text from footnote ") + a.textContent);
+		a.onclick = function (e) { e.preventDefault(); all.some(function (x) { return x.getAttribute("data-note-foot") === to + key.slice(1) && (x.scrollIntoView({ block: "center" }), true); }); };
+		el.replaceChildren(a);
+	});
+}
 function previewView(show, force) {
 	var path = current ? current.path : null, cached = path && pinCache[path];
 	var source = cached && !dirty() ? cached.text : editor ? editor.getValue() : "";
@@ -3586,10 +3644,10 @@ function previewView(show, force) {
 			host.appendChild(propertyChips(front[1] || "")); text = text.slice(front[0].length);
 		}
 		/* N186 */
-		var fragment = DOMPurify.sanitize(marked.parse(text, { gfm: true, renderer: renderer }), {
+		var fragment = DOMPurify.sanitize(parserFor(text).parse(text, { gfm: true, renderer: renderer }), {
 			RETURN_DOM_FRAGMENT: true,
-			ALLOWED_TAGS: ["span","p","br","hr","h1","h2","h3","h4","h5","h6","blockquote","pre","code","em","strong","del","ul","ol","li","table","thead","tbody","tr","th","td","a","input"],
-			ALLOWED_ATTR: ["data-note-heading","data-note-image","data-task","href","title","type","checked","disabled","start"], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false
+			ALLOWED_TAGS: ["span","p","br","hr","h1","h2","h3","h4","h5","h6","blockquote","pre","code","em","strong","del","ul","ol","li","table","thead","tbody","tr","th","td","a","input","mark","sup"],
+			ALLOWED_ATTR: ["data-note-foot","data-note-heading","data-note-image","data-task","href","title","type","checked","disabled","start"], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false
 		});
 		fragment.querySelectorAll("[data-note-image]").forEach(function (el) {
 			var key = el.getAttribute("data-note-image"), item = /^\d+$/.test(key) ? images[Number(key)] : null; el.removeAttribute("data-note-image");
@@ -3604,6 +3662,7 @@ function previewView(show, force) {
 			if (!/^https?:\/\//i.test(href)) a.removeAttribute("href");
 			else { a.target = "_blank"; a.rel = "noopener noreferrer"; }
 		});
+		bindFootnotes(fragment);
 		calloutify(fragment);
 		/* N187 */
 		var walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT), nodes = [], node;
@@ -3749,7 +3808,7 @@ function checklistLines(source) {
 			});
 		}
 		var offset = 0;
-		marked.lexer(text).forEach(function (token) {
+		noteParser.lexer(text).forEach(function (token) {
 			if (!token.raw) return;
 			if (text.slice(offset, offset + token.raw.length) !== token.raw) throw new Error("Unsupported Markdown source");
 			var first = text.slice(0, offset).split("\n").length - 1;
@@ -3768,7 +3827,7 @@ function checklistLines(source) {
 	try {
 		var front = frontOf(source.replace(/^\uFEFF/, "")), body = front ? source.slice(front[0].length) : source;
 		var skip = source.slice(0, source.length - body.length).split("\n").length - 1;
-		scan(body, all.map(function (_, i) { return i; }).slice(skip), 0);
+		parserFor(body); scan(body, all.map(function (_, i) { return i; }).slice(skip), 0);
 	} catch (e) { return []; }
 	return tasks.sort(function (a,b) { return a.index-b.index; });
 }
@@ -3881,6 +3940,13 @@ function taskMenu(button, menu, open) {
 	menu.hidden = !open; button.setAttribute("aria-expanded", String(open));
 	if (open) menu.firstChild.focus();
 }
+/* N58: Edit draws only the lines near the screen, so it prints from a plain copy of the whole text. The title names the PDF. */
+addEventListener("beforeprint", function () {
+	if (!current || !editor) return;
+	document.title = current.path.split("/").pop().replace(/\.(md|markdown)$/i, "");
+	if (!document.body.classList.contains("preview-view")) $("print-text").textContent = editor.getValue();
+});
+addEventListener("afterprint", function () { document.title = "Padgit"; $("print-text").textContent = ""; });
 $("btn-preview").onclick = async function () {
 	if (!current || !editor) { flash("Open a note first."); return; }
 	var doc = current, epoch = pinEpoch;
@@ -3915,7 +3981,7 @@ function noteHeadings(text){
 		else if(t.type==="blockquote"||t.type==="list_item")walk(t.tokens,t.text,childMap(t.raw,t.text,map.slice(start,line+1)));
 		else if(t.type==="list")walk(t.items,t.raw,map.slice(start,line+1));
 	}}
-	walk(marked.lexer(body),body,body.split("\n").map((_,i)=>i+offset));return out;
+	walk(parserFor(body).lexer(body),body,body.split("\n").map((_,i)=>i+offset));return out;
 }
 function showOutline(){
 	if(!current||!editor||!signedIn())return;var doc=current,path=doc.path,scope=recentScope(),text=editor.getValue(),host=$("outline-list");host.replaceChildren();
@@ -3936,7 +4002,7 @@ function markdownTarget(href,source){
 }
 function linkedNotes(text,source){
 	var found=new Set(),wiki=[],comment=false,marker="PADGITLINK"+randomString(12).replace(/[_-]/g,"x"),body=noteBody(text);
-	body=body.replace(/\[\[([^\]\n]+)\]\]/g,function(all,inside,at){var slash=0;for(var n=at-1;n>=0&&body[n]==="\\";n--)slash++;if(body[at-1]==="!"||slash%2)return all;wiki.push(linkAt(all,2));return marker+(wiki.length-1)+"Z";});var tokens=marked.lexer(body);
+	body=body.replace(/\[\[([^\]\n]+)\]\]/g,function(all,inside,at){var slash=0;for(var n=at-1;n>=0&&body[n]==="\\";n--)slash++;if(body[at-1]==="!"||slash%2)return all;wiki.push(linkAt(all,2));return marker+(wiki.length-1)+"Z";});var tokens=parserFor(body).lexer(body);
 	function walk(token){if(!token||typeof token!=="object")return;if(["code","codespan","html","image"].includes(token.type))return;
 		if(token.type==="link"){var target=markdownTarget(token.href,source);if(target&&!comment)found.add(target);return;}
 		if(token.type==="text"&&!token.tokens)token.text.split("%%").forEach(function(part,i){if(i)comment=!comment;if(!comment)for(var m of part.matchAll(new RegExp(marker+"(\\d+)Z","g"))){var target=wiki[+m[1]],path=target&&resolveLink(target);if(path)found.add(path);}});
@@ -4815,7 +4881,7 @@ async function loadRecent(){
 		try{changed=await recentChanges(live);}catch(e){if(e.signedOut)throw e;incomplete=true;}
 		if(!live())return;
 		var paths=Array.from(new Set(opened.concat(changed.map(function(r){return r.path;})))).filter(function(p){return !isHidden(p)&&isTextFile(p)&&(readDraft(p)||files.some(function(f){return f.path===p&&f.type==="blob"&&f.size<=MAX_BYTES;}));}).slice(0,20),next=0;
-		var rows=paths.map(function(path){var b=document.createElement("button");b.textContent=path;b.onclick=function(){openFile(path);};$("recent-list").appendChild(b);return b;});
+		var rows=paths.map(function(path){var b=document.createElement("button");b.textContent=path;b.onclick=function(){openFile(path);document.body.classList.remove("tree-open");};$("recent-list").appendChild(b);return b;});
 		async function worker(){while(live()&&next<paths.length){var i=next++,path=paths[i];try{
 			var draft=readDraft(path),text=current&&current.path===path?editor.getValue():draft?draft.text:(await sharedRead(path,live)).text;
 			if(!live())return;
@@ -4909,7 +4975,7 @@ async function restoreNote(item,row,b){
 	async function restored(){
 		resetNoteReads();row.remove();
 		await refreshTree();if(scope!==recentScope())return;
-		await openFile(path);flash("Restored "+path+".");
+		document.body.classList.remove("tree-open");await openFile(path);flash("Restored "+path+".");
 	}
 }
 $("deleted-notes").ontoggle=function(){if(this.open)loadDeleted();else{deletedSeq++;deletedLoading=false;}};

@@ -96,4 +96,25 @@ for (const width of [1280,390]) {
  t.check('a slow checklist save cannot replace a newer selection',await p.evaluate(()=>current.path==='Elsewhere.md'&&document.body.classList.contains('preview-view')&&editor.getValue()==='A different note'&&document.getElementById('pin-list').textContent.trim()==='A different note') && gh.files['todo.md']==='- [x] A\n');
  await ctx.close();
 }
+{
+ // UX review, 2026-12-23: every new browser listed todo.md as pinned, in repositories that have no such file.
+ const gh=H.fakeGitHub({files:{'Home.md':'# Home\n','Plan.md':'# Plan\n'}}),ctx=await H.context(gh),p=await H.page(ctx),names=()=>p.$$eval('#pin-tabs button',b=>b.map(x=>x.textContent));
+ await H.signIn(p);p.setDefaultTimeout(5000);await p.waitForFunction(()=>treeState==='ok');
+ t.check('no shortcut for a file the repository does not have',(await names()).length===0,JSON.stringify(await names()));
+ await H.setPins(p,'Plan.md, gone.md');
+ t.check('a pin whose note is there still shows, one deleted elsewhere does not',(await names()).join()==='Plan.md',JSON.stringify(await names()));
+ await p.evaluate(()=>startNote('gone.md','typed here'));await p.waitForFunction(()=>current?.path==='gone.md');
+ t.check('once something is written there, unsaved, its shortcut shows',(await names()).join()==='Plan.md,gone.md',JSON.stringify(await names()));
+ await H.setEditor(p,'words kept as a draft');await p.route('**/contents/gone.md',r=>r.request().method()==='PUT'?r.abort():r.fallback());
+ await p.evaluate(()=>openFile('Home.md'));await p.waitForFunction(()=>current?.path==='Home.md');
+ t.check('and it stays while the draft does, with another note open',(await names()).includes('gone.md')&&await p.evaluate(()=>!!readDraft('gone.md')),JSON.stringify(await names()));
+ await ctx.close();
+}
+{
+ // The list failed to load: whether the note is there is not known, so its shortcut stays.
+ const gh=H.fakeGitHub({files:{'todo.md':'- [ ] A\n','Home.md':'# Home\n'}}),ctx=await H.context(gh),p=await H.page(ctx);
+ await ctx.route('**/git/trees/**',r=>r.abort());await H.signIn(p);p.setDefaultTimeout(5000);await p.waitForFunction(()=>treeState==='failed'||treeState==='error'||/could not load/i.test(document.getElementById('tree').textContent));
+ t.check('when the file list could not load, pins stay within reach',await p.locator('#pin-tabs button',{hasText:'todo.md'}).count()===1);
+ await ctx.close();
+}
 await H.stop();t.finish();

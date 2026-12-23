@@ -29,12 +29,18 @@ if(exists){
  await q.click('#btn-preview');t.check('summary remains in Preview',await q.locator('#note-summary').isVisible());
  await q.evaluate(()=>openFile('missing.md'));
  t.check('absent empty note is never called Saved',await q.textContent('#note-save-status')==='New note: not saved');
+ t.check('and the header does not call it Saved either',!await q.evaluate(()=>{const b=document.getElementById('btn-save');return [b,...b.children].some(e=>getComputedStyle(e).visibility!=='hidden'&&e.getClientRects().length&&(e===b||/Saved/.test(e.textContent)||e.className==='dot'));}),await q.evaluate(()=>document.getElementById('btn-save').innerText));
+ await H.setEditor(q,'first words');
+ t.check('with words in it, Save is offered',await q.locator('#btn-save .to-save').isVisible()&&await q.isEnabled('#btn-save'));
+ await q.click('#btn-save');await q.waitForFunction(()=>!saving&&current.sha);
+ t.check('once saved, the header says so',await q.locator('#btn-save .saved').isVisible());
  await c.close();
  const g2=H.fakeGitHub({files:{'a.md':'original'}}),c2=await H.context(g2),p2=await H.page(c2);await H.signIn(p2);await p2.waitForFunction(()=>treeState==='ok'&&!accessPending);await p2.evaluate(()=>openFile('a.md'));
  let finish,started;const wait=new Promise(r=>finish=r),sent=new Promise(r=>started=r);
  await p2.route('**/contents/a.md',async r=>{if(r.request().method()!=='PUT')return r.fallback();started();await wait;return r.abort();});
  await H.setEditor(p2,'new text');await p2.click('#btn-save');await sent;await H.setEditor(p2,'original');finish();await p2.waitForFunction(()=>!saving);
  t.check('uncertain write never claims Saved after undo',/Save outcome unknown/.test(await p2.textContent('#note-save-status')));
+ t.check('and the header does not claim it either',!await p2.locator('#btn-save .saved').isVisible());
  await c2.close();
 }else await ctx.close();
 await H.stop();t.finish();

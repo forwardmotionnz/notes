@@ -382,13 +382,17 @@ const editTask = async (p, from, to) => {
 /* ===== pinned file that does not exist yet ===== */
 {
   const { gh, ctx, p } = await ready({ pins: 'scratch.md' });
-  // N37: a missing pinned note opens as a new note, like + would.
-  await p.locator('#pin-tabs button', { hasText: 'scratch.md' }).click();
+  const listed = () => p.locator('#pin-tabs button', { hasText: 'scratch.md' }).count();
+  // N58 (it changes N37, where the shortcut was listed and opened an empty note): no shortcut to a note that is not there.
+  await p.waitForFunction(() => treeState === 'ok');
+  t.check('a pin whose note does not exist is not listed', await listed() === 0);
+  await p.evaluate(() => openFile('scratch.md'));   // as a link to it does
   await p.waitForFunction(() => current?.path === 'scratch.md');
   t.check('missing pin opens as an empty note', (await H.editorValue(p)) === '' && !('scratch.md' in gh.files), await p.textContent('#crumb'));
   await H.saveNote(p, 'scratch.md', '- [ ] first\n');
   await H.settle(p, 400);
   t.check('saving creates the file', gh.files['scratch.md'] === '- [ ] first\n');
+  t.check('and then its shortcut is listed', await listed() === 1);
   await ctx.close();
 }
 

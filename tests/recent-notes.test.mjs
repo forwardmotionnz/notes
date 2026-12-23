@@ -45,4 +45,12 @@ t.check('long Recent list scrolls within the phone screen',await p.evaluate(()=>
  const gh=H.fakeGitHub({files:{'a.md':'same','b.md':'same'}}),c=await H.context(gh),p=await H.page(c);await H.signIn(p);await p.waitForFunction(()=>treeState==='ok'&&!pinScanning);await p.evaluate(()=>resetNoteReads());gh.files['a.md']='changed';
  const r=await p.evaluate(()=>Promise.all([sharedRead('a.md'),sharedRead('b.md')]));t.check('formerly identical notes cannot borrow a changed path response',r[0].text==='changed'&&r[1].text==='same');await c.close();
 }
+{
+ // UX review, 2026-12-23: a note chosen in Recent opened behind the Files sheet, which stayed over it.
+ const gh=H.fakeGitHub({files:{'a.md':'# First','b.md':'# Second'}}),c=await H.context(gh,{viewport:{width:390,height:844},touch:true}),p=await H.page(c);await H.signIn(p);p.setDefaultTimeout(5000);await p.waitForFunction(()=>treeState==='ok');
+ await p.evaluate(()=>openFile('a.md'));await p.waitForFunction(()=>current?.path==='a.md');await p.evaluate(()=>openFile('b.md'));await p.waitForFunction(()=>current?.path==='b.md');
+ await p.tap('#btn-tree');await H.still(p);await p.locator('#side-tabs button',{hasText:'Recent'}).tap();await p.waitForFunction(()=>!recentLoading&&document.querySelectorAll('#recent-list button').length===2);
+ await p.locator('#recent-list button',{hasText:'First'}).tap();await p.waitForFunction(()=>current?.path==='a.md');
+ t.check('phone: choosing a note in Recent closes the Files sheet',await p.evaluate(()=>!document.body.classList.contains('tree-open')));await c.close();
+}
 await H.stop();t.finish();

@@ -128,4 +128,14 @@ await c.close();
   t.check('empty repository: nothing listed, nothing asked', await p.locator('#deleted-list > div').count() === 0 && !gh.log.commitReads);
   await c.close();
 }
+{
+  // UX review, 2026-12-23: on a phone the restored note opened behind the Files sheet.
+  const gh = H.fakeGitHub({ files: { 'keep.md': 'k\n', 'gone.md': '# Gone\n' } }); delete gh.files['gone.md']; gh.touch('Delete gone.md');
+  const c = await H.context(gh, { viewport: { width: 390, height: 844 }, touch: true }), p = await H.page(c); p.setDefaultTimeout(5000);
+  await H.signIn(p); await p.waitForFunction(() => treeState === 'ok');
+  await p.tap('#btn-tree'); await H.still(p); await p.evaluate(() => { document.getElementById('deleted-notes').open = true; });
+  await p.getByRole('button', { name: 'Restore gone.md' }).tap(); await p.waitForFunction(() => current?.path === 'gone.md');
+  t.check('phone: a restored note is shown, not left behind the Files sheet', await p.evaluate(() => !document.body.classList.contains('tree-open')));
+  await c.close();
+}
 await H.stop(); t.finish();

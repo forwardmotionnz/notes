@@ -66,7 +66,8 @@ const dangerous = p => p.evaluate(() => {
 const pwned = p => p.evaluate(() => window.__pwned || 0);
 
 {
-  const gh = H.fakeGitHub({ files: { ...FILES }, repos: REPOS });
+  // N58: a pin shows only when its note is in the list, so these two are there when the list is read.
+  const gh = H.fakeGitHub({ files: { ...FILES, [`${SVG}-missing.md`]: 'soon gone\n', [`${IFR}-broken.md`]: 'cannot be read\n' }, repos: REPOS });
   gh.user.login = IMG;
   const ctx = await H.context(gh);
   const p = await H.page(ctx);
@@ -122,6 +123,7 @@ const pwned = p => p.evaluate(() => window.__pwned || 0);
   const pinTab = async i => { await p.locator('#pin-tabs button').nth(i).click(); await H.settle(p, 300); };
   await pinTab(2);
   t.check('a pin named like an object property loads', (await H.editorValue(p) || '').includes('awkward name'));
+  delete gh.files[`${SVG}-missing.md`];   // deleted elsewhere since the list was read
   await pinTab(3);
   t.check('an empty hostile pin is named as text', (await p.textContent('#crumb')).includes(`${SVG}-missing.md`),
     await p.textContent('#crumb'));

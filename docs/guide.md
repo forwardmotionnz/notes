@@ -195,8 +195,10 @@ invalid settings show an explanation and leave the current note alone.
 - **Download**, in the **⋯** menu, saves the open note as a file on this
   device, under its own name: what is on screen, unsaved changes included,
   with its line endings kept. Nothing is sent to GitHub. Pictures the note
-  shows from other files in the repository are not included. For a PDF, open
-  **Preview** and use your browser's Print, then Save as PDF.
+  shows from other files in the repository are not included.
+- To print a note, or make a PDF of it, use your browser's Print. The whole
+  note is printed, over as many pages as it needs and without the app around
+  it: as formatted from **Preview**, or as plain text from **Edit**.
 - Pin or unpin the open note using the star beside its name. Pinned files
   appear at the top of Files as shortcuts and open like any other note. A pin is saved in the note itself, as the property
   `pinned: true` at its top (Obsidian shows it as a property; other editors
@@ -206,7 +208,7 @@ invalid settings show an explanation and leave the current note alone.
   only notes that changed. Files that cannot hold a property (not Markdown,
   or in a read-only repository), and pins made before this change, stay
   pinned in this browser only; unpinning one and pinning it again moves it
-  into the note. A short line under Pinned explains this the first time;
+  into the note. A pin whose note is no longer in the repository is not shown. A short line under Pinned explains this the first time;
   **Got it** hides it in that browser, and the **ⓘ** beside Pinned shows it
   again.
 - Any note's Preview has live checklists. Add a task in Edit, as a `- [ ]`
@@ -263,7 +265,9 @@ Use the **Edit / Preview** switch at the top to read the current note, including
 as rendered Markdown. **Edit** returns to the unchanged source. Headings use
 your device's book face. Obsidian callouts (`> [!tip] Title`, `> [!warning]`,
 and foldable `> [!note]-` or `> [!note]+`) appear as coloured boxes with an
-icon; other editors see an ordinary quote. Simple properties (frontmatter) appear as chips above
+icon; other editors see an ordinary quote. `==Highlights==` are marked, and
+footnotes (`[^1]` in the text, `[^1]: the note` on a line of its own) show as small
+numbers: choose one to go to its footnote, and the footnote's own to go back. Simple properties (frontmatter) appear as chips above
 the note, such as *Pinned* and its tags; anything more complex appears as its
 text; checklists are editable and wikilinks open
 notes. Repository PNG, JPEG, GIF and WebP images appear in Markdown image

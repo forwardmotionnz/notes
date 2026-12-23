@@ -10,6 +10,7 @@ owner reported the real-phone and real-GitHub checks completed on 2026-09-27 (th
 in the [development ledger](docs/dev/MVP.md)).
 
 ### Added
+- `==Highlights==` and footnotes (`[^1]`) show in Preview as they do in Obsidian; choosing a footnote's number goes to it, and back.
 - The sidebar gives more room to Files: **New note** (+) and **Today** sit beside the find box, **Refresh** is in the Files heading, and **Recent**, **Tags** and **Recently deleted** are one row of tabs (**Recent · Tags · Deleted**), each opening its list one at a time. About four more files fit on a laptop screen.
 - While you scroll Files, the folders above the notes in view stay at the top of the list, outermost first, so a note deep in a folder never looks out of place.
 - The line under **Pinned** explaining where pins are kept now shows until you choose **Got it**, then stays out of the way; the **ⓘ** beside Pinned shows it again. A partial pin search is still reported there.
@@ -127,6 +128,11 @@ in the [development ledger](docs/dev/MVP.md)).
   result.
 
 ### Fixed
+- Printing a note, or saving it as a PDF, gives the whole note over as many pages as it needs, without the app's own bars, and dark on white in the dark theme too. Before, a long note came out as one page, cut off.
+- On a phone, a note chosen in **Recent**, or brought back with **Restore**, is shown at once instead of opening behind the Files sheet.
+- A pin whose note is not in the repository is no longer shown (every new browser used to list `todo.md`). An empty repository still offers it, as somewhere to start.
+- A new note is no longer called *Saved* at the top while the line below says it is not.
+- Tick boxes are the size they were meant to be, with more room around them to press.
 - On a short window (a phone held sideways, or a small laptop window) the Files list no longer ends up below the bottom of the screen. The sections above it (Pinned, Recent, Recently deleted, Tags) now scroll in their own area and make room, with a shade at the edge when there is more. On a tall window they show in full, up to nearly half its height, and the lists inside them no longer scroll on their own. Tapping a #tag in a note brings Tags into view.
 - The link that installs Padgit's GitHub App on a repository (**Choose repositories**, and first run) now goes to the app under its current name, Padgit Notes.
 - Tables in Preview no longer break words in the middle to fit a narrow screen ("Subur / b"): cells wrap between words, and a table too wide for the screen scrolls sideways on its own.

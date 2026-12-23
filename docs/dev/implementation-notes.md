@@ -2,6 +2,8 @@
 
 Detailed rationale moved from index.html to keep the downloaded page small.
 Short section comments remain beside the implementation.
+The number of a note is its place in this file. A number at the start of a
+note's text, such as "N59:", is the item in docs/dev/MVP.md it was written for.
 
 ## N1
 
@@ -1164,3 +1166,348 @@ Preview and Edit show the same part of a note, and an open note comes back
  The spots of open notes are kept with the rest of the screen's state on this
  device (ui.spots, by the same keys as drafts); one that was never scrolled
  keeps none, so a note an agent has added to still opens at its top.
+
+## N219
+
+Add to Home Screen: the manifest for Android and desktop, the touch
+		 icon and title for iOS, which does not use the manifest's icons.
+
+## N220
+
+N59: the library colours a list's whole text by its depth, for a white page. Here text is text; only marks and addresses are quieter.
+
+## N221
+
+Short windows (a phone on its side, 844×390): the sections above Files scroll in their own area and give way,
+   so the Files list keeps a few rows on screen; on a tall window they show in full (up to 45vh) and the list takes the rest.
+   One scroll area for all of them: a list scrolling inside it would catch the swipe while showing a row or two.
+
+## N222
+
+a shade at an edge with more beyond it (phones hide scroll bars); the "local" covers hide it at either end
+
+## N223
+
+N57: one row for the find box, New note and Today; New note shows its label only where the sidebar has room for it
+
+## N224
+
+N53: no room taken until there is something to say; still rendered, so it is announced
+
+## N225
+
+N57: Recent, Tags and Recently deleted are one row of tabs; each opens its list (the <details> below, its own summary hidden), one at a time
+
+## N226
+
+N55: folders above the rows in view stay at the top of the list, one under another; each lets go when its own group has scrolled past
+
+## N227
+
+New folder, beside the Files heading; an empty folder made here can be removed, and says where it is kept.
+
+## N228
+
+A long name: the open note's tab grows to show it, the others end in an ellipsis, and Close stays in its tab.
+
+## N229
+
+the 38px reach up and down into the gaps, so the heading row stays as low as before
+
+## N230
+
+above the list (and its held folders, z-index up to 20), so all 38px of each button take the tap
+
+## N231
+
+N38: Preview reads like a page: a book face for headings, chips for properties, calm checklist rows.
+
+## N232
+
+Line icons in the style of Lucide (ISC licence), drawn here so no request is made.
+
+## N233
+
+What it is, then three lines on trust: what it asks GitHub for, where
+					 notes live and who else can reach them, and a way in without the app.
+					 PRIVACY.md is published beside the app as PRIVACY.html by GitHub
+					 Pages; docs/self-hosting.md says so for other hosts.
+
+## N234
+
+N47: what Padgit is, before asking for access. The picture loads only when opened.
+
+## N235
+
+N49: a personal access token instead of the app: no installation, no broker.
+
+## N236
+
+A copy may say its owner cannot reach notes only if it gives the date its App's private keys were deleted.
+
+## N237
+
+N48: Look around first. With ?demo the app works on sample notes held only in this tab: requests
+   are answered by demoRequest (nothing reaches GitHub or the broker), and nothing is read from or
+   written to the browser's storage, so a real sign-in and its drafts are never touched.
+
+## N238
+
+N49: a token cannot be renewed; signing out keeps unsaved words as drafts.
+
+## N239
+
+N49: a token lists the repositories it can reach (repos/list-for-authenticated-user); installations are the app's.
+
+## N240
+
+N48: the part of GitHub's API the app uses, answered from the sample notes (path -> Base64).
+
+## N241
+
+Images up to 1 MB come with their contents; larger ones (up to IMAGE_MAX) are read as
+   a Git blob, which GitHub serves up to 100 MB, always Base64.
+
+## N242
+
+N43: who made a commit. An agent working as its person names itself in a Co-authored-by
+   trailer (Claude Code does); one with its own GitHub App commits as a bot account.
+
+## N243
+
+Files the editor can open safely. Anything else is binary as far as this
+	 app is concerned: decoding it as text and writing it back would corrupt it,
+	 so those rows are shown but not openable. An Obsidian vault is full of them
+	 (pasted images, PDFs). A name with no extension (LICENSE, Makefile) is
+	 treated as text.
+
+## N244
+
+Shows an image from the repository, with a way to link it from the open note.
+
+## N245
+
+N53: Search contents is offered as the last line of the list while the find
+   box holds text, instead of a button of its own under the box.
+
+## N246
+
+N52: a search lists paths, not folders; collapsing then would also cancel a content search
+
+## N247
+
+N55: a folder and what is under it, so its row stays held only while they are in view
+
+## N248
+
+N51: the open note is shown in Files. Opening a note opens the folders above
+   it (never closing any) and, once its row is drawn, scrolls the list to it,
+   once: later redraws leave the list where the person put it. The list scrolls
+   itself, not the page, and the keyboard focus stays where it was.
+
+## N249
+
+N55: hold only as many folders as fit in half the list, at their measured height (large text
+   included), so a deep note is never hidden under the held folders on a short list.
+
+## N250
+
+N40: a note dragged onto a folder in Files moves there, and onto the Files heading to the top level,
+   by the same single commit as Rename or move. Only with a mouse: on a touch screen dragging in a
+   list fights scrolling, and Rename or move is the way. Folders are not dragged.
+
+## N251
+
+Not the open note: it stays as it is meanwhile. The note moves as it is on GitHub now (this list may
+	   predate a save); a draft of it goes with it and is checked against GitHub when saved, as always.
+
+## N252
+
+A Markdown image link from a note to an image, relative and percent-encoded.
+
+## N253
+
+Inserts text where the caret was when `before` was the note's text, allowing for typing since.
+
+## N254
+
+Photos and screenshots are often over 1 MB: redraw them smaller in the browser (nothing leaves it).
+
+## N255
+
+N59: the library's Markdown, except that the properties at the top are not read as a heading (their closing --- underlines them).
+
+## N256
+
+Notes open in Preview; empty notes, restored drafts, non-Markdown files, and every note
+when the preview libraries could not load, open in Edit.
+
+## N257
+
+New folder. Git keeps a folder only while it holds a file, and the app writes no file of its own to
+   a repository: a folder made here is kept in this browser, per repository, until a note is put in it.
+
+## N258
+
+One dialog places a note: New note, and Rename or move (a folder picker instead of a typed path).
+
+## N259
+
+N41: any saved note can become Today's template, through Obsidian's own daily-note settings.
+   Only the "template" line changes (a missing file is created, keeping Padgit's Daily/ unless dated
+   notes are already at the top level, where Obsidian puts them). Written with its sha, so a change
+   made elsewhere meanwhile is a conflict, never overwritten; every write rechecks the repository.
+
+## N260
+
+N43: a note's changes, newest first, each with who made it and, opened, the lines it removed
+   and added. Restore puts an older version in the editor and saves it as a new change through
+   the usual save, so a change made elsewhere meanwhile is merged or kept, never lost.
+
+## N261
+
+A deletion has no version to restore: restoring "nothing" would empty the note.
+
+## N262
+
+The sign is text, not CSS (older Safari drops CSS alternative text), with words for screen readers.
+
+## N263
+
+Never saved: only where it will be saved changes, so nothing is sent. Not while its
+first save is on its way: that save still writes to the old path.
+
+## N264
+
+N58: once the list is in, a pin with no note behind it (deleted elsewhere; todo.md in a repository without one) is not
+	   shown. An empty repository keeps it, as somewhere to start; the open note's stays, as the list may not have it yet.
+
+## N265
+
+N58: ==highlights== and footnotes, read by the Markdown library so that links and bold still work in them. Everything that reads a
+   note's structure (Preview, tick boxes, headings, links) uses this one parser, so that they agree about what each line is.
+   A reference with no footnote stays as typed, and so does x==1. The searches are bounded: a long note must not become slow.
+
+## N266
+
+Before the unchanged-view shortcut: a repository reload empties the cache under a view still shown.
+
+## N267
+
+The cursor stays if it still shows. If not, it goes to the end of the line that is there: never into the properties.
+
+## N268
+
+Nothing moved since the last switch: the other view comes back exactly as it was left.
+
+## N269
+
+Kept for open notes only; one never scrolled opens at its top. A page being left writes nothing else (another tab may have since),
+   and nothing at all once signed out, here or in another tab.
+
+## N270
+
+N29: Obsidian callouts. "> [!tip] Title" becomes a titled box; "[!note]-" folds shut and "[!note]+"
+   folds open. Built after sanitising, by moving the note's own nodes: nothing is parsed as markup.
+
+## N271
+
+The title is the rest of the first line; the lines after it stay in the body.
+
+## N272
+
+N38: simple properties show as chips; anything else stays the raw text. Values are text, never markup.
+
+## N273
+
+One level of quote: [marks, rest], or null. A tab after ">" is refused: marked reads it differently.
+
+## N274
+
+A quote (a callout too) is read without its ">" marks; each line still maps to the note's own line.
+
+## N275
+
+The library trims spaces and tabs from the end of a list's last line, so line ends are set aside too.
+
+## N276
+
+Sub-lists: the Markdown library rewrites their indentation (a tab becomes spaces) in the text it
+		   reports, so they are matched line for line with the indentation set aside. The match must be
+		   unique within the item; a task's lines are still exactly the library's.
+
+## N277
+
+Footnotes straight under a task are read as part of it, but are the note's: they stay when it goes.
+
+## N278
+
+Inside a quote, the marks come off first, as the checklist read them, so the indent is exact.
+
+## N279
+
+A ticked task whose sub-tasks stay behind, indented a tab or four spaces deeper, stays too:
+	   without it they would read as code.
+
+## N280
+
+N58: Edit draws only the lines near the screen, so it prints from a plain copy of the whole text; folded callouts are printed open.
+   The title names the PDF. The copy stays until the next print: some browsers say they have finished before the pages are drawn.
+
+## N281
+
+N54: the explanation is a one-time hint (Got it, remembered in this browser);
+   the Pinned heading keeps it as a tooltip. A partial search is always said.
+
+## N282
+
+N49: sign in with a fine-grained personal access token instead of the app. It goes only to
+   api.github.com (never the broker), reaches only what was chosen for it on GitHub, and cannot be
+   renewed: when it stops working Padgit signs out, keeping unsaved words as drafts.
+
+## N283
+
+A failed attempt changes nothing stored: another tab may be signed in with this browser's storage.
+
+## N284
+
+N38: the note's ⋯ menu. Its button shows while any action in it applies.
+
+## N285
+
+N50: ⋯ → Download. The open note as a file on this device: what is on screen
+   (unsaved typing too), with the note's line endings and byte-order mark, as a
+   save would write it. Made in the browser; nothing is sent anywhere.
+
+## N286
+
+N52: Collapse all closes every folder in Files, remembered like folding one by
+   hand. Only the view changes, so it is offered read-only too.
+
+## N287
+
+N57: the tabs open the lists below them, one at a time. Following each list's toggle also covers lists
+opened or closed in code (an inline #tag opens Tags; signing out closes them all).
+
+## N288
+
+N43: changed by someone else since the version this device last opened (versions, not clocks).
+
+## N289
+
+N30: notes deleted in the last 30 commits, read from history (nothing is written to keep them).
+   Walking newest first, a path's first appearance is its latest change: only a removal that is
+   still gone counts. A moved note is "renamed", not removed. Restore commits its last version.
+
+## N290
+
+Restore asks GitHub for the note's latest change when pressed (the list may be old): its version
+   just before that deletion comes back. Folders keep their current spelling.
+
+## N291
+
+A refusal may be our own restore whose reply was lost: the same text there means it worked.
+
+## N292
+
+No version before its latest change: that change made it, so it is there now (ours, if a reply was lost).

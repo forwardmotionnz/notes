@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-it75xJdjOH64lOlWtUSnlLKe0P4DJ5jl4xp1MKfdRuc=' 'sha256-bMjAmsnY+lafkCc6I7+r9ndHn7qEinU8uazBpEWE5mA=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-it75xJdjOH64lOlWtUSnlLKe0P4DJ5jl4xp1MKfdRuc=' 'sha256-bqs9dxtdOPm+e3XIXD9IW5wjruXAC9Gj7ozho+kOmAk=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -410,7 +410,7 @@ header:has(#btn-discard:not([hidden])) #btn-save:not(:disabled) .to-save{display
 #preview pre{border-radius:var(--radius);background:var(--bg-soft);}
 #preview pre code{background:none;padding:0;}
 #preview .frontmatter{border-radius:var(--radius);}
-#preview mark{background:rgba(230,180,60,.35);color:inherit;border-radius:3px;padding:0 2px;}
+#preview mark{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:rgba(230,180,60,.35);color:inherit;border-radius:3px;padding:0 2px;}
 #preview sup{line-height:0;}#preview sup a{padding:0 3px;text-decoration:none;}
 #preview .props{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px;background:none;border:0;padding:0;}
 .chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:24px;padding:2px 10px;border-radius:999px;background:var(--bg-sunk);color:var(--fg-soft);font-size:12.5px;line-height:1.3;overflow-wrap:anywhere;}
@@ -3524,9 +3524,9 @@ function renderPinTabs() {
 	var host = $("pin-tabs");
 	host.textContent = "";
 	/* N58: once the list is in, a pin with no note behind it (deleted elsewhere; todo.md in a repository without one) is not
-	   shown. An empty repository keeps it, as somewhere to start. */
+	   shown. An empty repository keeps it, as somewhere to start; the open note's stays, as the list may not have it yet. */
 	pins().filter(path => {
-		return files.truncated || !files.length || readDraft(path) || files.some(f => f.path === path);
+		return files.truncated || !files.length || (current && current.path === path) || readDraft(path) || files.some(f => f.path === path);
 	}).forEach(path => {
 		var b = make("button");
 		b.append(icon("star"), document.createTextNode(path.split("/").pop()));   // a file name: text
@@ -3588,7 +3588,8 @@ function parserFor(text) {
 		name: "mark", level: "inline", start: s => s.indexOf("=="),
 		tokenizer: function (s, before) {
 			var m = /^==(?=[^\s=])([^]{0,2000}?[^\s=])==(?!=)/.exec(s), last = before[before.length - 1];
-			if (m && !(last && /[\w=]$/.test(last.raw))) return { type: "mark", raw: m[0], tokens: this.lexer.inlineTokens(m[1]) };
+			if (m && last && /[\w=]$/.test(last.raw)) return { type: "text", raw: "==", text: "==" };   // passed over one at a time, or a long log is slow
+			if (m) return { type: "mark", raw: m[0], tokens: this.lexer.inlineTokens(m[1]) };
 		},
 		renderer: function (t) { return "<mark>" + this.parser.parseInline(t.tokens) + "</mark>"; }
 	}, {
@@ -3860,6 +3861,9 @@ function checklistLines(source) {
 			parse(list, candidates[0], 0, true);
 		}
 		function push(at, end, m) {
+			// Footnotes straight under a task are read as part of it, but are the note's: they stay when it goes.
+			var foot = lines.slice(at + 1, end).findIndex((l, i, rest) => /^\[\^[^\]\s]+\]:/.test(l) && !rest.slice(i).some(x => /^\s+([-*+]|\d+[.)])\s/.test(x)));
+			if (foot >= 0) end = at + 1 + foot;
 			tasks.push({index:map[at],end:map[at]+end-at,indent:m[1],depth:depth,text:m[4],line:all[map[at]],checked:m[3].toLowerCase()==="x"});
 		}
 		function parse(list, at, indent, loose) {
@@ -4009,13 +4013,19 @@ function taskMenu(button, menu, open) {
 	menu.hidden = !open; button.setAttribute("aria-expanded", String(open));
 	if (open) menu.firstChild.focus();
 }
-/* N58: Edit draws only the lines near the screen, so it prints from a plain copy of the whole text. The title names the PDF. */
+/* N58: Edit draws only the lines near the screen, so it prints from a plain copy of the whole text; folded callouts are printed open.
+   The title names the PDF. The copy stays until the next print: some browsers say they have finished before the pages are drawn. */
+var foldedAway = [];
+function printed() { document.title = "Padgit"; foldedAway.forEach(d => { d.open = false; }); foldedAway = []; }
 addEventListener("beforeprint", () => {
+	printed(); $("print-text").textContent = "";
 	if (!current || !editor) return;
 	document.title = current.path.split("/").pop().replace(/\.(md|markdown)$/i, "");
 	if (!bodyClass.contains("preview-view")) $("print-text").textContent = editor.getValue();
+	foldedAway = Array.from($("pin-list").querySelectorAll("details:not([open])"));
+	foldedAway.forEach(d => { d.open = true; });
 });
-addEventListener("afterprint", () => { document.title = "Padgit"; $("print-text").textContent = ""; });
+addEventListener("afterprint", printed);
 $("btn-preview").onclick = async () => {
 	if (!current || !editor) { flash("Open a note first."); return; }
 	var doc = current, epoch = pinEpoch;

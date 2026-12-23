@@ -53,8 +53,29 @@ for (const [name, opts] of [['computer', {}], ['phone', { viewport: { width: 390
   t.check(`${name}: and not the editor beside it`, !await shown(p, '#editor-pane'));
   t.check(`${name}: the PDF is named after the note`, edit?.title === 'Guide', edit?.title);
   await p.emulateMedia({ media: null }); await p.evaluate(() => dispatchEvent(new Event('afterprint')));
-  t.check(`${name}: afterwards the copy is gone from the page and the title is back`, await p.evaluate(() => !document.getElementById('print-text').textContent && document.title === 'Padgit'));
+  t.check(`${name}: afterwards the title is back and the copy does not show`, await p.evaluate(() => document.title === 'Padgit') && !await shown(p, '#print-text'));
   t.check(`${name}: printing changed nothing in the note`, await H.editorValue(p) === long + 'typed, not saved yet\n' && gh.commits.length === 0);
+  await c.close();
+}
+{
+  // Fresh review of N58: a folded callout was missing on paper without a word; and a copy left from an earlier print (a browser that
+  // never says it has finished, or says so before it has drawn the page, as some versions of iOS do) must reach the right print only.
+  const gh = H.fakeGitHub({ files: { 'Trip.md': '# Trip\n\n> [!note]- Booking\n> Reference 12345\n\n> [!tip]+ Open\n> Shown.\n\n==The blue tent==\n', 'Private.md': 'Private words\n', 'Shop.md': '# Shop\n\nMilk\n' } }), c = await H.context(gh), p = await H.page(c); p.setDefaultTimeout(5000);
+  await H.signIn(p); await p.waitForFunction(() => treeState === 'ok'); await H.preview(p, 'Trip.md');
+  const say = name => p.evaluate(name => dispatchEvent(new Event(name)), name), folds = () => p.$$eval('#pin-list details', d => d.map(x => x.open).join());
+  t.check('setup: one callout is folded and one is open', await folds() === 'false,true', await folds());
+  await say('beforeprint'); await p.emulateMedia({ media: 'print' });
+  t.check('what a folded callout holds is printed too', await folds() === 'true,true' && await p.evaluate(() => [...document.querySelectorAll('#pin-list .callout-body')].every(b => b.getBoundingClientRect().height > 10)), await folds());
+  t.check('a highlight keeps its colour on paper', await p.evaluate(() => { const s = getComputedStyle(document.querySelector('#pin-list mark')); return (s.printColorAdjust || s.webkitPrintColorAdjust) === 'exact'; }));
+  await p.emulateMedia({ media: null }); await say('afterprint');
+  t.check('and it is folded again on screen', await folds() === 'false,true', await folds());
+  await p.evaluate(() => openFile('Private.md')); await p.waitForFunction(() => current?.path === 'Private.md'); await H.edit(p); await say('beforeprint'); await say('afterprint'); await p.emulateMedia({ media: 'print' });
+  t.check('a print drawn after the browser said it had finished still has the text', await p.textContent('#print-text') === 'Private words\n' && await shown(p, '#print-text'));
+  await p.emulateMedia({ media: null }); await say('beforeprint'); await H.preview(p, 'Shop.md'); await say('beforeprint'); await p.emulateMedia({ media: 'print' });
+  t.check('the next note printed has none of the one before, nor its name', await p.textContent('#print-text') === '' && await p.title() === 'Shop', await p.title());
+  await p.emulateMedia({ media: null }); await p.evaluate(() => { tabPaths().forEach(closeNoteTab); }); await p.waitForFunction(() => !current); await say('beforeprint');
+  t.check('with no note open, the page is named after the app', await p.title() === 'Padgit', await p.title());
+  t.check('no page errors', p.errors.length === 0, p.errors.join(' | '));
   await c.close();
 }
 await H.stop(); t.finish();

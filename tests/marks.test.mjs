@@ -66,6 +66,8 @@ await c.close();
     'joined.md': 'words\n[^1]: right under the words\n[^2]: and right under that\n# A heading\n\nsee[^1] and[^2]\n\n- [ ] job\n',
     'quote.md': '> see[^1]\n> - [ ] quoted job\n\n[^1]: a note\n===\n\n# Real heading\n',
     'linked.md': 'see[^1]\n\n[^1]: [[Target]]\n', 'Target.md': '# Target\n',
+    'nested.md': '- [ ] Above\n- [ ] Parent[^1]\n[^1]: a note\n  - [ ] child\n\nWords.\n',
+    'shop.md': '- [ ] Buy milk[^1]\n- [x] Call Ann\n\tabout the trip\n[^1]: the blue one\n[^2]: another\n\nWords after.\n',
   };
   const gh = H.fakeGitHub({ files: { ...files } }), c = await H.context(gh), p = await H.page(c); p.setDefaultTimeout(5000);
   await H.signIn(p); await p.waitForFunction(() => treeState === 'ok');
@@ -83,10 +85,17 @@ await c.close();
   t.check('the outline and Preview count the same headings', same[0] === same[1] && same[1] === 1, same.join(' and '));
   t.check('a note linked only from a footnote counts as linked', await p.evaluate(text => linkedNotes(text, 'linked.md').has('Target.md'), files['linked.md']));
 
+  // Fresh review of N58: a footnote straight under the last task went when that task was removed.
+  await H.preview(p, 'shop.md'); await H.taskAction(p, 'Remove task: ' + await p.evaluate(() => document.querySelectorAll('#pin-list .task input')[1].getAttribute('aria-label'))); await p.waitForFunction(() => !Object.keys(pinBusy).length);
+  t.check('removing a task leaves the footnotes under it', gh.files['shop.md'] === '- [ ] Buy milk[^1]\n[^1]: the blue one\n[^2]: another\n\nWords after.\n', JSON.stringify(gh.files['shop.md']));
+
+  await H.preview(p, 'nested.md'); await H.taskAction(p, 'Remove task: ' + await p.evaluate(() => document.querySelectorAll('#pin-list .task input')[1].getAttribute('aria-label'))); await p.waitForFunction(() => !Object.keys(pinBusy).length);
+  t.check('but its sub-tasks after a footnote go with it, not to the task above', gh.files['nested.md'] === '- [ ] Above\n\nWords.\n', JSON.stringify(gh.files['nested.md']));
+
   // A long note must not become slow to draw: the first version read the whole rest of the note at every paragraph.
   const took = await p.evaluate(() => {
     const out = {};
-    for (const [name, text] of Object.entries({ paragraphs: 'Words about a **garden** and more words.\n\n'.repeat(25000), lines: '# h\nwords here\n'.repeat(80000), openers: '==a '.repeat(60000) })) {
+    for (const [name, text] of Object.entries({ paragraphs: 'Words about a **garden** and more words.\n\n'.repeat(25000), lines: '# h\nwords here\n'.repeat(80000), openers: '==a '.repeat(60000), code: 'assert a==b c==d status==200 ok\n'.repeat(32000) })) {
       const from = performance.now(); parserFor(text + '\nend[^1]\n\n[^1]: note\n').lexer(text + '\nend[^1]\n\n[^1]: note\n'); out[name] = Math.round(performance.now() - from);
     }
     return out;

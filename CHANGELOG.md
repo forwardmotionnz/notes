@@ -132,7 +132,8 @@ in the [development ledger](docs/dev/MVP.md)).
 - **Edit** opens where you were reading, with the cursor in the text there. It used to open at the very start, before the note's properties, so words typed at once went in front of the `---` and the saved note lost its pin and tags. An image added while reading went to the same wrong place.
 - Your place in a note is kept: **Preview** shows the part you were writing in, and going to another note and back (by its tab, Back, or opening Padgit again) returns to where you were, instead of the top.
 - Text in Edit can be read in the dark theme: lists, quotes, addresses and rules had the editor library's colours, made for a white page (a list's text had a contrast of 1.8 to 4, now that of any other text). In both themes a note's properties no longer look like a heading, nor tick boxes like links.
-- Printing a note, or saving it as a PDF, gives the whole note over as many pages as it needs, without the app's own bars, and dark on white in the dark theme too. Before, a long note came out as one page, cut off.
+- Printing a note, or saving it as a PDF, gives the whole note over as many pages as it needs, without the app's own bars, dark on white in the dark theme too, with folded callouts open. Before, a long note came out as one page, cut off.
+- Removing the last task of a list leaves the footnotes written straight under it. They used to go with it.
 - On a phone, a note chosen in **Recent**, or brought back with **Restore**, is shown at once instead of opening behind the Files sheet.
 - A pin whose note is not in the repository is no longer shown (every new browser used to list `todo.md`). An empty repository still offers it, as somewhere to start.
 - A new note is no longer called *Saved* at the top while the line below says it is not.

@@ -262,8 +262,11 @@ merged when the changes are on different lines, or reported as a conflict
 Markdown notes open in Preview; new or empty notes, notes with a restored draft, and other
 text files open in Edit.
 Use the **Edit / Preview** switch at the top to read the current note, including unsaved edits,
-as rendered Markdown. **Edit** returns to the unchanged source. Headings use
-your device's book face. Obsidian callouts (`> [!tip] Title`, `> [!warning]`,
+as rendered Markdown. **Edit** returns to the unchanged source, at the part you
+were reading, with the cursor at the end of a line there (or at the end of the
+note when that is in view), ready to write. **Preview** shows the part you were
+writing in; if you do not scroll it, Edit comes back exactly as you left it.
+Headings use your device's book face. Obsidian callouts (`> [!tip] Title`, `> [!warning]`,
 and foldable `> [!note]-` or `> [!note]+`) appear as coloured boxes with an
 icon; other editors see an ordinary quote. `==Highlights==` are marked, and
 footnotes (`[^1]` in the text, `[^1]: the note` on a line of its own) show as small
@@ -453,7 +456,8 @@ in each commit and 20 notes. It is a bounded view, not a complete activity log.
 Close and reopen it to refresh. Missing history or previews are labelled.
 
 Open notes have tabs above the editor and Preview. Reopening a note selects
-its tab. Use **×** to close a tab; unsaved text stays in its draft. The last
+its tab, and shows the note where you left it, also after Back or opening
+Padgit again. Use **×** to close a tab; unsaved text stays in its draft. The last
 12 open tabs are remembered for this browser's current repository and branch.
 On phones, expand **Open notes** to choose or close one. Closing the last tab
 leaves the editor empty; it does not delete a file.

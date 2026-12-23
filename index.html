@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-it75xJdjOH64lOlWtUSnlLKe0P4DJ5jl4xp1MKfdRuc=' 'sha256-oK1wKBzbtfb+osa+9EdbA9zj4Kf/cjAkAF2W/kpmTyA=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-it75xJdjOH64lOlWtUSnlLKe0P4DJ5jl4xp1MKfdRuc=' 'sha256-bMjAmsnY+lafkCc6I7+r9ndHn7qEinU8uazBpEWE5mA=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -1876,8 +1876,8 @@ function openImage(path) {
 	$("iv-insert").title = note ? "Add a link to this image in " + note : "";
 	$("iv-insert").onclick = () => {
 		if (!current || current.path !== note || readOnly || moving) { $("image-view").close(); return; }
-		if (bodyClass.contains("preview-view")) previewView(false);
-		var before = editor.getValue(), at = editor.caret ? editor.caret() : editor.indexFromPos(editor.getCursor("from"));
+		if (bodyClass.contains("preview-view")) switchView(false);
+		var before = editor.getValue(), at = caret();
 		insertLink(imageLink(note, path), at, before);
 		$("image-view").close();
 		flash("Link to " + name + " added to " + note.split("/").pop() + ".");
@@ -2282,7 +2282,7 @@ async function uploadImage(file, dropAt) {
 	if (imageUploading) { flash("An image is still uploading. Try the next image when it finishes.",true); return; }
 	if (!current || !editor || readOnly || moving || current.leaving || bodyClass.contains("preview-view")) return;
 	var doc = current, path = doc.path, scope = draftKey(""), before = editor.getValue();
-	var at = dropAt == null ? editor.caret ? editor.caret() : editor.indexFromPos(editor.getCursor("from")) : dropAt;
+	var at = dropAt == null ? caret() : dropAt;
 	function here() { return current === doc && doc.path === path && !doc.leaving && scope === draftKey("") && signedIn() && !readOnly; }
 	imageUploading = true; var destination = "", shrunk = false;
 	try {
@@ -2508,13 +2508,18 @@ function followLinks(el) {
 		openLink(target);
 	}, true);
 }
+/* The cursor as a place in the text; given a place, puts it there. */
+function caret(to) {
+	var ta = editor.caret && editor.getWrapperElement();
+	if (to != null) { if (ta) ta.setSelectionRange(to, to); else editor.setCursor(editor.posFromIndex(to)); }
+	return ta ? ta.selectionStart : editor.indexFromPos(editor.getCursor("from"));
+}
 /* N50 */
 function clickOffset(e) {
-	if (editor.caret) return editor.caret();
 	if (editor.coordsChar && (e.clientX || e.clientY)) {
 		return editor.indexFromPos(editor.coordsChar({ left: e.clientX, top: e.clientY }, "window"));
 	}
-	return editor.indexFromPos(editor.getCursor());
+	return caret();
 }
 /* N121 */
 function linkAt(text, at) {
@@ -2657,6 +2662,7 @@ function openFile(path, discarding, navigating) {
 	var left = current, sequence = ++openSeq, epoch = pinEpoch;
 	openingPath=path;
 	function stillHere() { return sequence === openSeq && epoch === pinEpoch && signedIn(); }
+	keepSpot();
 	if (discarding) {
 		/* N167 */
 		if (current) current.leaving = true;
@@ -2679,6 +2685,7 @@ function openFile(path, discarding, navigating) {
 		current = draft
 			? { path: path, sha: draft.sha || null, saved: r.sha ? r.text : "\u0000", base: r.base, stale: (draft.sha || null) !== r.sha }
 			: { path: path, sha: r.sha, saved: r.text, base: r.base };
+		if (!pinBusy[path]) delete pinCache[path];   // Preview's copy from last time may be older than this
 		editor.setValue(draft ? draft.text : r.text);
 		editorLock();
 		editor.clearHistory();
@@ -2688,12 +2695,14 @@ function openFile(path, discarding, navigating) {
 		showDiscard(!!draft);
 		ui.last = path;
 		recordNavigation(path, navigating);
+		var spot = tabPaths().includes(path) && ui.spots && +ui.spots[draftKey(path)] || .5;
 		rememberNote(path);
 		persist(UI_KEY, ui);
 		notePinned(path, r.text);
 		// Notes open in Preview; empty notes, restored drafts, non-Markdown files, and every note
 		// when the preview libraries could not load, open in Edit.
 		if (!draft && /\S/.test(r.text) && /\.(md|markdown)$/i.test(path) && window.marked && window.DOMPurify && DOMPurify.isSupported) previewView(true);
+		goSpot({ at: spot, y: thirdDown() });
 		renderPinTabs();
 		if (!left || left.path !== path) revealInTree(path);   // the same note again (Discard, keep my copy): leave Files as it is
 		renderTree();
@@ -2928,13 +2937,13 @@ function mergeTheirs(doc) {
 }
 /* N68 */
 function replaceText(text) {
-	var old = editor.getValue(), at = editor.caret ? editor.caret() : editor.indexFromPos(editor.getCursor()), p = 0, s = 0;
+	var old = editor.getValue(), at = caret(), p = 0, s = 0;
 	while (p < old.length && old[p] === text[p]) p++;
 	while (s < old.length - p && s < text.length - p && old[old.length - 1 - s] === text[text.length - 1 - s]) s++;
 	editor.setValue(text);
 	editor.clearHistory();
 	at = at <= p ? at : at >= old.length - s ? at + text.length - old.length : text.length - s;
-	if (editor.caret) editor.getWrapperElement().setSelectionRange(at, at); else editor.setCursor(editor.posFromIndex(at));
+	caret(at);
 	syncDraft();
 }
 /* N174 */
@@ -3294,6 +3303,7 @@ async function showHistory() {
 	} catch (e) { if (live()) { status.textContent = "History unavailable."; fail(e); } }
 }
 function startNote(path, text) {
+	keepSpot();
 	previewView(false);
 	bodyClass.remove("tree-open");
 	openSeq++;
@@ -3691,6 +3701,65 @@ function previewView(show, force) {
 		if (focused) { var target = Array.from(host.querySelectorAll("[aria-label]")).find(el => el.getAttribute("aria-label") === focusName); (target || $("preview")).focus({preventScroll:true}); }
 	} catch (err) { host.textContent = "Preview unavailable for this note. Switch to Edit (the pencil) to keep writing."; }
 }
+/* N60: Preview and Edit show the same part of a note, and an open note comes back where it was left. A spot is a place in the text and
+   how far down the view it shows; a place worked out from the screen, not a cursor, ends in a half. docs/dev/implementation-notes.md, N218. */
+function previewMap(text, want, toPx) {
+	var host = $("pin-list"), zero = $("preview").getBoundingClientRect().top - $("preview").scrollTop, seen = text.length - noteBody(text).length, far = 0;
+	var list = [], walk = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), range = document.createRange(), node;
+	while ((node = walk.nextNode())) {
+		var words = node.data.trim(), s = words.slice(0, 30);
+		if (!s || node.parentElement.closest("button,.frontmatter")) continue;
+		var i = text.slice(seen, seen + (far += s.length * 40) + 30).indexOf(s);
+		if (i < 0) continue;
+		if (!node.parentElement.closest("details:not([open])>:not(summary)")) list.push([seen + i, node]);   // folded away: nowhere on the page
+		seen += i + words.length; far = 0;
+	}
+	var at = i => i < 0 ? 0 : list[i] ? list[i][0] : text.length;
+	var px = i => { if (list[i]) range.selectNodeContents(list[i][1]); return i < 0 ? 0 : (list[i] ? range.getBoundingClientRect().top : host.getBoundingClientRect().bottom) - zero; };
+	var from = toPx ? at : px, to = toPx ? px : at, lo = -1, hi = list.length;
+	while (hi - lo > 1) { var mid = lo + hi >> 1; if (from(mid) <= want) lo = mid; else hi = mid; }
+	return to(lo) + (to(hi) - to(lo)) * Math.max(0, Math.min(1, (want - from(lo)) / (from(hi) - from(lo) || 1)));
+}
+function thirdDown() { return (bodyClass.contains("preview-view") ? $("preview") : editor.getWrapperElement()).clientHeight / 3; }
+/* How far down its text Edit has this place. */
+function editTop(at) { return editor.charCoords(editor.posFromIndex(Math.floor(at)), "local").top; }
+function editPlace(left, y) { return editor.indexFromPos(editor.coordsChar({ left: left, top: editor.getScrollInfo().top + y }, "local")); }
+function editShows(at) { var y = editTop(at) - editor.getScrollInfo().top; return y >= 0 && y < thirdDown() * 3 - 25; }
+function spotNow() {
+	var text = editor.getValue(), y = thirdDown(), at = caret(), top = $("preview").scrollTop;
+	if (bodyClass.contains("preview-view")) {
+		var end = previewMap(text, text.length, true) - top;
+		return end <= y * 3 ? { at: text.length, y: end } : { at: Math.floor(previewMap(text, top + y)) + .5, y: y };
+	}
+	return !editor.charCoords ? { at: at, y: y } : editShows(at) ? { at: at, y: editTop(at) - editor.getScrollInfo().top } : { at: editPlace(0, y) + .5, y: y };
+}
+/* The cursor stays if it still shows. If not, it goes to the end of the line that is there: never into the properties. */
+function goSpot(spot) {
+	var text = editor.getValue(), body = text.length - noteBody(text).length, at = Math.min(spot.at, text.length), to = at, kept = trip && trip.doc === current ? trip.back.at : -1;
+	if (bodyClass.contains("preview-view")) { $("preview").scrollTop = previewMap(text, at, true) - spot.y; return; }
+	if (at % 1 && (to = text.indexOf("\n", Math.max(at, body))) < 0) to = text.length;
+	if (editor.charCoords) {
+		for (var n = 2; n--;) editor.scrollTo(null, editTop(at) - spot.y);   // twice: the height of lines not drawn yet is a guess
+		if (at % 1) to = kept >= body && !(kept % 1) && editShows(kept) ? kept : at > body && editTop(to) - editTop(at) > thirdDown() * 2 ? editPlace(1e4, spot.y) : to;
+	}
+	if (caret() !== to) caret(to);
+}
+/* Nothing moved since the last switch: the other view comes back exactly as it was left. */
+var trip = null;
+function switchView(show) {
+	var now = spotNow(), back = trip && trip.doc === current && Math.abs(trip.at - now.at) < 2 && trip.back;
+	previewView(show);
+	goSpot(back || now);
+	trip = { doc: current, at: spotNow().at, back: now };
+}
+/* Kept for open notes only; one never scrolled opens at its top. A page being left writes nothing else (another tab may have since),
+   and nothing at all once signed out, here or in another tab. */
+function keepSpot(leaving) {
+	if (!current || !editor || !signedIn()) return;
+	var old = ui.spots || {}, spots = ui.spots = {}, top = bodyClass.contains("preview-view") && $("preview").scrollTop <= 0;
+	tabPaths().forEach(p => { spots[draftKey(p)] = p !== current.path ? old[draftKey(p)] : top ? 0 : spotNow().at; });
+	if (leaving) persist(UI_KEY, Object.assign(load(UI_KEY, ui), { spots: spots }));
+}
 /* N29: Obsidian callouts. "> [!tip] Title" becomes a titled box; "[!note]-" folds shut and "[!note]+"
    folds open. Built after sanitising, by moving the note's own nodes: nothing is parsed as markup. */
 var CALLOUTS = { note: "note", info: "note", todo: "note", abstract: "abstract", summary: "abstract", tldr: "abstract",
@@ -3954,13 +4023,13 @@ $("btn-preview").onclick = async () => {
 	if (!show) await pinWriting;
 	if (current !== doc || epoch !== pinEpoch) return;
 	if (show && !pinBusy[current.path]) pinCache[current.path] = {text: editor.getValue(), sha: current.sha, base: current.base};
-	previewView(show);
+	switchView(show);
 	if (!show) editor.focus();
 };
 /* N75 */
 var pinFound = pathMap(), pinSeen = pathMap(), pinScanning = false, pinAgain = false;   /* N76 */
 var pinLeaving = false;
-addEventListener("pagehide", () => { pinLeaving = true; });
+addEventListener("pagehide", () => { pinLeaving = true; keepSpot(true); });
 addEventListener("pageshow", e => { if (e.persisted) { pinLeaving = false; if (files.length) scanPins(); } });
 function pins() {
 	var out = cfg.pins.slice();
@@ -3990,7 +4059,7 @@ function showOutline(){
 	entries.slice(start,start+500).forEach(entry=>{var b=make("button");b.textContent=entry.text;b.style.paddingLeft=(8+(entry.depth-1)*12)+"px";b.setAttribute("aria-label","Heading "+entry.depth+": "+entry.text);b.onclick=()=>{
 		$("outline").close();if(current!==doc||doc.path!==path||scope!==recentScope()||!signedIn()||editor.getValue()!==text){flash("The note changed. Open Outline again.");return;}
 		if(bodyClass.contains("preview-view")){var h=$("pin-list").querySelector('[data-note-heading="'+previewHeadingMarker+'-'+entry.order+'"]');if(h){for(var d=h.closest("details");d;d=d.parentElement.closest("details"))d.open=true;h.scrollIntoView({block:"start"});h.tabIndex=-1;h.focus({preventScroll:true});}else flash("Preview unavailable. Switch to Edit to find this heading.");}
-		else if(Number.isInteger(entry.line)){var at=text.split("\n").slice(0,entry.line).join("\n").length+(entry.line?1:0);editor.focus();if(editor.caret)editor.getWrapperElement().setSelectionRange(at,at);else editor.setCursor({line:entry.line,ch:0});editor.scrollIntoView();}else flash("This heading's source position is unavailable.");
+		else if(Number.isInteger(entry.line)){var at=text.split("\n").slice(0,entry.line).join("\n").length+(entry.line?1:0);editor.focus();caret(at);editor.scrollIntoView();}else flash("This heading's source position is unavailable.");
 	};host.appendChild(b);});[[-500,"Previous headings"],[500,"More headings"]].forEach(pair=>{var next=start+pair[0];if(next<0||next>=entries.length)return;var b=make("button");b.textContent=pair[1];b.onclick=()=>{page(next);host.firstChild.focus();};host.appendChild(b);});}page(0);if(!$("outline").open)$("outline").showModal();
 }
 $("btn-outline").onclick=showOutline;$("outline-close").onclick=()=>$("outline").close();
@@ -5081,7 +5150,7 @@ document.addEventListener("keydown", e => {
 /* N214 */
 document.addEventListener("visibilitychange", () => {
 	updateNoteSummary();
-	if (document.visibilityState === "hidden") saveCurrent(true);
+	if (document.visibilityState === "hidden") { keepSpot(true); saveCurrent(true); }
 	/* N215 */
 	else if ($("settings").open && !$("view-account").hidden && signedIn()) loadRepoList();
 });

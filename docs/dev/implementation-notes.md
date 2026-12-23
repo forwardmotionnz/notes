@@ -1139,3 +1139,28 @@ Back from GitHub's repository settings in the other tab.
 ## N217
 
 start() has already opened settings when no repository is chosen yet.
+
+## N218
+
+Preview and Edit show the same part of a note, and an open note comes back
+ where it was left. A "spot" is a place in the note's text and how far down
+ the view it shows. Three things are spots: the words a third of the way down
+ the screen (where the eye is, and still above a phone's keyboard), the cursor
+ in Edit while it shows, and the end of the note when Preview shows it (what
+ people add usually goes there). A place worked out from the screen ends in a
+ half, so it is never taken for a cursor: from one, the cursor goes to the end
+ of the line there, from the note's first line down, never into its
+ properties. Typing in front of the "---" used to cost a note its pin and tags.
+
+ previewMap() matches the two views without marking anything: it walks
+ Preview's text in order and finds each piece's first words in the source,
+ close after the piece before. Words that are written otherwise than they show
+ (an escape, an entity, a footnote's number) are passed over, and each one
+ passed over lets the next be looked for a little further on. What lies
+ between two pieces is shared out by length. Pieces folded away in a closed
+ callout are found too, but have no place on the page. Asking a Range for the
+ whole note's rectangle took seconds in a 700 KB note; the element's does not.
+
+ The spots of open notes are kept with the rest of the screen's state on this
+ device (ui.spots, by the same keys as drafts); one that was never scrolled
+ keeps none, so a note an agent has added to still opens at its top.

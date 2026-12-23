@@ -128,6 +128,7 @@ in the [development ledger](docs/dev/MVP.md)).
   result.
 
 ### Fixed
+- Text in Edit can be read in the dark theme: lists, quotes, addresses and rules had the editor library's colours, made for a white page (a list's text had a contrast of 1.8 to 4, now that of any other text). In both themes a note's properties no longer look like a heading, nor tick boxes like links.
 - Printing a note, or saving it as a PDF, gives the whole note over as many pages as it needs, without the app's own bars, and dark on white in the dark theme too. Before, a long note came out as one page, cut off.
 - On a phone, a note chosen in **Recent**, or brought back with **Restore**, is shown at once instead of opening behind the Files sheet.
 - A pin whose note is not in the repository is no longer shown (every new browser used to list `todo.md`). An empty repository still offers it, as somewhere to start.

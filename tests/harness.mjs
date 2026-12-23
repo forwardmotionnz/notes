@@ -670,6 +670,15 @@ export async function page(ctx, url = APP()) {
   return p;
 }
 
+/* The real CodeMirror (tests/fixtures/codemirror5) in place of the stub, for a context that has no page yet; then, once a page is
+   open and before its first note, modes(p) gives it the real Markdown mode. */
+export async function realEditor(ctx) {
+  const read = n => readFileSync(ROOT + 'tests/fixtures/codemirror5/' + n, 'utf8');
+  await ctx.route('**/codemirror/5.65.16/**', r => { const n = new URL(r.request().url()).pathname.split('/').pop();
+    return r.fulfill({ contentType: n.endsWith('.css') ? 'text/css' : 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: n.startsWith('codemirror.min.') ? read(n) : '' }); });
+  return p => p.evaluate(src => { (0, eval)(src); }, read('mode-xml.js') + '\n;' + read('mode-markdown.js'));
+}
+
 /* Wait for the app to settle after an action, instead of a fixed pause:
    at least 150 ms (so a check that something did NOT happen still gives it
    time, even to encode a large note), then until no page of the test (any

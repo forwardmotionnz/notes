@@ -264,10 +264,18 @@ window.CodeMirror = function (host, opts) {
     undo: function () { if (history.length) { ta.value = last = history.pop(); fire('undo'); } },
     setOption: function (k, v) { if (k === 'readOnly') { readOnly = !!v; ta.readOnly = !!v; } },
     // CodeMirror 5's cursor API: {line, ch} positions, and their offset.
-    getCursor: function () {
-      var before = ta.value.slice(0, ta.selectionStart).split('\\n');
+    getCursor: function (end) {
+      var before = ta.value.slice(0, end === 'to' ? ta.selectionEnd : ta.selectionStart).split('\\n');
       return { line: before.length - 1, ch: before[before.length - 1].length };
     },
+    // https://codemirror.net/5/doc/manual.html#replaceRange , #setSelection , #operation
+    replaceRange: function (text, from, to, origin) {
+      var a = cm.indexFromPos(from), b = cm.indexFromPos(to || from); history.push(last);
+      ta.value = last = ta.value.slice(0, a) + text + ta.value.slice(b); ta.setSelectionRange(a + text.length, a + text.length); fire(origin);
+    },
+    setSelection: function (anchor, head) { ta.setSelectionRange(cm.indexFromPos(anchor), cm.indexFromPos(head || anchor)); },
+    operation: function (f) { return f(); },
+    getInputField: function () { return ta; },   // https://codemirror.net/5/doc/manual.html#getInputField
     indexFromPos: function (pos) {
       var lines = ta.value.split('\\n'), i = 0;
       for (var k = 0; k < pos.line; k++) i += lines[k].length + 1;

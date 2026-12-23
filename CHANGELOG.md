@@ -10,6 +10,8 @@ owner reported the real-phone and real-GitHub checks completed on 2026-09-27 (th
 in the [development ledger](docs/dev/MVP.md)).
 
 ### Added
+- Lists carry on as you type: Enter starts the next bullet, number or tick box, and ends the list on an empty one. Tab and Shift+Tab, or **Indent** and **Outdent** in the formatting bar, move an item with everything under it, and a list numbered 1, 2, 3 stays so.
+- Type `[[` (or press **Link to a note**) and choose the note from a list; the link written is the shortest that leads to it.
 - `==Highlights==` and footnotes (`[^1]`) show in Preview as they do in Obsidian; choosing a footnote's number goes to it, and back.
 - The sidebar gives more room to Files: **New note** (+) and **Today** sit beside the find box, **Refresh** is in the Files heading, and **Recent**, **Tags** and **Recently deleted** are one row of tabs (**Recent · Tags · Deleted**), each opening its list one at a time. About four more files fit on a laptop screen.
 - While you scroll Files, the folders above the notes in view stay at the top of the list, outermost first, so a note deep in a folder never looks out of place.

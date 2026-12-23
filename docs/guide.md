@@ -52,7 +52,22 @@ The editor's formatting bar inserts or toggles Markdown around selected text
 or lines: bold, italic, heading, bulleted/numbered/task lists, links, quotes and
 code. With no selection, inline actions select a placeholder to replace.
 Ctrl/Cmd+B and I format text; Ctrl/Cmd+Shift+K inserts a link. Ctrl/Cmd+K
-continues to open the note switcher. Undo works in both editors.
+continues to open the note switcher. Undo works in both editors. On a phone,
+swipe the bar sideways for the rest of its buttons.
+
+**Lists carry on.** Press Enter at the end of a bullet, a number or a tick box
+and the next one is ready; press it again on the empty one to end the list.
+**Tab** puts an item under the one above it, with everything beneath it, and
+**Shift+Tab** brings it back out; the bar's **Indent** and **Outdent** do the
+same without a keyboard. A list numbered 1, 2, 3 stays numbered 1, 2, 3;
+numbers you chose yourself are left alone. A quote carries on too, and code
+never does. Shift+Enter gives a plain new line.
+
+**Links to your notes.** Type `[[`, or press **Link to a note** in the bar, and
+Padgit offers your notes, the ones you opened last first. Type any part of the
+name or folder, in any order, then press Enter (arrow keys choose another) or
+tap one. It writes the shortest link that leads to that note. Escape closes the
+list; just keep typing to link to a note you have not written yet.
 
 Editor and Preview use a centred reading column on wide screens. Settings →
 **Note text size** changes both at once (Smaller, Normal or Larger), remembers

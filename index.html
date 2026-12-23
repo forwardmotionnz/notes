@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-it75xJdjOH64lOlWtUSnlLKe0P4DJ5jl4xp1MKfdRuc=' 'sha256-5xUFt8fwPcrktYpSUrMee3QmQL/AC95pkBTiOwUIWVY=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-it75xJdjOH64lOlWtUSnlLKe0P4DJ5jl4xp1MKfdRuc=' 'sha256-QmXQTbunGq8gM1bCQMDcbOviXs+FMTB/0i/baVPm6u0=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -147,8 +147,10 @@ input[data-task]{width:auto;}
 #search-status{display:block;font-size:12px;color:var(--fg-soft);padding-top:4px;}
 #quick-switcher{width:min(540px,calc(100vw - 24px));padding:18px;}
 #quick-results{max-height:45vh;overflow:auto;margin:10px 0;}
-#quick-results [role=option]{padding:8px;overflow-wrap:anywhere;cursor:pointer;}
-#quick-results [aria-selected=true]{background:var(--accent-soft);color:var(--accent);}
+[role=option]{padding:8px;overflow-wrap:anywhere;cursor:pointer;}
+[role=option][aria-selected=true]{background:var(--accent-soft);color:var(--accent);}
+#link-list{flex:none;z-index:5;box-sizing:border-box;width:340px;max-width:100%;padding:4px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);font:14px/1.4 var(--sans);white-space:normal;}
+#link-list small{color:var(--fg-soft);}
 #note-summary{flex:none;display:flex;flex-wrap:wrap;border-top:1px solid var(--line);font-size:12px;}
 #note-summary[hidden]{display:none;}
 #note-save-time{color:var(--fg-soft);}
@@ -395,6 +397,8 @@ header:has(#btn-discard:not([hidden])) #btn-save:not(:disabled) .to-save{display
 #sidebar{padding-top:max(10px, env(safe-area-inset-top));}
 #format-toolbar{padding:4px 8px;}
 #format-toolbar button{width:36px;min-height:36px;}
+#format-toolbar::after{content:"";flex:none;position:sticky;right:-8px;width:36px;height:36px;background:linear-gradient(90deg,transparent,var(--bg));pointer-events:none;}   /* more buttons that way */
+#link-list [role=option]{padding:11px 8px;}
 }
 /* N231 */
 #preview{line-height:1.65;}
@@ -490,6 +494,9 @@ header, #demo-bar, #sidebar, #sidebar-resize, #scrim, #note-tabs, #note-tags, #f
 <symbol id="i-bullet" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
 <symbol id="i-number" viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11M4 4h1v4M4 8h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></symbol>
 <symbol id="i-task" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M4 5H2v14h2M9 5H7v14h2M15 5h2v14h-2M20 5h2v14h-2"/></symbol>
+<symbol id="i-indent" viewBox="0 0 24 24"><path d="m3 8 4 4-4 4M21 6H11M21 12H11M21 18H11"/></symbol>
+<symbol id="i-outdent" viewBox="0 0 24 24"><path d="m7 8-4 4 4 4M21 6H11M21 12H11M21 18H11"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
 <symbol id="i-quote" viewBox="0 0 24 24"><path d="M3 6h18M8 12h13M8 18h13M3 12v6"/></symbol>
 <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
@@ -2335,11 +2342,35 @@ function imageEvent(e) {
 	if(picked.length!==1){flash("Add one image at a time.",true);return;}
 	uploadImage(picked[0],e.type==="drop"?imageDropOffset(e):undefined);
 }
+function canWrite() { return current && editor && !readOnly && !moving && !pinBusy[current.path] && !current.leaving && !$("settings").open && !bodyClass.contains("preview-view"); }
+/* The selection, as two places in the text. */
+function picked() {
+	var ta = editor.caret && editor.getWrapperElement();
+	return ta ? [ta.selectionStart, ta.selectionEnd] : ["from", "to"].map(end => editor.indexFromPos(editor.getCursor(end)));
+}
+/* Puts text in place of a to b, as one step to Undo, and selects start to end. */
+function putText(a, b, text, start, end) {
+	var ta = editor.caret && editor.getWrapperElement();
+	editor.focus();
+	if (ta) {
+		ta.setSelectionRange(a,b);
+		/* N47 */
+		var inserted = false;
+		try { inserted = a === b && !text || document.execCommand(text ? "insertText" : "delete", false, text); } catch (e) {}   // with nothing selected, "delete" would take the letter before
+		if (!inserted) ta.setRangeText(text,a,b,"end");
+		ta.setSelectionRange(start,end); ta.dispatchEvent(new Event("input", {bubbles:true}));
+	} else {
+		editor.operation(() => { editor.replaceRange(text,editor.posFromIndex(a),editor.posFromIndex(b),"+format"); editor.setSelection(editor.posFromIndex(start),editor.posFromIndex(end)); });
+	}
+}
 function formatNote(kind) {
-	if (!current || !editor || readOnly || moving || pinBusy[current.path] || current.leaving || $("settings").open || bodyClass.contains("preview-view")) return;
-	var text = editor.getValue(), ta = editor.caret && editor.getWrapperElement();
-	var a = ta ? ta.selectionStart : editor.indexFromPos(editor.getCursor("from")), b = ta ? ta.selectionEnd : editor.indexFromPos(editor.getCursor("to"));
-	var selected = text.slice(a,b), replacement, start, end;
+	if (!canWrite()) return;
+	var text = editor.getValue(), [a, b] = picked(), selected = text.slice(a,b), replacement, start, end;
+	if (/dent$/.test(kind)) { if (!moveItems(kind === "outdent")) flash("Nothing to move: Indent puts a list item under the one above it, and Outdent brings it back out."); return; }
+	if (kind === "note") {
+		if (/[\[\]|#\n]/.test(selected)) { a = b; selected = ""; }   // not what a link can hold: the words stay, the link goes after them
+		start = a + 2 + selected.length; putText(a, b, "[[" + selected + "]]", start, start); return;
+	}
 	var prefix = {heading:"# ",bullet:"- ",number:"1. ",task:"- [ ] ",quote:"> "}[kind];
 	if (prefix) {
 		a = a ? text.lastIndexOf("\n", a - 1) + 1 : 0;
@@ -2380,20 +2411,186 @@ function formatNote(kind) {
 			else { selected = selected || (kind === "code" ? "code" : "text"); var pad = kind === "code" && (/^`|`$/.test(selected) || (/^ .* $/.test(selected) && selected.trim())) ? " " : ""; replacement = marker + pad + selected + pad + marker; start = a + marker.length + pad.length; end = start + selected.length; }
 		}
 	}
-	editor.focus();
-	if (ta) {
-		ta.setSelectionRange(a,b);
-		/* N47 */
-		var inserted = false;
-		try { inserted = document.execCommand("insertText", false, replacement); } catch (e) {}
-		if (!inserted) ta.setRangeText(replacement,a,b,"end");
-		ta.setSelectionRange(start,end); ta.dispatchEvent(new Event("input", {bubbles:true}));
-	} else {
-		editor.operation(() => { editor.replaceRange(replacement,editor.posFromIndex(a),editor.posFromIndex(b),"+format"); editor.setSelection(editor.posFromIndex(start),editor.posFromIndex(end)); });
-	}
-	current.touched = true; syncDraft(); scheduleAutosave();
+	putText(a, b, replacement, start, end);
 }
-[["bold","Bold"],["italic","Italic"],["heading","Heading"],0,["bullet","Bulleted list"],["number","Numbered list"],["task","Checklist"],0,["link","Link"],["quote","Quote"],["code","Code"]].forEach(item => {
+/* N61: WRITING HELP */
+/* What a line begins with: quote marks, then, for a list item, its indent, its bullet or its number and point, the space after it and a tick box. */
+var ITEM = /^((?:[ \t]*>[ \t]?)*)(?:([ \t]*)(?:([-*+])|(\d{1,9})([.)]))([ \t]+)(\[[ xX]\][ \t]+)?)?/;
+/* A line as part of a list, quote marks set aside: how many columns in its words stand, and whether they are an item. */
+function listLine(line) {
+	var m = ITEM.exec(line), rest = line.slice(m[1].length), words = rest.trimStart();
+	return { m: m, words: words, item: m[6], at: columns(rest.slice(0, rest.length - words.length)) };
+}
+function inCode(text, at) {
+	var open = "", re = /^[ \t>]*(`{3,}(?!.*`)|~{3,})/gm, m;
+	text = text.slice(0, at);
+	while ((m = re.exec(text))) open = !open ? m[1] : m[1].startsWith(open) ? "" : open;
+	return open;
+}
+/* These lines with every numbered list counting 1, 2, 3; not where a number would grow longer than the indent of what is under it. */
+function counted(lines) {
+	var n = [], ok = true, done = lines.map((line, i) => {
+		var l = listLine(line), m = l.m;
+		if (!l.words) return line;
+		n.length = Math.min(n.length, l.at + (m[4] ? 1 : 0));
+		if (!m[4]) return line;
+		n[l.at] = (n[l.at] || 0) + 1;
+		if (String(n[l.at]).length > m[4].length && i + 1 < lines.length && listLine(lines[i + 1]).at > l.at) ok = false;
+		return m[1] + m[2] + n[l.at] + line.slice((m[1] + m[2] + m[4]).length);
+	});
+	return ok ? done : [];
+}
+/* Puts in a list that has been changed, as one edit of what differs. Each end of the selection is [lines down to it, letters after it
+   on its line]. Numbers that were right before are kept right; others are left as the person wrote them. */
+function putList(lines, ends) {
+	var text = editor.getValue(), was = text.split("\n"), more = lines.length - was.length, from = ends[0][0] - 1, to = from + 1, old, next, a = 0, z = 0;
+	var part = i => { var l = i >= 0 && i < lines.length && listLine(lines[i]); return l && (l.item || !l.words || l.at) && l.m[1].trim() === listLine(lines[ends[0][0] - 1]).m[1].trim(); };
+	while (part(from - 1)) from--;
+	while (part(to)) to++;
+	old = was.slice(from, to - more); next = counted(lines.slice(from, to));
+	if (next.length && counted(old).join() === old.join()) lines.splice(from, to - from, ...next);
+	ends = ends.map(([n, after]) => lines.slice(0, n).join("\n").length - Math.min(after, lines[n - 1].length));
+	next = lines.join("\n");
+	while (a < text.length && text[a] === next[a]) a++;
+	while (z < Math.min(text.length, next.length) - a && text[text.length - 1 - z] === next[next.length - 1 - z]) z++;
+	putText(a, text.length - z, next.slice(a, next.length - z), ends[0], ends[1]);
+}
+/* Moves the list items in the selection, with all that is under them, under the item above, or out to the level of the item they are
+   under. False if there is nowhere to go. `inner`: only out of another item. */
+function moveItems(out, inner) {
+	var text = editor.getValue(), lines = text.split("\n"), ends = picked().map(p => [text.slice(0, p).split("\n").length, (text + "\n").indexOf("\n", p) - p]);
+	var first = ends[0][0] - 1, last = ends[1][0] - 1, all = lines.map(listLine), own = all[first], quote = l => l.m[1].trim() === own.m[1].trim(), i, up, to, tabs = /^\t+([-*+]|\d+[.)])\s/m.test(text);
+	if (!own.item || inCode(text, picked()[0])) return false;
+	if (last > first && ends[1][1] === lines[last].length) last--;   // a selection that stops before the first letter of a line
+	// Up to the item above at the same level, or to the one it is under, past what is further in.
+	for (i = first - 1; i >= 0 && quote(all[i]) && (all[i].item || !all[i].words || all[i].at); i--) if (all[i].item && all[i].at <= own.at && (!out || all[i].at < own.at)) { up = all[i]; break; }
+	if (out) { if (!up && (inner || !own.at)) return false; to = up ? up.at : 0; }
+	else {
+		if (!up || up.at < own.at) return false;
+		to = all.slice(i + 1, first).find(l => l.item);   // it joins the ones already there
+		to = to ? to.at : columns(up.m[2] + (up.m[3] || up.m[4] + ".") + (up.m[6].length > 4 ? " " : up.m[6]));   // or stands where the words above begin: any less is not under them
+		if (tabs) to = Math.ceil(to / 4) * 4;
+	}
+	for (i = first; i < lines.length; i++) {
+		var l = all[i], at = Math.max(0, l.at + to - own.at);
+		if (i > last && l.words && (!quote(l) || l.at <= (all[last].item ? all[last] : own).at)) break;
+		if (l.words) lines[i] = l.m[1] + (tabs ? "\t".repeat(at >> 2) + " ".repeat(at % 4) : " ".repeat(at)) + l.words;
+	}
+	putList(lines, ends);
+	return true;
+}
+/* Enter, Tab and Shift+Tab in a list or a quote. False when the key is to do what it always does. */
+function listKey(tab, back) {
+	if (!canWrite()) return false;
+	var text = editor.getValue(), [a, b] = picked(), start = a && text.lastIndexOf("\n", a - 1) + 1, end = (text + "\n").indexOf("\n", b);
+	var m = ITEM.exec(text.slice(start, end)), next = m[1];
+	if (!m[0] || inCode(text, start)) return false;
+	if (tab) return !!m[6] && (moveItems(back) || !editor.caret);   // in the plain editor, Tab moves on from an item that cannot move
+	if (a < start + m[0].length) return false;
+	if (a === b && !text.slice(start + m[0].length, end).trim()) {   // nothing in it: out a level, or the list ends
+		if (moveItems(true, true)) return true;
+		a = [text.slice(0, a).split("\n").length, 0];
+		next = text.slice(0, start) + (m[6] ? next : "") + text.slice(end);
+		putList(next.split("\n"), [a, a]);
+		return true;
+	}
+	if (m[6]) next += m[2] + (m[3] || +m[4] + 1 + m[5]) + m[6] + (m[7] ? "[ ] " : "");
+	b += /^[ \t]*/.exec(text.slice(b, end))[0].length;
+	next = (text.slice(0, a) + "\n" + next + text.slice(b)).split("\n");
+	a = [text.slice(0, a).split("\n").length + 1, end - b];
+	putList(next, [a, a]);
+	return true;
+}
+/* The notes whose name or folder holds every word typed, best first: that very name, names that begin so, names with all of the words,
+   then the rest. With nothing typed, the ones opened last. */
+function findNotes(typed) {
+	var q = typed.trim().toLowerCase(), words = q.split(/\s+/), recent = ui.recent, last = recent && recent.scope === recentScope() && Array.isArray(recent.paths) ? recent.paths : [];
+	function rank(path) {
+		var name = path.split("/").pop().toLowerCase().replace(/\.[^.]+$/, ""), at = last.indexOf(path);
+		return !q ? (at < 0 ? 31 : at) : name === q ? 0 : name.startsWith(q) ? 1 : words.every(w => name.includes(w)) ? 2 : 3;
+	}
+	return files.filter(f => f.type === "blob" && !isHidden(f.path) && isTextFile(f.path) && words.every(w => f.path.toLowerCase().includes(w))).map(f => [rank(f.path), f.path.replace(/\.md$/i, ""), f.path])
+		.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])).map(x => x[2]);
+}
+/* The shortest way to write a link that leads to this note. None if its name holds a character that means something in a link. */
+function linkName(path) {
+	var bare = path.replace(/\.md$/i, "");
+	return [bare.split("/").pop(), bare, path].find(name => !/[\[\]|#^\\]/.test(name) && resolveLink(name) === path);
+}
+/* After [[, the notes to link to, by the cursor. The list opens only while a link is being typed; Escape shuts it for that link. */
+var linkBox = make("div"), LINKING = /\[\[([^\[\]|#\n]*)$/, linkNotes = [], linkRow = 0, linkTyped, linkShut, linkTimer;
+linkBox.id = "link-list"; linkBox.setAttribute("role", "listbox"); linkBox.setAttribute("aria-label", "Notes to link to");
+linkBox.onmousedown = e => { e.preventDefault(); };   // the editor keeps the focus, and a phone its keyboard
+function shutLinks() {
+	linkBox.remove();
+	document.querySelectorAll('[aria-controls="link-list"]').forEach(el => { el.removeAttribute("aria-controls"); el.removeAttribute("aria-activedescendant"); });
+}
+/* The text before the cursor. In the main editor it is read from the page, as an Android keyboard holds back the word being typed. */
+function beforeCursor() {
+	var s = getSelection(), node = s.anchorNode, line = node && node.parentElement && node.parentElement.closest(".CodeMirror-line"), at = caret();
+	if (!line) return editor.getValue().slice(Math.max(0, at - 200), at);
+	var range = document.createRange();
+	range.setStart(line, 0); range.setEnd(node, s.anchorOffset);
+	return range.toString();
+}
+function offerLinks(typing) {
+	var shown = linkBox.isConnected, m = canWrite() && editor.getWrapperElement().contains(document.activeElement) && LINKING.exec(beforeCursor()), found = [];
+	if (!m) linkShut = null;
+	if (!m || caret() - m[0].length === linkShut || !(shown || typing)) return shutLinks();
+	if (shown && m[1] === linkTyped) return;
+	linkTyped = m[1];
+	if (shown || !inCode(editor.getValue(), caret())) findNotes(linkTyped).some(path => { if (path !== current.path && linkName(path)) found.push(path); return found.length === 6; });
+	if (!found.length) return shutLinks();
+	if (!shown || found.join("\n") !== linkNotes.join("\n")) {
+		linkNotes = found; linkRow = 0;
+		linkBox.replaceChildren(...found.map((path, i) => {
+			var row = make("div"), folder = make("small"), parts = path.replace(/\.md$/i, "").split("/");
+			row.id = "link-" + i; row.setAttribute("role", "option"); row.textContent = parts.pop() + " ";
+			folder.textContent = parts.join("/"); row.appendChild(folder);
+			row.onclick = () => { chooseLink(path); };
+			return row;
+		}));
+	}
+	placeLinks(m[0].length);
+	pickLink(linkRow);
+}
+/* Under the [[, or over it where there is more room; under the cursor when the line has wrapped since. The plain editor cannot say where
+   its cursor is: there the list follows it. */
+function placeLinks(back) {
+	linkBox.style.maxHeight = Math.max(90, editor.getWrapperElement().clientHeight * .6) + "px";
+	if (!editor.addWidget) return $("editor-pane").appendChild(linkBox);
+	var pos = editor.getCursor(), start = { line: pos.line, ch: Math.max(0, pos.ch - back) };
+	editor.addWidget(editor.charCoords(start).top < editor.cursorCoords().top - 9 ? pos : start, linkBox, true, "near");
+}
+function pickLink(i) {
+	var box = document.activeElement;
+	linkRow = (i + linkNotes.length) % linkNotes.length;
+	Array.from(linkBox.children).forEach((row, n) => { row.setAttribute("aria-selected", String(n === linkRow)); });
+	box.setAttribute("aria-controls", "link-list"); box.setAttribute("aria-activedescendant", "link-" + linkRow);
+	linkBox.children[linkRow].scrollIntoView({ block: "nearest" });
+}
+function chooseLink(path) {
+	shutLinks(); takeTyped();
+	var text = editor.getValue(), at = caret(), m = LINKING.exec(text.slice(Math.max(0, at - 200), at)), name = linkName(path);
+	if (!m || !name) return;
+	var rest = /^[^\[\]|#\n]*(?=(?:[|#][^\[\]\n]*)?\]\])/.exec(text.slice(at, at + 300)), to = rest ? at + rest[0].length : at;   // in a link already closed, only its note changes
+	if (!rest) name += "]]";
+	at -= m[1].length;
+	var end = at + name.length + (rest ? text.slice(to).indexOf("]]") + 2 : 0);
+	putText(at, to, name, end, end);
+}
+/* The keys the list takes while it is open. */
+function linkKey(key) {
+	if (!linkBox.isConnected || !/^(Arrow(Up|Down)|Enter|Tab|Escape)$/.test(key)) return false;
+	if (key[0] === "A") pickLink(linkRow + (key === "ArrowDown" ? 1 : -1));
+	else if (key === "Escape") { linkShut = caret() - linkTyped.length - 2; shutLinks(); }
+	else chooseLink(linkNotes[linkRow]);
+	return true;
+}
+/* A word that an Android keyboard is still holding back is taken in first, as the editor does for its own keys. */
+function takeTyped() { if (editor.display) editor.display.input.ensurePolled(); }
+function offerSoon() { clearTimeout(linkTimer); linkTimer = setTimeout(() => { offerLinks(true); }); }
+[["bold","Bold"],["italic","Italic"],["heading","Heading"],0,["bullet","Bulleted list"],["number","Numbered list"],["task","Checklist"],["outdent","Outdent"],["indent","Indent"],0,["note","Link to a note"],["link","Link"],["quote","Quote"],["code","Code"]].forEach(item => {
 	if (!item) { var gap = make("span"); gap.className = "sep"; $("format-toolbar").appendChild(gap); return; }
 	var b = make("button"); b.className = "plain ib"; b.appendChild(icon(item[0])); b.title = item[1]; b.setAttribute("aria-label",item[1]);
 	b.onmousedown = e => { e.preventDefault(); };
@@ -2406,9 +2603,12 @@ imagePicker.onchange=function(){var file=this.files[0];this.value="";if(file)upl
 imageButton.className="plain ib";imageButton.appendChild(icon("image"));imageButton.title="Add image";imageButton.setAttribute("aria-label","Add image");imageButton.onclick=()=>{imagePicker.click();};
 $("format-toolbar").append(imageButton,imagePicker);
 document.addEventListener("keydown",e=>{
-	if (e.isComposing || e.keyCode === 229 || e.altKey || !(e.ctrlKey || e.metaKey) || !editor || !editor.getWrapperElement().contains(e.target)) return;
-	var key = e.key.toLowerCase(), kind = key === "b" ? "bold" : key === "i" ? "italic" : key === "k" && e.shiftKey ? "link" : "";
-	if (kind) { e.preventDefault(); e.stopPropagation(); formatNote(kind); }
+	// 229: the key belongs to an input method. An Android keyboard sends a plain Enter while it still holds a word back.
+	if (e.keyCode === 229 || e.altKey || e.isComposing && !editor.display || !editor || !editor.getWrapperElement().contains(e.target)) return;
+	var key = String(e.key).toLowerCase(), kind = key === "b" ? "bold" : key === "i" ? "italic" : key === "k" && e.shiftKey ? "link" : "", done = false;
+	if (e.ctrlKey || e.metaKey) { if (kind && !e.isComposing) { done = true; formatNote(kind); } }
+	else if (key === "tab" || !e.shiftKey) done = linkKey(e.key) || (key === "tab" || key === "enter") && (takeTyped(), listKey(key === "tab", e.shiftKey));
+	if (done) { e.preventDefault(); e.stopPropagation(); }
 },true);
 /* N255 */
 if (window.CodeMirror) CodeMirror.defineMode("note", config => {
@@ -2450,6 +2650,8 @@ function ensureEditor() {
 				"Ctrl-S": () => { saveCurrent(); }
 			}
 		});
+		// The library's own editing area has no name or role for a screen reader.
+		[["role", "textbox"], ["aria-multiline", "true"], ["aria-label", "Note text"]].forEach(([k, v]) => { editor.getInputField().setAttribute(k, v); });
 	} else {
 		editor = textareaEditor(host);
 		/* N119 */
@@ -2465,9 +2667,12 @@ function ensureEditor() {
 		if (!change || change.origin !== "setValue") {
 			current.touched = true;
 			scheduleAutosave();
+			offerSoon();
 		}
 	});
 	var imageHost=editor.getWrapperElement();
+	imageHost.addEventListener("input", offerSoon);
+	["keyup", "click", "focusout"].forEach(type => { imageHost.addEventListener(type, () => { setTimeout(offerLinks); }); });
 	imageHost.addEventListener("paste",imageEvent,true);imageHost.addEventListener("drop",imageEvent,true);
 	imageHost.addEventListener("dragover",e=>{if(e.dataTransfer&&Array.from(e.dataTransfer.types).includes("Files"))e.preventDefault();});
 	followLinks(imageHost);
@@ -2479,7 +2684,7 @@ function followLinks(el) {
 	var touch = false;
 	el.addEventListener("pointerdown", e => { touch = e.pointerType === "touch"; }, true);
 	el.addEventListener("click", e => {
-		if (!current || !(touch || e.ctrlKey || e.metaKey)) return;
+		if (!current || !(touch || e.ctrlKey || e.metaKey) || linkBox.contains(e.target)) return;
 		var target = linkAt(editor.getValue(), clickOffset(e));
 		if (target === null) return;
 		e.preventDefault();
@@ -3594,6 +3799,7 @@ function previewView(show, force) {
 	var identity = JSON.stringify([draftKey(""),path,source,readOnly,!!(current && dirty()),!!pinReloading[path]]);
 	if (!force && show && bodyClass.contains("preview-view") && previewIdentity === identity) return;
 	previewIdentity = show ? identity : "";
+	shutLinks();
 	var seq = ++previewSeq;
 	bodyClass.toggle("preview-view", show);
 	$("preview").hidden = !show;
@@ -4707,6 +4913,7 @@ function forget() {
 			if(vv.scale<=1.01&&vv.height<450&&vv.height<lastHeight&&(typing||$("preview").contains(document.activeElement)))$("backlinks").open=false;
 			editor.refresh();
 			if (typing && editor.scrollIntoView) editor.scrollIntoView(null, 40);
+			if (linkBox.isConnected) placeLinks(linkTyped.length + 2);
 			else if ($("preview").contains(document.activeElement)) document.activeElement.scrollIntoView({block:"nearest"});
 		}
 		lastHeight = vv.height;
@@ -5045,17 +5252,7 @@ function rememberNote(path) {
 	ui.recent = { scope: scope, paths:paths,at:times,seen:seen };
 }
 function quickRender() {
-	var q = $("quick-query").value.trim().toLowerCase(), recent = ui.recent;
-	var paths = recent && recent.scope === quickScope && Array.isArray(recent.paths) ? recent.paths : [];
-	function rank(p) {
-		var name = p.split("/").pop().toLowerCase().replace(/\.[^.]+$/, "");
-		return name === q ? 0 : name.indexOf(q) === 0 ? 1 : 2;
-	}
-	quickMatches = files.filter(f => f.type === "blob" && !isHidden(f.path) && isTextFile(f.path) && f.path.toLowerCase().indexOf(q) !== -1).map(f => f.path);
-	quickMatches.sort((a, b) => {
-		var ai = paths.indexOf(a), bi = paths.indexOf(b);
-		return (q ? rank(a) - rank(b) : (ai < 0 ? 31 : ai) - (bi < 0 ? 31 : bi)) || a.localeCompare(b);
-	});
+	quickMatches = findNotes($("quick-query").value);
 	var total = quickMatches.length;
 	quickMatches = quickMatches.slice(0, 50); quickIndex = 0;
 	$("quick-results").textContent = "";

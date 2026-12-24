@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-it75xJdjOH64lOlWtUSnlLKe0P4DJ5jl4xp1MKfdRuc=' 'sha256-QmXQTbunGq8gM1bCQMDcbOviXs+FMTB/0i/baVPm6u0=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-it75xJdjOH64lOlWtUSnlLKe0P4DJ5jl4xp1MKfdRuc=' 'sha256-hwCJ6r5DCIzuwqOWuxDVvcTX1iNVBG4LO481KuhnVKw=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -20,10 +20,10 @@ connect-src below must name your broker. Update the inline hash after edits. -->
 Provider calls stay in PROVIDER/AUTH. MIT licensed; see LICENSE. -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" integrity="sha384-zaeBlB/vwYsDRSlFajnDd7OydJ0cWk+c2OWybl3eSUf6hW2EbhlCsQPqKr3gkznT" crossorigin="anonymous">
 <style>
-:root{color-scheme:light;--bg: #ffffff;--bg-soft: #f5f7f5;--bg-sunk: #ebefec;--bg-hover: #eaefeb;--fg: #1b1f1c;--fg-soft: #5d6660;--muted: var(--fg-soft);--line: #e0e5e1;--accent: #2f6f4f;--accent-soft: #e2eee6;--danger: #b3261e;--radius: 8px;--shadow: 0 1px 2px rgba(20,30,24,.06), 0 12px 32px rgba(20,30,24,.14);--c-note: #1d5fb4;--c-abstract: #0f6f77;--c-tip: #2f6f4f;--c-success: #2f6f4f;--c-question: #8a5a00;--c-warning: #8a5a00;--c-danger: #b3261e;--c-example: #6b3fa0;--c-quote: #5d6660;--mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;--sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;--serif: Charter, "Bitstream Charter", "Iowan Old Style", "Sitka Text", Cambria, Georgia, serif;}
-@media screen and (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg: #151816;--bg-soft: #1a1d1b;--bg-sunk: #101311;--bg-hover: #242926;--fg: #e4e8e5;--fg-soft: #9ea7a1;--line: #2b312d;--accent: #7fc8a0;--accent-soft: #1f2e25;--danger: #f2837c;--shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 36px rgba(0,0,0,.55);--c-note: #8ab4f8;--c-abstract: #6fd0d6;--c-tip: #7fc8a0;--c-success: #7fc8a0;--c-question: #e0b456;--c-warning: #e0b456;--c-danger: #f2837c;--c-example: #c3a6f0;--c-quote: #9ea7a1;color-scheme:dark;}
+:root{color-scheme:light;--bg: #ffffff;--bg-soft: #f5f7f5;--bg-sunk: #ebefec;--bg-hover: #eaefeb;--fg: #1b1f1c;--fg-soft: #5d6660;--muted: var(--fg-soft);--line: #e0e5e1;--accent: #2f6f4f;--accent-soft: #e2eee6;--select: #cfe8da;--danger: #b3261e;--radius: 8px;--shadow: 0 1px 2px rgba(20,30,24,.06), 0 12px 32px rgba(20,30,24,.14);--c-note: #1d5fb4;--c-abstract: #0f6f77;--c-tip: #2f6f4f;--c-success: #2f6f4f;--c-question: #8a5a00;--c-warning: #8a5a00;--c-danger: #b3261e;--c-example: #6b3fa0;--c-quote: #5d6660;--mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;--sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;--serif: Charter, "Bitstream Charter", "Iowan Old Style", "Sitka Text", Cambria, Georgia, serif;}
+@media screen and (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg: #151816;--bg-soft: #1a1d1b;--bg-sunk: #101311;--bg-hover: #242926;--fg: #e4e8e5;--fg-soft: #9ea7a1;--line: #2b312d;--accent: #7fc8a0;--accent-soft: #1f2e25;--select: #263c2e;--danger: #f2837c;--shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 36px rgba(0,0,0,.55);--c-note: #8ab4f8;--c-abstract: #6fd0d6;--c-tip: #7fc8a0;--c-success: #7fc8a0;--c-question: #e0b456;--c-warning: #e0b456;--c-danger: #f2837c;--c-example: #c3a6f0;--c-quote: #9ea7a1;color-scheme:dark;}
 }
-@media screen{:root[data-theme="dark"]{--bg: #151816;--bg-soft: #1a1d1b;--bg-sunk: #101311;--bg-hover: #242926;--fg: #e4e8e5;--fg-soft: #9ea7a1;--line: #2b312d;--accent: #7fc8a0;--accent-soft: #1f2e25;--danger: #f2837c;--shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 36px rgba(0,0,0,.55);--c-note: #8ab4f8;--c-abstract: #6fd0d6;--c-tip: #7fc8a0;--c-success: #7fc8a0;--c-question: #e0b456;--c-warning: #e0b456;--c-danger: #f2837c;--c-example: #c3a6f0;--c-quote: #9ea7a1;color-scheme:dark;}}
+@media screen{:root[data-theme="dark"]{--bg: #151816;--bg-soft: #1a1d1b;--bg-sunk: #101311;--bg-hover: #242926;--fg: #e4e8e5;--fg-soft: #9ea7a1;--line: #2b312d;--accent: #7fc8a0;--accent-soft: #1f2e25;--select: #263c2e;--danger: #f2837c;--shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 36px rgba(0,0,0,.55);--c-note: #8ab4f8;--c-abstract: #6fd0d6;--c-tip: #7fc8a0;--c-success: #7fc8a0;--c-question: #e0b456;--c-warning: #e0b456;--c-danger: #f2837c;--c-example: #c3a6f0;--c-quote: #9ea7a1;color-scheme:dark;}}
 *{box-sizing:border-box;}
 html, body{height:100%;margin:0;}
 body{font-family:var(--sans);background:var(--bg);color:var(--fg);font-size:15px;line-height:1.5;overflow:hidden;}
@@ -66,7 +66,7 @@ body.side-hidden .side-note{display:inline;}
 .fallback-editor{flex:1;min-height:0;border:0;border-radius:0;resize:none;padding:10px 12px;font-family:var(--mono);line-height:1.65;}
 .fallback-editor:focus{outline:none;}
 .CodeMirror-cursor{border-left-color:var(--fg);}
-.CodeMirror-selected{background:var(--accent-soft) !important;}
+.CodeMirror-selected, .CodeMirror ::selection{background:var(--select) !important;}
 /* N220 */
 .cm-s-default :is(.cm-variable-2, .cm-variable-3, .cm-keyword){color:inherit;}
 .cm-s-default :is(.cm-header, .cm-link, .cm-property){color:var(--accent);}
@@ -1192,6 +1192,7 @@ function signOutLocally(spent) {
 window.addEventListener("storage", e => {
 	if (DEMO) return;   // another tab's sign-in is not the demo's
 	if (current && (!e.key || e.key === draftKey(current.path))) updateNoteSummary();
+	if (e.key === UI_KEY && !e.newValue || !e.key) ui = { open: {}, last: null, pin: 0 };   // signed out there: the names go here too
 	if (e.key !== CFG_KEY) return;
 	if (!e.newValue) {
 		cfg.token = ""; cfg.refresh = ""; cfg.expires = 0;
@@ -2621,6 +2622,8 @@ if (window.CodeMirror) CodeMirror.defineMode("note", config => {
 				s.front = 0;
 				if (stream.string === "---") for (var i = 1, line; i < 100 && (line = stream.lookAhead(i)) != null; i++) if (line === "---" || line === "...") { s.front = i + 1; break; }
 			}
+			// The library knows tick boxes, but not in a quote or a callout.
+			if (!s.front && /^\s*>[>\s]*([-*+]|\d+[.)])\s+$/.test(stream.string.slice(0, stream.pos)) && stream.match(/^\[[ xX]\](?=\s)/)) return "meta";
 			if (!s.front) return md.token(stream, s.md);
 			s.front--; stream.skipToEnd(); return "meta";
 		},
@@ -2647,7 +2650,8 @@ function ensureEditor() {
 			configureMouse: () => ({ addNew: false }),
 			extraKeys: {
 				"Cmd-S": () => { saveCurrent(); },
-				"Ctrl-S": () => { saveCurrent(); }
+				"Ctrl-S": () => { saveCurrent(); },
+				"Shift-Tab": "indentLess"
 			}
 		});
 		// The library's own editing area has no name or role for a screen reader.
@@ -2855,8 +2859,12 @@ function openFile(path, discarding, navigating) {
 	}
 	flash("Opening...");
 	/* N57 */
-	var ahead = Promise.all([inflight && inflight.key === draftKey(path) ? inflight.done : null, pinBusy[path] ? pinWriting : null]);
-	return ahead.then(() => { if (stillHere()) return readNote(path); }).then(r => {
+	function latest() {
+		var n = pinSent;
+		return Promise.all([inflight && inflight.key === draftKey(path) ? inflight.done : null, pinBusy[path] ? pinWriting : null])
+			.then(() => { if (stillHere()) return readNote(path); }).then(r => r && stillHere() && n !== pinSent ? latest() : r);   // ticked meanwhile: what was read is old
+	}
+	return latest().then(r => {
 		if (!r || !stillHere()) return;
 		if (pinUndo && pinUndo.path !== path) hideUndo();   // an Undo belongs to its note
 		previewView(false);
@@ -2884,7 +2892,7 @@ function openFile(path, discarding, navigating) {
 		notePinned(path, r.text);
 		/* N256 */
 		if (!draft && /\S/.test(r.text) && /\.(md|markdown)$/i.test(path) && window.marked && window.DOMPurify && DOMPurify.isSupported) previewView(true);
-		goSpot({ at: spot, y: thirdDown() });
+		goSpot({ at: spot, y: thirdDown(), text: editor.getValue() });
 		renderPinTabs();
 		if (!left || left.path !== path) revealInTree(path);   // the same note again (Discard, keep my copy): leave Files as it is
 		renderTree();
@@ -3117,15 +3125,27 @@ function mergeTheirs(doc) {
 		saveAgain = { doc: doc, auto: false };
 	});
 }
+/* N295 */
+function moved(at, old, text) {
+	if (old == null || old === text) return Math.min(at, text.length + .5);
+	var cut = (lines, from, to) => lines.slice(from, to).map(l => "\n" + l).join(""), end = (lines, n) => cut(lines, 0, n + 1).length - 1;
+	var o = old.split("\n"), x = text.split("\n"), kept = keptLines(o, x) || [], b = old.slice(0, at).split("\n").length - 1, a = b, p = 0, s = 0;
+	while (a >= 0 && !(kept[a] >= 0)) a--;
+	while (b < o.length && !(kept[b] >= 0)) b++;
+	var is = cut(o, a + 1, b), be = cut(x, a < 0 ? 0 : kept[a] + 1, b < o.length ? kept[b] : x.length), to = Math.floor(at) - end(o, a);
+	while (p < is.length && is[p] === be[p]) p++;
+	while (s < Math.min(is.length, be.length) - p && is[is.length - 1 - s] === be[be.length - 1 - s]) s++;
+	if (to > p) to = to < is.length - s ? be.length - s : to + be.length - is.length;
+	to = Math.max(0, to + end(x, a < 0 ? a : kept[a]));
+	return (text.codePointAt(to - 1) > 65535 ? to - 1 : to) + at % 1;   // never inside an emoji
+}
 /* N68 */
-function replaceText(text) {
-	var old = editor.getValue(), at = caret(), p = 0, s = 0;
-	while (p < old.length && old[p] === text[p]) p++;
-	while (s < old.length - p && s < text.length - p && old[old.length - 1 - s] === text[text.length - 1 - s]) s++;
+function replaceText(text, undo) {
+	var to = moved(caret(), editor.getValue(), text), spot = !bodyClass.contains("preview-view") && spotNow();
 	editor.setValue(text);
-	editor.clearHistory();
-	at = at <= p ? at : at >= old.length - s ? at + text.length - old.length : text.length - s;
-	caret(at);
+	if (!undo) editor.clearHistory();
+	caret(to);
+	if (spot) showSpot(spot);
 	syncDraft();
 }
 /* N174 */
@@ -3458,7 +3478,7 @@ async function showHistory() {
 					if (!live() || readOnly) return;
 					if (moving || saving || accessPending || doc.leaving || doc.conflict) { flash("The note is busy (saving, moving or in a conflict). Try again when it is saved.", true); return; }
 					if (dirty()) { flash("This note has unsaved changes: save or undo them before restoring an older version.", true); return; }
-					$("history").close(); editor.setValue(after); saveCurrent();
+					$("history").close(); replaceText(after, true); saveCurrent();
 				};
 				d.append(b);
 			}
@@ -3479,15 +3499,15 @@ async function showHistory() {
 	} catch (e) { if (live()) { status.textContent = "History unavailable."; fail(e); } }
 }
 function startNote(path, text) {
-	keepSpot();
-	previewView(false);
 	bodyClass.remove("tree-open");
-	openSeq++;
 	/* N127 */
 	if (readDraft(path) || files.some(f => f.path === path)) {
 		openFile(path);
 		return;
 	}
+	keepSpot();
+	previewView(false);
+	openSeq++;
 	ensureEditor();
 	leaveCurrent();
 	current = { path: path, sha: null, saved: "\u0000", template: true };   // sentinel: always dirty
@@ -3727,7 +3747,9 @@ function imagePath(ref, note, wiki) {
 	if (files.some(f => f.path === path && f.mode === "120000")) throw new Error("Image symlinks are not loaded");
 	return path;
 }
-async function previewImages(items, seq, scope, note) {
+/* N296 */
+var pictures = [];
+async function previewImages(items, seq, scope, note, had) {
 	var next = 0, cache = pathMap();
 	function live() { return seq === previewSeq && scope === draftKey("") && signedIn(); }
 	async function worker() {
@@ -3736,13 +3758,15 @@ async function previewImages(items, seq, scope, note) {
 			if (!el || !el.isConnected) continue;
 			try {
 				if (next > 20) throw new Error("First 20 images only");
-				var path = imagePath(item.ref, note, item.wiki);
+				let path = imagePath(item.ref, note, item.wiki), holder = el, key = path + ":" + (files.find(f => f.path === path) || {}).sha, img = had.find(i => i.key === key && !i.isConnected) || make("img");
+				img.alt = item.alt || path.split("/").pop();
+				let show = () => { holder.removeAttribute("data-loading"); holder.replaceChildren(img); };
+				if (img.key) { show(); continue; }
 				var src = await (cache[path] || (cache[path] = readImage(path)));
 				if (!live()) return;
-				var img = make("img"); img.alt = item.alt || path.split("/").pop();
-				img.onload = function () { if (this.parentElement) this.parentElement.removeAttribute("data-loading"); };
-				img.onerror = function () { if (this.parentElement) { this.parentElement.removeAttribute("data-loading"); this.parentElement.textContent = this.alt + ": image could not be decoded"; } };
-				el.replaceChildren(img); img.src = src;
+				img.onload = () => { var still = stillPut(); img.key = key; show(); if (still && holder.isConnected) showSpot(put.spot); };
+				img.onerror = () => { holder.removeAttribute("data-loading"); holder.textContent = img.alt + ": image could not be decoded"; };
+				img.src = src;
 			} catch (err) {
 				if (err.signedOut && seq === previewSeq && scope === draftKey("")) { previewView(false); fail(err); return; }
 				if (!live()) return;
@@ -3800,7 +3824,7 @@ function previewView(show, force) {
 	if (!force && show && bodyClass.contains("preview-view") && previewIdentity === identity) return;
 	previewIdentity = show ? identity : "";
 	shutLinks();
-	var seq = ++previewSeq;
+	var seq = ++previewSeq, shown = $("pin-list").querySelectorAll("img"), had = pictures = shown.length ? Array.from(shown) : pictures;
 	bodyClass.toggle("preview-view", show);
 	$("preview").hidden = !show;
 	$("btn-preview").setAttribute("aria-pressed", String(show));
@@ -3869,7 +3893,8 @@ function previewView(show, force) {
 			if (at) { parts.appendChild(document.createTextNode(node.textContent.slice(at))); node.replaceWith(parts); }
 		});
 		host.appendChild(fragment);
-		previewImages(images, seq, draftKey(""), path);
+		pictures = [];
+		previewImages(images, seq, draftKey(""), path, had);
 		bindChecklist(source, path, taskMarker, taskNumber);
 		$("preview").scrollTop = scroll;
 		if (focused) { var target = Array.from(host.querySelectorAll("[aria-label]")).find(el => el.getAttribute("aria-label") === focusName); (target || $("preview")).focus({preventScroll:true}); }
@@ -3877,52 +3902,78 @@ function previewView(show, force) {
 }
 /* N218 */
 function previewMap(text, want, toPx) {
-	var host = $("pin-list"), zero = $("preview").getBoundingClientRect().top - $("preview").scrollTop, seen = text.length - noteBody(text).length, far = 0;
+	var host = $("pin-list"), zero = $("preview").getBoundingClientRect().top - $("preview").scrollTop, seen = text.length - noteBody(text).length, far = 0, missed = 0;
 	var list = [], walk = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), range = document.createRange(), node;
 	while ((node = walk.nextNode())) {
-		var words = node.data.trim(), s = words.slice(0, 30);
+		// The longest run of its first words that is surely written as it shows: no line ends, escapes or entities.
+		var words = node.data.trim(), s = words.slice(0, 40).split(/[\n&<>\\*_~`[\]]+/).reduce((a, b) => b.length > a.length ? b : a);
 		if (!s || node.parentElement.closest("button,.frontmatter")) continue;
-		var i = text.slice(seen, seen + (far += s.length * 40) + 30).indexOf(s);
+		far = Math.min(far + s.length * 40, 4000);
+		var i = text.slice(seen, ++missed % 16 ? seen + far + 30 : text.length).indexOf(s), lead = words.indexOf(s);
 		if (i < 0) continue;
-		if (!node.parentElement.closest("details:not([open])>:not(summary)")) list.push([seen + i, node]);   // folded away: nowhere on the page
-		seen += i + words.length; far = 0;
+		if (!node.parentElement.closest("details:not([open])>:not(summary)")) list.push([seen + Math.max(0, i - lead), node]);   // folded away: nowhere on the page
+		seen += i + words.length - lead; far = missed = 0;
 	}
 	var at = i => i < 0 ? 0 : list[i] ? list[i][0] : text.length;
 	var px = i => { if (list[i]) range.selectNodeContents(list[i][1]); return i < 0 ? 0 : (list[i] ? range.getBoundingClientRect().top : host.getBoundingClientRect().bottom) - zero; };
 	var from = toPx ? at : px, to = toPx ? px : at, lo = -1, hi = list.length;
 	while (hi - lo > 1) { var mid = lo + hi >> 1; if (from(mid) <= want) lo = mid; else hi = mid; }
-	return to(lo) + (to(hi) - to(lo)) * Math.max(0, Math.min(1, (want - from(lo)) / (from(hi) - from(lo) || 1)));
+	var value = to(lo) + (to(hi) - to(lo)) * Math.max(0, Math.min(1, (want - from(lo)) / (from(hi) - from(lo) || 1))), start = to(lo), line = value;
+	if (toPx && lo >= 0) {   // the very line, for a cursor
+		node = list[lo][1]; i = Math.max(1, Math.min(node.length, Math.floor(want) - list[lo][0]));
+		range.setStart(node, i - 1); range.setEnd(node, i); line = range.getBoundingClientRect().top - zero;
+	}
+	return [value, line, start];
 }
 function thirdDown() { return (bodyClass.contains("preview-view") ? $("preview") : editor.getWrapperElement()).clientHeight / 3; }
 /* How far down its text Edit has this place. */
 function editTop(at) { return editor.charCoords(editor.posFromIndex(Math.floor(at)), "local").top; }
 function editPlace(left, y) { return editor.indexFromPos(editor.coordsChar({ left: left, top: editor.getScrollInfo().top + y }, "local")); }
-function editShows(at) { var y = editTop(at) - editor.getScrollInfo().top; return y >= 0 && y < thirdDown() * 3 - 25; }
+function editShows(at) { var y = editTop(at) - editor.getScrollInfo().top; return y > -5 && y < thirdDown() * 3 - 25; }
+/* N293 */
+var put = null;
+function stillPut() {
+	var box = $("preview"), top = box.scrollTop;
+	return put && (Math.abs(top - put.top) < 3 || top < put.top && top > box.scrollHeight - box.clientHeight - 3);
+}
 function spotNow() {
-	var text = editor.getValue(), y = thirdDown(), at = caret(), top = $("preview").scrollTop;
+	var text = editor.getValue(), y = thirdDown(), at = caret(), box = $("preview");
 	if (bodyClass.contains("preview-view")) {
-		var end = previewMap(text, text.length, true) - top;
-		return end <= y * 3 ? { at: text.length, y: end } : { at: Math.floor(previewMap(text, top + y)) + .5, y: y };
+		var end = $("pin-list").getBoundingClientRect().bottom - box.getBoundingClientRect().top;
+		if (end <= y * 3) { at = text.length + .5; y = end; }
+		else if (stillPut() && put.spot.text === text) { at = put.spot.at; y = put.spot.y; }
+		else at = Math.floor(previewMap(text, box.scrollTop + y)[0]) + .5;
+	} else if (editor.charCoords) {
+		if (editShows(at)) y = editTop(at) - editor.getScrollInfo().top;
+		else at = editPlace(0, y) + .5;
 	}
-	return !editor.charCoords ? { at: at, y: y } : editShows(at) ? { at: at, y: editTop(at) - editor.getScrollInfo().top } : { at: editPlace(0, y) + .5, y: y };
+	return { at: at, y: y, text: text };
+}
+/* N294 */
+function showSpot(spot) {
+	var text = editor.getValue(), at = moved(spot.at, spot.text, text), box = $("preview");
+	if (bodyClass.contains("preview-view")) {
+		var map = previewMap(text, at, true), top = map[0] - spot.y;
+		if (!(at % 1)) { top = map[1] - spot.y; if (map[1] - map[2] < box.clientHeight - 60) top = Math.min(top, map[2] - 10); }
+		box.scrollTop = top;
+		put = { spot: spot, top: box.scrollTop };
+	} else if (editor.charCoords) for (var n = 2; n--;) editor.scrollTo(null, editTop(at) - spot.y);   // twice: the height of lines not drawn yet is a guess
+	return at;
 }
 /* N267 */
 function goSpot(spot) {
-	var text = editor.getValue(), body = text.length - noteBody(text).length, at = Math.min(spot.at, text.length), to = at, kept = trip && trip.doc === current ? trip.back.at : -1;
-	if (bodyClass.contains("preview-view")) { $("preview").scrollTop = previewMap(text, at, true) - spot.y; return; }
+	var at = showSpot(spot), text = editor.getValue(), body = text.length - noteBody(text).length, to = at;
+	if (bodyClass.contains("preview-view") || editor.charCoords && trip && trip.doc === current && editShows(caret())) return;
 	if (at % 1 && (to = text.indexOf("\n", Math.max(at, body))) < 0) to = text.length;
-	if (editor.charCoords) {
-		for (var n = 2; n--;) editor.scrollTo(null, editTop(at) - spot.y);   // twice: the height of lines not drawn yet is a guess
-		if (at % 1) to = kept >= body && !(kept % 1) && editShows(kept) ? kept : at > body && editTop(to) - editTop(at) > thirdDown() * 2 ? editPlace(1e4, spot.y) : to;
-	}
-	if (caret() !== to) caret(to);
+	if (editor.charCoords && at % 1 && at > body && editTop(to) - editTop(at) > thirdDown() * 2) to = editPlace(1e4, spot.y);
+	caret(to);
 }
 /* N268 */
 var trip = null;
 function switchView(show) {
-	var now = spotNow(), back = trip && trip.doc === current && Math.abs(trip.at - now.at) < 2 && trip.back;
+	var now = spotNow(), back = trip && trip.doc === current && (show ? Math.abs(trip.at - now.at) < 2 : stillPut()) && trip.back;
 	previewView(show);
-	goSpot(back || now);
+	if (back) showSpot(back); else goSpot(now);
 	trip = { doc: current, at: spotNow().at, back: now };
 }
 /* N269 */
@@ -3930,7 +3981,7 @@ function keepSpot(leaving) {
 	if (!current || !editor || !signedIn()) return;
 	var old = ui.spots || {}, spots = ui.spots = {}, top = bodyClass.contains("preview-view") && $("preview").scrollTop <= 0;
 	tabPaths().forEach(p => { spots[draftKey(p)] = p !== current.path ? old[draftKey(p)] : top ? 0 : spotNow().at; });
-	if (leaving) persist(UI_KEY, Object.assign(load(UI_KEY, ui), { spots: spots }));
+	if (leaving && load(CFG_KEY, {}).token === cfg.token) persist(UI_KEY, Object.assign(load(UI_KEY, ui), { spots: spots }));
 }
 /* N270 */
 var CALLOUTS = { note: "note", info: "note", todo: "note", abstract: "abstract", summary: "abstract", tldr: "abstract",
@@ -4311,8 +4362,10 @@ function editTag(tag,remove){
 	tag=tag.trim().replace(/^#/,"");if(!validTag(tag)){flash("Use a tag without spaces, containing more than just numbers.",true);return;}
 	var before=editor.getValue(),after=withTag(before,tag,remove);if(after===null){flash("These tags use complex frontmatter. Edit tags in the note source instead.",true);return;}
 	if(after===before)return;
+	var to=moved(caret(),before,after);
 	if(editor.caret){var ta=editor.getWrapperElement();ta.focus();ta.select();if(!document.execCommand("insertText",false,after))ta.setRangeText(after,0,before.length,"end");ta.dispatchEvent(new Event("input",{bubbles:true}));}
 	else{editor.replaceRange(after,{line:0,ch:0},editor.posFromIndex(before.length),"+tag");editor.focus();}
+	caret(to);
 	current.touched=true;syncDraft();scheduleAutosave();renderNoteTags();if($("tags-panel").open)renderTags();
 	$("tag-input").value="";flash(remove?"Removed frontmatter tag. Inline tags stay in the text.":"Tag added.");
 }
@@ -4522,9 +4575,10 @@ function commitPin(path, text, onFail, recover) {
 	pinNext[path] = job;
 	if (!pinBusy[path]) pinWriting = Promise.all([pinWriting, sendPin(path)]);
 }
-var pinActive = pathMap();
+var pinActive = pathMap(), pinSent = 0;
 function sendPin(path) {
 	var job = pinNext[path];
+	pinSent++;
 	pinActive[path] = job;
 	var epoch = pinEpoch;
 	delete pinNext[path];
@@ -4539,7 +4593,7 @@ function sendPin(path) {
 			current.saved = job.text;
 			current.savedAt = Date.now(); current.saveError = "";
 			current.base = baseOf(job.raw);
-			editor.setValue(job.text);
+			replaceText(job.text, true);
 		}
 		var next = pinNext[path];
 		if (next && next.recovery) { try { draftStore().setItem(draftKey(path), JSON.stringify({text:next.text,sha:r.sha,at:Date.now()})); } catch (e) {} }
@@ -4563,7 +4617,7 @@ function sendPin(path) {
 		return readNote(path).then(r => {
 			if (pinEpoch !== epoch) return;
 			pinCache[path] = r;
-			if (current && current.path === path && !dirty()) { current.sha = r.sha; current.saved = r.text; current.base = r.base; editor.setValue(r.text); }
+			if (current && current.path === path && !dirty()) { current.sha = r.sha; current.saved = r.text; current.base = r.base; replaceText(r.text, true); }
 		}, () => {}).then(() => {
 			if (pinEpoch !== epoch) return;
 			delete pinReloading[path];
@@ -5307,7 +5361,7 @@ document.addEventListener("keydown", e => {
 /* N214 */
 document.addEventListener("visibilitychange", () => {
 	updateNoteSummary();
-	if (document.visibilityState === "hidden") { keepSpot(true); saveCurrent(true); }
+	if (document.visibilityState === "hidden") { saveCurrent(true); keepSpot(true); }
 	/* N215 */
 	else if ($("settings").open && !$("view-account").hidden && signedIn()) loadRepoList();
 });

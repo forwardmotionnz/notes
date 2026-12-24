@@ -133,6 +133,9 @@ in the [development ledger](docs/dev/MVP.md)).
 - A note changed on GitHub (by an agent, or on another device) after you had read it here shows its new text when you open it again. **Preview** went on showing the old text until Padgit was reopened, though Edit had the new.
 - **Edit** opens where you were reading, with the cursor in the text there. It used to open at the very start, before the note's properties, so words typed at once went in front of the `---` and the saved note lost its pin and tags. An image added while reading went to the same wrong place.
 - Your place in a note is kept: **Preview** shows the part you were writing in, and going to another note and back (by its tab, Back, or opening Padgit again) returns to where you were, instead of the top.
+- Photos stay on the page when you tick a box or look at **Edit** and back, instead of being loaded from GitHub again each time; on an iPhone the page used to jump by more than a screen as they went and came back.
+- An older version restored from **History**, a tag added, and changes merged from GitHub while you write leave the cursor in the line it was in. Undo takes a restored version back.
+- Selected words in **Edit** can be read in the dark theme.
 - Text in Edit can be read in the dark theme: lists, quotes, addresses and rules had the editor library's colours, made for a white page (a list's text had a contrast of 1.8 to 4, now that of any other text). In both themes a note's properties no longer look like a heading, nor tick boxes like links.
 - Printing a note, or saving it as a PDF, gives the whole note over as many pages as it needs, without the app's own bars, dark on white in the dark theme too, with folded callouts open. Before, a long note came out as one page, cut off.
 - Removing the last task of a list leaves the footnotes written straight under it. They used to go with it.

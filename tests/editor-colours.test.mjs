@@ -25,6 +25,10 @@ Setext heading
 > a quote with **bold** and [a link](https://example.org)
 >> a deeper quote
 
+> [!todo] A callout
+> - [ ] quoted task
+> 1. [x] quoted and done
+
 ![a picture](pic.png) and [[A wikilink|shown so]] and [ref][id] and a footnote[^1]
 
 ***
@@ -66,6 +70,11 @@ for (const theme of ['light', 'dark']) {
   t.check(`${theme}: properties are not drawn as a heading`, ['pinned: true', 'tags: [garden'].every(s => at(s).length && at(s).every(x => !/cm-header/.test(x.cls) && x.weight < 600)), JSON.stringify(at('tags: [garden')));
   t.check(`${theme}: real headings still are, underlined ones too`, ['Heading one', 'Setext heading', 'Two'].every(s => at(s).some(x => /cm-header/.test(x.cls) && x.weight >= 600)));
   t.check(`${theme}: a tick box is not drawn as a link`, ['a task to do', 'a task done'].every(s => at(s).length > 1 && at(s).every(x => !/cm-link/.test(x.cls) && x.deco === 'none')), JSON.stringify(at('a task to do')));
+  t.check(`${theme}: nor one in a quote or a callout`, await p.evaluate(() => { const lines = [...document.querySelectorAll('.CodeMirror-line')].filter(l => /^>.*\[[ x]\]/.test(l.textContent)); return lines.length > 1 && lines.every(l => [...l.querySelectorAll('.cm-link')].every(e => !/[\[\]]/.test(e.textContent))); }), JSON.stringify(at('quoted task')));
+  // Selected words: the library marks them for a white page only.
+  const marked = await p.evaluate(() => { const rgb = s => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = s; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); }, lum = c => c.map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((n, v, i) => n + v * [.2126, .7152, .0722][i], 0), ratio = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    const line = document.querySelector('.CodeMirror-line'), on = lum(rgb(getComputedStyle(line, '::selection').backgroundColor)), page = lum(rgb(getComputedStyle(document.body).backgroundColor)), words = [...document.querySelectorAll('.CodeMirror-line, .CodeMirror-line span')].map(e => ratio(lum(rgb(getComputedStyle(e).color)), on)); return [Math.min(...words), ratio(on, page)].map(x => Math.round(x * 100) / 100); });
+  t.check(`${theme}: selected words can be read, and seen to be selected`, marked[0] >= 4.5 && marked[1] >= 1.25, JSON.stringify(marked));
   t.check(`${theme}: struck text is struck`, at('struck').some(x => x.text.includes('struck') && x.deco === 'line-through'));
 
   // "---" at the top with no closing line is a rule, not properties; it becomes properties once closed, and stops when it is not.

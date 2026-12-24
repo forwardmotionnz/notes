@@ -182,6 +182,15 @@ for (const plain of [false, true]) for (const phone of [false, true]) {
       t.check(`${who}: Enter after such a word carries the list on`, await now(p) === '- abc\n- ¦', JSON.stringify(await now(p)));
     }
   }
+  // Lines selected outside a list: Tab moves them in, Shift+Tab back out, each by itself. (It once gave them all the first line's indentation.)
+  if (!plain) {
+    const CODE = '```\ndef greet(name):\n    if name:\n        print("Hello")\n    return name\n```\n';
+    await p.evaluate(v => { editor.setValue(v); editor.focus(); editor.setSelection({ line: 1, ch: 0 }, { line: 4, ch: 15 }); }, CODE); await p.keyboard.press('Shift+Tab');
+    t.check(`${who}: Shift+Tab on selected lines of code keeps their shape`, await p.evaluate(() => editor.getValue()) === '```\ndef greet(name):\n  if name:\n      print("Hello")\n  return name\n```\n', JSON.stringify(await p.evaluate(() => editor.getValue())));
+    await p.keyboard.press('Tab'); t.check(`${who}: and Tab moves them all in`, await p.evaluate(() => editor.getValue()) === '```\n  def greet(name):\n    if name:\n        print("Hello")\n    return name\n```\n', JSON.stringify(await p.evaluate(() => editor.getValue())));
+    await p.evaluate(v => { editor.setValue(v); editor.focus(); editor.setCursor({ line: 2, ch: 8 }); }, CODE); await p.keyboard.press('Shift+Tab');
+    t.check(`${who}: with nothing selected it moves that line only`, await p.evaluate(() => editor.getValue()) === CODE.replace('    if name', '  if name'), JSON.stringify(await p.evaluate(() => editor.getValue())));
+  }
   // Leaving the note or the view closes the list.
   await put(p, '¦'); await typed(p, '[[pla'); await p.click('#btn-preview'); await H.settle(p, 80); await p.click('#btn-preview'); await H.settle(p, 80); t.check(`${who}: Preview and back closes it`, !await open(p));
   await put(p, '¦'); await typed(p, '[[pla'); await p.evaluate(() => { current.saved = editor.getValue(); return openFile('Garden/Seeds.md'); }); await p.waitForFunction(() => current?.path === 'Garden/Seeds.md'); await H.edit(p); t.check(`${who}: so does another note`, !await open(p));

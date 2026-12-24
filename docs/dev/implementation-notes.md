@@ -1394,16 +1394,19 @@ Before the unchanged-view shortcut: a repository reload empties the cache under 
 
 ## N267
 
-The cursor stays if it still shows. If not, it goes to the end of the line that is there: never into the properties.
+The cursor stays if it was set in this note and still shows. If not, it goes to the end of the line that is there: never into the properties.
 
 ## N268
 
-Nothing moved since the last switch: the other view comes back exactly as it was left.
+Nothing moved since the last switch: the other view comes back exactly as it was left. The cursor is not touched then: it is the
+   editor's own, which has followed every change of the text meanwhile (a tick, the star, lines from GitHub). A place noted before
+   such a change would be somewhere else in the new text, in the middle of a word or an emoji.
 
 ## N269
 
 Kept for open notes only; one never scrolled opens at its top. A page being left writes nothing else (another tab may have since),
-   and nothing at all once signed out, here or in another tab.
+   and nothing at all once signed out, here or in another tab. A tab asleep in the background is not told of that, so it compares
+   its sign-in with the stored one first: note names must not come back after Sign out, or into someone else's sign-in.
 
 ## N270
 
@@ -1511,3 +1514,26 @@ A refusal may be our own restore whose reply was lost: the same text there means
 ## N292
 
 No version before its latest change: that change made it, so it is there now (ours, if a reply was lost).
+
+## N293
+
+Where the app last put Preview: the spot, and how far the page was scrolled for it. Until someone scrolls, the spot counts as it
+   was given, so nothing drifts from visit to visit, and photos that load late can be made up for. When a phone's keyboard goes
+   away the view grows, and a short page can no longer be scrolled that far: the browser moves it, not a finger.
+
+## N294
+
+Shows a spot as far down the view as it was. For a cursor that is the top of its line, but no lower than shows its paragraph or
+   heading from the start, if that fits: what was just written must not be hidden above the edge.
+
+## N295
+
+Where a place in the old text is in the new one: in the same line, if that is still there; in what became of it, if it was
+   changed; or else at the end of the line above. Halves (see N218) stay halves.
+
+## N296
+
+Photos are drawn again after every tick, and at each look at Preview. Those already here are put back at once: read again from
+   GitHub, they cost up to 20 requests a tick, and while they were gone the page was too short to stay where it was (it jumped by
+   more than a screen in Safari, which does not hold a page still as things load above). A photo joins the page once it has its
+   size, so that the place can be put right in the same moment.

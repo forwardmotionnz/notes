@@ -148,11 +148,18 @@ in the [development ledger](docs/dev/MVP.md)).
 - Two tabs typing in the same note without a signal no longer write over each other's unsaved words: the other tab's are kept beside the note as *(unsaved copy)*. Nor does **Discard**, **Save as copy** or a save in one tab take away newer words of the other.
 - A new note you only looked at (Today, say) leaves nothing behind: no draft, no tab, no question when you close the page. It used to count as unsaved words, which could later stand in the way of the same day's note from another device.
 - What you typed just before opening another note now reaches GitHub also when a second note is waiting to be saved, or while Padgit is still asking whether the repository can be changed. Its tab no longer goes on saying *(unsaved)*.
-- Words typed in a task's field are saved when you open another note or press Edit, or when the phone puts the page away. They used to vanish.
-- A save that failed is tried again after any trouble that may pass (GitHub's limit, or a hotel's sign-in page in between), not only while there is no signal, and also when you have gone on to another note since. A star that could not be saved at once is too.
+- Words typed in a task's field are saved when you open or begin another note or press Edit, or when the phone puts the page away. They used to vanish. If the note is moved or deleted meanwhile, or an agent has just changed that very task, they are kept too: in the note, or in one beside it.
+- A save that failed is tried again after any trouble that may pass (GitHub's limit, or a hotel's sign-in page in between), not only while there is no signal, and also when you have gone on to another note since, or there and back. A star that could not be saved at once is too, and so is what you saved with **Save** or **Restore this version**.
+- Several notes written without a signal are all saved when it is back, one after another. They used to be sent together, and GitHub refused most of them.
 - A new note written without a signal can be left and opened again without one.
 - When GitHub is a few seconds behind, a note no longer goes back to an earlier version after two quick saves, or lacks its last words when opened again at once.
-- A save whose answer was lost is no longer made twice.
+- When the answer to a save is lost (a tunnel, a lift), what you typed since goes on top of what GitHub has. It could end as a conflict with your own words, as a second note if you renamed a new one, or as *Save outcome unknown* for good. Nothing is saved twice.
+- A large note is saved over a slow line too: it is given as much time as it needs to get there. 800 KB used to be broken off after 30 seconds, again and again.
+- A tab signed in with **Forget me** no longer signs out a remembered one beside it when you star a note there, or when its sign-in is renewed. **Sign out** names the notes with unsaved words in both.
+- **Sign in** can be pressed again after Back from GitHub's page. A browser that keeps nothing for the page says that this is why signing in does not work.
+- A new note is in Files at once, also when GitHub's list is some seconds behind.
+- While **Save as copy** is on its way, another note can be opened and written in, and a double tap no longer ends with the copy "exists already".
+- Renaming a note in one tab while another is saving it is no conflict any more, and the same box ticked on two devices no longer makes a commit with nothing in it.
 - In Safari, long notes show and tick about thirty times faster: 100 KB took 1.8 seconds to draw, at every tick again, and now takes 0.06.
 - In Safari, turning a phone, or making a window wider or narrower, no longer leaves the header half in the layout it had before.
 - An address whose note was renamed or deleted (a bookmark, Back, a reload after deleting the open note) says so. It used to open an empty page under the note's name, as if the words in it were lost.

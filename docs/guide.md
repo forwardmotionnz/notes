@@ -289,8 +289,9 @@ changes it turns into a **Save** button (on a phone, the dot alone), and
 `Ctrl`/`Cmd`+`S` works any time. A file you have only opened, or a
 restored draft you have not typed into yet, is never saved on its own.
 Switching to another file never asks anything: what you typed is committed
-on the way out, or, if that cannot happen yet (offline, a conflict), kept as
-a draft for when you come back.
+on the way out. If that cannot happen yet, it is kept as a draft: without a
+signal, or while GitHub has trouble, Padgit goes on trying as long as it is
+open; a conflict waits for you to come back to the note.
 
 A write carries the version it was based on, so if
 the file changed underneath you GitHub rejects it: you are told, your text
@@ -323,9 +324,10 @@ moved to another name or folder there.
 **Without a signal** you can open, read and search what is on the device, and a
 message says that this is what you see; it says so too when GitHub is slow to
 answer. Padgit goes on trying by itself. What you write then stays on this
-device as an unsaved draft. The note you have open saves itself when the
-signal is back, together with changes made to other lines meanwhile; any other
-shows *(unsaved)* on its tab until you open it and save. Ticking a task in
+device as an unsaved draft, in as many notes as you like, and each shows
+*(unsaved)* on its tab. When the signal is back they are saved one after
+another, together with changes made to other lines meanwhile. If you closed
+Padgit in between, open the note and write on in it, or press **Save**. Ticking a task in
 Preview, pictures, History and Recently deleted need a connection. Padgit itself
 opens without one, once it has been opened on the device with the copy on.
 
@@ -370,7 +372,8 @@ Sub-tasks indented with tabs (as Obsidian writes them) or spaces, and tasks
 inside a quote or a callout (such as `> [!todo]`), work like any other;
 a quote with a line that carries on without its `>` is one of the unusual
 cases. Failed task text edits are kept as drafts and return
-when the note is reopened. Clear done removes checked lines only, leaving
+when the note is reopened; words for a task that somebody else has changed in the
+same moment are kept as a note beside it, `name (unsaved copy).md`. Clear done removes checked lines only, leaving
 unchecked children (a ticked task stays when its unchecked sub-tasks are
 indented a tab or four spaces, which would otherwise read as code); × removes
 the whole task and its children. Both offer Undo.

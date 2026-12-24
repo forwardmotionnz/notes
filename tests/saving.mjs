@@ -1,0 +1,29 @@
+/* What the suites about saving share: two devices, two tabs, a signal that comes and goes, answers that wait, fail or are lost. */
+import * as H from './harness.mjs';
+export const API = 'https://api.github.com/**', BROKER = 'https://broker.test/**', PHONE = { viewport: { width: 390, height: 760 }, touch: true }, CORS = { 'access-control-allow-origin': '*' };
+export const said = p => H.status(p), text = p => p.evaluate(() => editor?.getValue()), path = p => p.evaluate(() => current?.path || null), footer = p => p.textContent('#note-save-status');
+export const until = async (p, act, ms = 6000) => { for (let i = 0; i < ms / 50; i++) { if (await act()) return true; await p.waitForTimeout(50); } return false; };
+export const at = (p, x) => p.waitForFunction(x => current?.path === x && !openingPath, x, { timeout: 6000 }).then(() => true, () => false), go = async (p, x) => { await p.evaluate(x => { openFile(x); }, x); return at(p, x); };
+export const drafts = p => p.evaluate(() => Object.fromEntries([localStorage, sessionStorage].flatMap(s => Object.keys(s).filter(k => k.startsWith('notes.draft')).map(k => [k.split(':').pop(), JSON.parse(s.getItem(k)).text]))));
+export const tabs = p => p.evaluate(() => [...document.querySelectorAll('#note-tabs span')].map(s => s.textContent)), none = x => !Object.keys(x).length;
+// As somebody types: at the end of the note, a key at a time.
+export const type = async (p, words) => { await p.evaluate(() => { if (inPreview()) previewView(false); editor.focus(); const ta = document.getElementById('cm-stub'); ta.setSelectionRange(ta.value.length, ta.value.length); }); await p.keyboard.type(words); };
+// The waits made short: two seconds after the last key, and ten or thirty between two tries.
+export const quick = p => p.evaluate(() => { AUTOSAVE_MS = 200; const later = window.setTimeout0 = window.setTimeout; window.setTimeout = (f, ms, ...x) => later(f, ms === 1e4 || ms === 3e4 ? 600 : ms, ...x); });
+export const saved = p => p.waitForFunction(() => !saving && !saveAgain.size && !Object.keys(pinBusy).length && !accessPending && treeState === 'ok' && !openingPath, null, { timeout: 15000 }).then(() => H.settle(p, 200));
+export async function tab(c) { const p = await H.page(c); p.setDefaultTimeout(8000); await p.waitForFunction(() => treeState === 'ok' && !pinScanning, null, { timeout: 20000 }); await quick(p); return p; }
+export async function device(files, opts = {}) { const gh = H.fakeGitHub({ files: { ...files }, ...opts.gh }), c = await H.context(gh, opts); await opts.before?.(c); const p = await H.page(c); p.setDefaultTimeout(8000); await H.signIn(p, opts.sign); await p.waitForFunction(() => treeState === 'ok' && !pinScanning, null, { timeout: 20000 }); await H.settle(p, 200); await quick(p); return { gh, c, p }; }
+export async function hold(c, match, what = API) { // the answers wait until free()
+  let through = false; const waiting = []; await c.route(what, async r => { if (!through && match(r.request())) await new Promise(go => waiting.push(go)); return r.fallback().catch(() => {}); });
+  return { get n() { return waiting.length; }, free() { through = true; waiting.splice(0).forEach(go => go()); }, again() { through = false; } };
+}
+export const real = p => p.evaluate(() => { window.setTimeout = window.setTimeout0; }), forget = p => p.evaluate(async () => { noteReadCache.clear(); copied.clear(); await caches.delete('padgit-notes'); copyBox = null; });   // the usual waits again; no text on the device
+export async function gates(c, what) { const list = []; await c.route(API, async r => { if (what(r.request())) await new Promise(go => list.push(go)); return r.fallback().catch(() => {}); }); return list; }   // each answer waits for its own turn: list[n]()
+export const slow = (c, ms) => c.route(API, async r => { const d = ms(r.request()); if (d) await new Promise(go => setTimeout(go, d)); return r.fallback().catch(() => {}); });
+export async function noSignal(c) { let off = true; for (const what of [API, BROKER]) await c.route(what, r => off ? r.abort() : r.fallback()); return { back() { off = false; }, lost() { off = true; } }; }
+export const agent = { name: 'an agent' }, moves = (gh, from, to, edit = x => x) => { gh.files[to] = edit(gh.files[from]); delete gh.files[from]; gh.touch('Tidy up', agent); };
+export const reading = file => r => r.method() === 'GET' && decodeURIComponent(r.url()).includes('/contents/' + file), putting = r => r.method() === 'PUT', asking = r => r.method() === 'GET' && /\/repos\/[^/]+\/[^/?]+$/.test(r.url());
+// The next `k` requests of a kind fail; or they reach GitHub, are done there, and only the answer is lost.
+export async function fails(c, match, status = 502) { let left = 0, n = 0; await c.route(API, r => left > 0 && match(r.request()) ? (left--, n++, r.fulfill({ status, headers: CORS, body: 'Bad gateway' })) : r.fallback()); return { next(k = 1) { left = k; }, get n() { return n; } }; }
+export async function lose(c, match) { let left = 0, n = 0; await c.route(API, r => left > 0 && match(r.request()) ? (left--, n++, c.answers['api.github.com']({ request: () => r.request(), fulfill: () => r.abort() })) : r.fallback()); return { next(k = 1) { left = k; }, get n() { return n; } }; }
+export const edits = (gh, file, edit) => { gh.files[file] = edit(gh.files[file]); gh.touch('Agent: ' + file, agent); }, listing = r => r.method() === 'GET' && /\/git\/trees\//.test(r.url());

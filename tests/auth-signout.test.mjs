@@ -45,7 +45,8 @@ await a.route(/^https:\/\/api\.github\.com\/user\/installations\/[^/]+\/reposito
 await a.click('#btn-settings');
 await bounded(Promise.all([userStarted, listStarted]));
 await a.click('#f-forget');
-await b.waitForFunction(() => !cfg.token && localStorage.getItem('notes.config.v2') === null);
+// The other tab starts again at its sign-in: wait until it has, WebKit cannot be asked anything on the way.
+await b.waitForFunction(() => window.cfg && !cfg.token && localStorage.getItem('notes.config.v2') === null && document.getElementById('settings').open && performance.getEntriesByType('navigation')[0].type === 'reload');
 releaseUser();
 await bounded(profileFinished);
 t.check('late profile completion cannot recreate stored credentials', (await H.stored(b)).local === null);
@@ -190,6 +191,13 @@ for (const asleep of [false, true]) {
   await signOut(a); await b.waitForTimeout(300); if (asleep) await wake(b); await H.settle(b, 500); await b.bringToFront(); for (let i = 0; i < 6; i++) { await b.keyboard.press('Escape'); await b.waitForTimeout(80); }
   t.check(`signed out in another tab${asleep ? ' while this one slept' : ''}: the note cannot be read behind the sign-in, whatever is pressed`, await b.evaluate(() => !signedIn() && document.getElementById('settings').open) && !/private errand|jobs\.md/.test(await seen(b)), (await seen(b)).slice(0, 400));
   t.check('nor its name in the address', !/jobs/.test(b.url()), b.url()); await c.close();
+}
+{ // This tab hears of the sign-in in the other one before a repository is chosen there. It asks for one too, until it hears of that as well.
+  const { gh, c, a } = await two(), b = await H.page(c); await b.waitForFunction(() => treeState === 'ok' && !pinScanning); let choose; const chosen = new Promise(done => { choose = done; });
+  for (const [p, when] of [[a, chosen], [b, new Promise(() => {})]]) await p.route(/\/user\/installations/, async r => { await when; return r.fallback(); });
+  gh.expireAll(); for (const r of gh.refresh.values()) r.used = true; await a.evaluate(() => { cfg.expires = Date.now() - 1000; refreshTree(); }); await a.waitForFunction(() => !signedIn(), null, { timeout: 8000 }); await H.settle(b, 400); await H.signIn(a);
+  const asked = await b.waitForFunction(() => window.cfg && signedIn() && !configured() && document.getElementById('settings').open, null, { timeout: 8000 }).then(() => true, () => false); choose(); await b.waitForFunction(() => configured() && treeState === 'ok', null, { timeout: 8000 }).catch(() => {}); await H.settle(b, 200);
+  t.check('signed in again in one tab, and a repository chosen a little later: the other tab does not go on asking for one', asked && await b.evaluate(() => configured() && !document.getElementById('settings').open && files.length > 0), JSON.stringify([asked, await b.evaluate(() => [configured(), document.getElementById('settings').open, files.length])])); await c.close();
 }
 {
   // The same person signs in again in the other tab: this one goes on, with the words that were not saved.

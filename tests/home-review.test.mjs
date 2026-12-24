@@ -91,9 +91,11 @@ await scene('While a note is being renamed', async () => {
   const { gh, c, p } = await open(); await go(p, 'Shopping.md'); const come = await hold(c, /\/git\/refs\//, r => r.method() !== 'GET'); await p.evaluate(() => { moveCurrent(current, 'Lists/Shopping.md'); }); await until(p, () => p.evaluate(() => moving)); await press(p, 'Today'); await p.keyboard.type('Buy flowers'); await H.settle(p, 300); come(); await at(p, DAY); await p.waitForFunction(() => !moving); await H.settle(p, 300); await p.keyboard.type(' for Mum');
   t.check('pressed while a note is being renamed: no letter is lost', await text(p) === '# 2026-12-24\n\nBuy flowers for Mum' && 'Lists/Shopping.md' in gh.files, J([await text(p), Object.keys(gh.files)])); await c.close();
 });
+// A minute after the last save here. For half of one, a list without a note that was just made is taken for one that lags behind (saving-again).
+const later = p => p.evaluate(() => { Object.values(written).forEach(w => { w.at -= 6e4; }); });
 for (const how of ['deleted', 'renamed', 'deleted elsewhere']) await scene('The day\u2019s note, made here and gone since: another one is begun', async () => {
   const { gh, c, p } = await open(); await press(p, 'Today'); await at(p, DAY); await p.keyboard.type('Morning words'); await p.evaluate(() => saveCurrent()); await saved(p); await H.settle(p, 300);
-  if (how === 'deleted') { await H.noteAction(p, '#btn-delete'); await p.waitForFunction(() => !current && !moving); } else if (how === 'renamed') { await p.evaluate(() => { moveCurrent(current, 'Work/Meeting.md'); }); await at(p, 'Work/Meeting.md'); await p.waitForFunction(() => !moving); } else { await press(p, 'Home'); delete gh.files[DAY]; gh.touch('Delete ' + DAY); await p.evaluate(() => refreshTree(true)); }
+  if (how === 'deleted') { await H.noteAction(p, '#btn-delete'); await p.waitForFunction(() => !current && !moving); } else if (how === 'renamed') { await p.evaluate(() => { moveCurrent(current, 'Work/Meeting.md'); }); await at(p, 'Work/Meeting.md'); await p.waitForFunction(() => !moving); } else { await press(p, 'Home'); await later(p); delete gh.files[DAY]; gh.touch('Delete ' + DAY); await p.evaluate(() => refreshTree(true)); }
   await H.settle(p, 500); await press(p, 'Today'); const came = await at(p, DAY, 4000); await H.settle(p, 200); t.check(`the day's note ${how}: Today begins another`, came && await text(p) === '# 2026-12-24\n\n' && await p.evaluate(() => !current.sha), J([await path(p), await text(p), await said(p)])); await c.close();
 });
 for (const begun of [false, true]) await scene('At launch, before the list of files is there, with nothing kept on the device', async () => {
@@ -124,8 +126,12 @@ await scene('Today only looked at; the page stays; the laptop has begun the very
   const { gh, c, p } = await open(); await press(p, 'Today'); await at(p, DAY); await H.settle(p, 200); const before = [await tag(p), Object.keys(await drafts(p))]; gh.files[DAY] = '# 2026-12-24\n\n'; gh.touch('Create ' + DAY, ME); await p.evaluate(() => refreshTree(true)); await H.settle(p, 400);
   t.check('the same day begun on the laptop with the very same words: it is a new note no longer', /\(new\)$/.test(before[0]) && before[1].includes(DAY) && !/new|unsaved/.test(await tag(p)) && !Object.keys(await drafts(p)).length && await p.isDisabled('#btn-save'), J([before, await tag(p), await drafts(p)])); await c.close();
 });
+await scene('A new note only looked at in one tab, which is closed; written elsewhere; opened in the other tab', async () => {
+  const { gh, c, p } = await open(); await go(p, 'Shopping.md'); const q = await H.page(c); q.setDefaultTimeout(8000); await ready(q); await H.newNote(q, 'Meeting'); await at(q, 'Meeting.md'); await H.settle(q, 200); await q.close({ runBeforeUnload: false }); const left = (await drafts(p))['Meeting.md'], theirs = '# Meeting\n\nAt ten, room four.\n'; gh.files['Meeting.md'] = theirs; gh.touch('Create Meeting.md', ME); await p.evaluate(() => refreshTree(true)); await H.settle(p, 300); await go(p, 'Meeting.md');
+  t.check('looked at in a tab that is closed, written elsewhere, opened in the other tab: what was written shows, and not an empty new note', left === '# Meeting\n\n' && await text(p) === theirs && !/new|unsaved/.test(await tag(p)) && !Object.keys(await drafts(p)).length, J([left, await text(p), await tag(p), await drafts(p)])); await c.close();
+});
 await scene('A new note is saved, and deleted elsewhere', async () => {
-  const { gh, c, p } = await open(); await H.newNote(p, 'Meeting'); await at(p, 'Meeting.md'); await H.settle(p, 200); await p.keyboard.type('At ten'); await until(p, () => 'Meeting.md' in gh.files); await saved(p); await go(p, 'Shopping.md'); delete gh.files['Meeting.md']; gh.touch('Delete Meeting.md', CLAUDE); await p.evaluate(() => refreshTree(true)); await H.settle(p, 400);
+  const { gh, c, p } = await open(); await H.newNote(p, 'Meeting'); await at(p, 'Meeting.md'); await H.settle(p, 200); await p.keyboard.type('At ten'); await until(p, () => 'Meeting.md' in gh.files); await saved(p); await go(p, 'Shopping.md'); await later(p); delete gh.files['Meeting.md']; gh.touch('Delete Meeting.md', CLAUDE); await p.evaluate(() => refreshTree(true)); await H.settle(p, 400);
   await p.evaluate(() => { openFile('Meeting.md'); }); await until(p, async () => /renamed or deleted/.test(await said(p)), 3000); t.check('a note begun here, saved, and deleted elsewhere: its address says so, and does not begin it anew', /Meeting\.md is not in this repository/.test(await said(p)) && await path(p) === 'Shopping.md', J([await said(p), await path(p), await text(p)])); await c.close();
 });
 await scene('A new note is left empty, and another repository chosen', async () => {
@@ -219,6 +225,21 @@ await scene('A note that others have deleted or moved, still in the list here', 
 await scene('Pinned notes while all notes are read for the first time', async () => {
   const files = { ...FILES }; for (let i = 0; i < 60; i++) files[`Many/Note ${i}.md`] = `# Note ${i}\n\nwords ${i}\n`; const gh = H.fakeGitHub({ files }), c = await H.context(gh); await c.route(/\/git\/blobs\/|\/contents\//, async r => { await new Promise(go => setTimeout(go, 90)); return r.fallback().catch(() => {}); }); const p = await H.page(c); p.setDefaultTimeout(9000); await H.signIn(p); await p.waitForSelector('#home-pins button'); await p.evaluate(() => { window.made = 0; new MutationObserver(m => { made += m.length; }).observe(document.getElementById('home-pins'), { childList: true }); }); await p.waitForFunction(() => pinScanning === false && copied.size > 50, null, { timeout: 20000 });
   t.check('a pinned note\u2019s button is not made anew under the mouse for every note that is read', await p.evaluate(() => made) <= 4, String(await p.evaluate(() => made))); await go(p, 'Garden/Plan.md'); t.check('but shows which one is open', await p.evaluate(() => document.querySelector('#pin-tabs button').ariaCurrent) === 'true'); await c.close();
+});
+
+/* ===== called off, or not to be had ===== */
+await scene('Today pressed while another note is on its way, and Today cannot open', async () => {
+  const { gh, c, p } = await open({ phone: false, files: { ...FILES, '.obsidian/daily-notes.json': 'not what it should be' } }); await go(p, 'Shopping.md'); await nothingKept(p); const come = await hold(c, /contents\/Old/); await p.evaluate(() => { openFile('Old.md'); }); await H.settle(p, 200); await today(p, false);
+  t.check('Today cannot open: the note before it still shows', await until(p, async () => /^Today could not open/.test(await said(p))) && await path(p) === 'Shopping.md', J([await said(p), await path(p)])); await p.evaluate(() => { editTag('home'); });
+  t.check('and can be worked on as before: a tag goes into it, and is saved', await until(p, () => /home/.test(gh.files['Shopping.md'])), J([gh.files['Shopping.md'], await said(p)])); come(); await H.settle(p, 300); t.check('the note that was called off does not come after all', await path(p) === 'Shopping.md', await path(p)); await c.close();
+});
+await scene('Today in a repository that cannot be written', async () => {
+  const { c, p } = await open({ files: { ...FILES, '.obsidian/daily-notes.json': '{"folder":"Daily"}' }, gh: { repos: [repo('obsidian-vault', { permissions: { admin: false, maintain: false, push: false, triage: false, pull: true } })] } }); await nothingKept(p); const come = await hold(c, /contents\/|git\/trees/); await press(p, 'Today'); await H.settle(p, 300); const then = [await said(p), await p.locator('.held').count()]; come();
+  t.check('nothing can be written there: there is no field to type in while Today opens', /^Opening Today/.test(then[0]) && then[1] === 0, J(then)); t.check('and it says why there is no note for the day', await until(p, async () => /^Today could not open\. /.test(await said(p))), await said(p)); await c.close();
+});
+await scene('A note chosen in Recent beside the files', async () => {
+  const { c, p } = await open({ phone: false }); await go(p, 'Shopping.md'); await go(p, 'Old.md'); if (!await p.isVisible('#recent-list button')) await p.click('#side-tabs button[aria-controls=recent-notes]'); const row = p.locator('#recent-list button', { hasText: 'Shopping' }).first(); await row.focus(); await p.keyboard.press('Enter'); await at(p, 'Shopping.md'); await H.settle(p, 300);
+  t.check('chosen with the keyboard in Recent beside the files: one can go on to the next from there', await p.evaluate(() => !!document.activeElement.closest('#recent-list')), await p.evaluate(() => document.activeElement.outerHTML.slice(0, 160))); await c.close();
 });
 
 /* ===== the bar at the foot ===== */

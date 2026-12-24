@@ -391,6 +391,9 @@ A commit of this very file may still be on its way (it was just left).
 A draft keeps the sha it was based on, not the one just fetched: if
  the file moved on since, saving is a conflict rather than an overwrite.
  A file that does not exist yet is always saveable, like a new note.
+ Words written in this visit are still being written when the note is opened again (`touched`, `draftWritten`): it goes on saving itself.
+ Those of an earlier visit, and those for a note that has been deleted, wait until somebody writes in it or presses Save (N185), however
+ often it is opened.
 
 ## N59
 
@@ -684,8 +687,8 @@ Keyed by repository and branch as well as path: the same path in another
 
 ## N107
 
-Another tab on the same file may have written the draft since; its
- text is not ours to throw away.
+Another tab on the same file may have written the draft since; its text is not ours to throw away. Nor are a task's words that are
+   on their way, which have a draft too while the editor has nothing unsaved. A new note nothing was written in (`was`) is nobody's words.
 
 ## N108
 
@@ -1401,8 +1404,9 @@ The sign is text, not CSS (older Safari drops CSS alternative text), with words 
 
 ## N263
 
-Never saved: only where it will be saved changes, so nothing is sent. Not while its
-first save is on its way: that save still writes to the old path.
+Never saved: only where it will be saved changes, so nothing is sent for that; it is saved as always a moment later, also when GitHub
+   refused it under its old name. Not while its first save is on its way, nor while nobody knows whether that got there: it writes to the
+   old path, and there would be two notes.
 
 ## N264
 
@@ -2240,8 +2244,9 @@ Words typed in a task's field when the note is left, when Edit is pressed or the
 A save, a tick or a star refused because the note is not there any more: an agent has moved or deleted it. That is no conflict (Discard
    threw the words away, and Save as copy wrote them at the old place). The history says where it went (N358); the note goes there, with
    its draft and what waits behind it, and is saved. If it was deleted, the words stay, and Save brings the note back (N70). For the open
-   note the new list decides, as it does on a refresh. A new note's first save refused with 409 has only met another commit at the same
-   moment (https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents): it is made again.
+   note the new list decides, as it does on a refresh; if a later list overtakes it and finds the note, there is nothing left to wait for.
+   A new note's first save refused with 409 has only met another commit at the same moment
+   (https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents): it is made again.
 
 ## N421
 
@@ -2323,10 +2328,6 @@ N55: its place in the stack held at the top
 
 not drawn yet, or Files hidden: try again later
 
-## N440
-
-The selection, as two places in the text.
-
 ## N441
 
 In place of a to b, and what of it is selected then.
@@ -2351,10 +2352,6 @@ the editor keeps the focus, and a phone its keyboard
 
 in a link already closed, only its note changes
 
-## N447
-
-The keys the list takes while it is open.
-
 ## N448
 
 the header says Saved only when this line does
@@ -2373,8 +2370,8 @@ another tab may have put its own draft in its place
 
 ## N452
 
-asked to save meanwhile, or waiting for GitHub to answer again (N417): the note, and whether by itself. A note opened again since is not
-   sent from here: its words stand in the editor.
+asked to save meanwhile, or waiting for GitHub to answer again (N417): the note, and whether by itself. If the note has been opened again
+   since, its words stand in the editor, and it is the open note that is saved.
 
 ## N453
 
@@ -2446,19 +2443,11 @@ later: Safari reads the blob after click() returns
 
 ## N470
 
-some browsers close it at the third Escape all the same
+some browsers close it at the third Escape all the same. Once a repository is chosen it does close, also when that was done in another tab
 
 ## N471
 
 N51: Files shown again: the open note in view
-
-## N472
-
-The newest commits, to one file or to any.
-
-## N473
-
-Four at a time, then read newest first.
 
 ## N474
 
@@ -2504,25 +2493,9 @@ Two addresses, one note: unsaved words can wait at its old place while somebody 
    words wait, those get a note of their own as soon as something is written over them (N418): so this tab forgets that it wrote them.
    It forgets it too of words that it takes to a place that is open, until that shows them.
 
-## N481
-
-One line, cut off with an ellipsis.
-
-## N482
-
-No note open: the home screen.
-
 ## N483
 
 never below the 100px it had before
-
-## N484
-
-What is open or chosen, everywhere
-
-## N485
-
-A folder's + makes a note in it.
 
 ## N486
 
@@ -2531,14 +2504,6 @@ state + PKCE verifier, one sign-in
 ## N487
 
 the code is single-use; drop it
-
-## N488
-
-An error with more in it than words
-
-## N489
-
-persist() clears the other store
 
 ## N490
 
@@ -2603,10 +2568,6 @@ the sheet a phone shows the list in
 ## N505
 
 while it goes on, or long enough to read
-
-## N506
-
-all pinned commits so far, settled
 
 ## N507
 
@@ -2700,14 +2661,6 @@ the same words are there already
 
 the unchanged top and bottom are enough
 
-## N530
-
-nothing typed meanwhile could be kept
-
-## N531
-
-In Edit, after the last words.
-
 ## N532
 
 as last read, and for which repository
@@ -2715,14 +2668,6 @@ as last read, and for which repository
 ## N533
 
 each demo tab has its own notes
-
-## N534
-
-nothing typed now could be kept
-
-## N535
-
-nothing typed now could be kept
 
 ## N536
 
@@ -2764,17 +2709,9 @@ behind the tick that is on its way
 
 not if the note was saved again meanwhile
 
-## N546
-
-drop bad state and reload from the server
-
 ## N547
 
 may come from the address bar: text
-
-## N548
-
-keep what they chose, if anything
 
 ## N549
 
@@ -2901,17 +2838,11 @@ code stands under its item
 
 its files by their bare names
 
-## N577
-
-No note is open any more.
-
-## N578
-
-an Undo belongs to its note
-
 ## N579
 
-new file: always saveable
+A new file is always saveable, whatever it says: this is nobody's text. That goes for a new note with nothing in it but its title
+   too, once somebody has pressed Save: without a signal it waits like any other, and does not go when it is left. A day waits as it is:
+   what is saved in it is the template, which tells the words of two devices apart (N560).
 
 ## N580
 
@@ -2925,29 +2856,9 @@ may or may not have landed
 
 ids that cannot hold markup
 
-## N583
-
-an Undo belongs to its note
-
 ## N584
 
 the very line, for a cursor
-
-## N585
-
-the focus follows its name
-
-## N586
-
-carries a task's words: text
-
-## N587
-
-optimistic: redraw immediately
-
-## N588
-
-another repository by now
 
 ## N589
 
@@ -2965,3 +2876,204 @@ an answer from before it went
 
 A copy of the plain editor, letter for letter in the same place: no browser says where in a text area a letter stands, or which one is
    under the pointer, but both can be asked of a copy made of ordinary text. It is gone again before anything is drawn.
+
+## N593
+
+What was sent and got no answer, by path: it may stand on GitHub all the same, and then it is this tab's own words. What was written since
+   goes on top of it, also when the note has been left, or left and opened again. Put together as if somebody else had written it, the same
+   line would have been changed twice, and the note would be in conflict with itself. An empty commit is not made either: if everything is
+   there already (`there`), nothing is sent.
+
+## N594
+
+Words in a task's field which cannot be written as they stand (another save of the note is on its way, a tick that failed is being taken
+   back, the note was deleted in another tab, the storage is full) go into the note's text, as if typed in Edit, and are saved with it. Where
+   somebody else has changed that very task, the note with these words becomes an unsaved note beside it, as in N418. A note that only moves
+   keeps the field open: `drawn` says that the view still shows the same note.
+
+## N595
+
+One after another. Each commit moves the branch, so GitHub refuses the others that were sent at the same time, and of eight notes written
+   without a signal three had no luck at the fifth try. (https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents:
+   used in parallel, "the concurrent requests will conflict and you will receive errors".)
+
+## N596
+
+The browser may bring this page back as it was: Back on GitHub's page, or Cancel when it asks whether to leave unsaved words. The button
+   has to work then.
+
+## N597
+
+30 s for an answer, and time for what is sent, at 10 KB a second: a note of 800 KB is more than a megabyte on its way, and over a slow
+   line it was stopped after 30 s every time, so it was never saved.
+
+## N598
+
+Another tab has renamed the note while its save was on its way: the same words are sent again, to the new place. `key` says that it is
+   still the same repository.
+
+## N599
+
+more buttons that way
+
+## N600
+
+N29: callouts
+
+## N601
+
+Signed out
+
+## N602
+
+Signed in
+
+## N603
+
+file does not exist yet
+
+## N604
+
+optimistic concurrency
+
+## N605
+
+words not saved yet stay
+
+## N606
+
+typed meanwhile
+
+## N607
+
+[{ path, type }]
+
+## N608
+
+{ path, sha, saved }
+
+## N609
+
+path -> { text, sha }
+
+## N610
+
+text, never markup
+
+## N611
+
+"a/b/c.md": a, a/b
+
+## N612
+
+a file name: text
+
+## N613
+
+names from GitHub: text
+
+## N614
+
+not one deleted since
+
+## N615
+
+attribute: text
+
+## N616
+
+attribute: text
+
+## N617
+
+JPEG has no transparency
+
+## N618
+
+N61: WRITING HELP
+
+## N619
+
+code by its indent
+
+## N620
+
+its page on GitHub
+
+## N621
+
+gone: the list decides
+
+## N622
+
+grown too large, say
+
+## N623
+
+a commit is in flight
+
+## N624
+
+never inside an emoji
+
+## N625
+
+so the next try sees it
+
+## N626
+
+folder names: text
+
+## N627
+
+text, never markup
+
+## N628
+
+null: it was not there; N400
+
+## N629
+
+a file name: text
+
+## N630
+
+the task being dragged
+
+## N631
+
+in the properties
+
+## N632
+
+two tabs help each other
+
+## N633
+
+focus where the hint was
+
+## N634
+
+gone: the list decides
+
+## N635
+
+N201
+N282
+N283
+
+## N636
+
+Option label is text
+
+## N637
+
+Without a signal, a note is shown as the list has it, from the copy on this device. The list may know a version whose text is not here yet.
+   Then a note without unsaved words has to wait; one with them opens as it was when they were written, which is here: somebody's own
+   words are never out of reach. When GitHub answers, they are put together with what it has.
+
+## N638
+
+Safari brings an element that gets the focus into view a moment later, and so went back from the words in a long paragraph to its beginning
+   (https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/focus#preventscroll). It is told not to; what lies far to the right in a
+   wide table is brought into view here instead, and how far down is for the next line to say.

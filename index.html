@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-nOdOJZ7O+u6OOrNDFqbiyDzmTVAwjcmFDHw5Tk1/qKY=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-R2qlFcWEfkIrn046+5RdGHaG3lZXTnNvyQ+07Lqtz3Y=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -33,7 +33,6 @@ button:disabled:hover{background:none;opacity:1}
 input,textarea,select{font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:7px 9px;width:100%}
 input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
 #shell{position:relative;display:flex;flex-direction:column;height:100%}
-/* N481 */
 .row,#crumb span,#note-tabs button,#pin-tabs button,#pin-undo span,.search-more span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #status{padding:0 6px;font-size:12px;color:var(--fg-soft);white-space:nowrap}
 #degraded,#ephemeral,#readonly{display:none;flex:none;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-soft);border:1px solid var(--line);border-radius:999px;padding:1px 7px;cursor:help}
@@ -61,7 +60,6 @@ body.side-hidden .side-note{display:inline}
 .cm-s-default :is(.cm-variable-2,.cm-variable-3,.cm-keyword){color:inherit}
 .cm-s-default :is(.cm-header,.cm-link,.cm-property){color:var(--accent)}
 .cm-s-default :is(.cm-comment,.cm-quote,.cm-string,.cm-hr,.cm-meta,.cm-tag,.cm-attribute,.cm-atom,.cm-error){color:var(--fg-soft)}
-/* N482 */
 #placeholder{flex:1;overflow:auto;padding:16px max(12px,50% - 360px);color:var(--fg-soft);font-size:14px}
 #placeholder:not([hidden])~*{display:none}
 #home-status:not(:empty)+p{display:none}
@@ -251,7 +249,6 @@ button.hit{display:block;width:100%;min-height:0;padding:0 8px 7px 28px;border:0
 #tree .row.dir.unheld{position:static}   /* N362 */
 .row svg{color:var(--fg-soft)}
 .row:hover{background:var(--bg-hover)}
-/* N484 */
 #btn-new,.row.active,#pin-tabs button.active,#side-tabs button[aria-expanded="true"],[role=option][aria-selected=true],.chip.on{background:var(--accent-soft);color:var(--accent)}
 .row.active,#pin-tabs button.active{font-weight:500}
 .row.drop,#files-head.drop{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent)}
@@ -259,7 +256,6 @@ button.hit{display:block;width:100%;min-height:0;padding:0 8px 7px 28px;border:0
 .row .tw{flex:none;width:14px;display:inline-grid;place-items:center;--icon:13px}
 .row .tw svg{transition:transform .12s}
 .row .tw.open svg{transform:rotate(90deg)}
-/* N485 */
 .row-add{margin-left:auto;width:26px;min-height:24px;opacity:0;flex:none;--icon:15px}
 .row:hover .row-add,.row-add:focus-visible{opacity:1}
 body.read-only .row-add{display:none}
@@ -336,7 +332,7 @@ header:has(#btn-discard:not([hidden])) #btn-save:not(:disabled) .to-save{display
 #sidebar{padding-top:max(10px,env(safe-area-inset-top))}
 #format-toolbar{padding:4px 8px}
 #format-toolbar button{width:36px;min-height:36px}
-#format-toolbar::after{content:"";flex:none;position:sticky;right:-8px;width:36px;height:36px;background:linear-gradient(90deg,transparent,var(--bg));pointer-events:none}   /* more buttons that way */
+#format-toolbar::after{content:"";flex:none;position:sticky;right:-8px;width:36px;height:36px;background:linear-gradient(90deg,transparent,var(--bg));pointer-events:none}   /* N599 */
 #link-list [role=option]{padding:11px 8px}
 }
 /* N231 */
@@ -391,7 +387,7 @@ mark{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:rgba(2
 #bar button:not(:active){background:none} /* N425 */
 }
 @media (max-width:820px){#filter{font-size:16px}.task-tools>button{width:36px;min-height:36px}#btn-switcher{display:none}}
-/* N29: callouts */
+/* N600 */
 .callout{--c:var(--c-note);margin:1em auto;padding:10px 14px;border-left:3px solid var(--c);border-radius:0 var(--radius) var(--radius) 0;background:var(--bg-soft);background:color-mix(in srgb,var(--c) 9%,var(--bg))}
 .callout-abstract{--c:var(--c-abstract)}.callout-tip,.callout-success{--c:var(--accent)}.callout-question,.callout-warning{--c:var(--c-warning)}
 .callout-danger{--c:var(--danger)}.callout-example{--c:var(--c-example)}.callout-quote{--c:var(--fg-soft)}
@@ -571,7 +567,7 @@ applyTheme(theme);
 <dialog id="history" aria-labelledby="history-title"><h2 id="history-title">History</h2><p id="history-status" role="status"></p><div id="history-list"></div><button id="history-close">Close</button></dialog>
 <dialog id="outline" aria-labelledby="outline-title"><h2 id="outline-title">Headings</h2><div id="outline-list"></div><p id="outline-status" role="status"></p><button id="outline-close">Close</button></dialog>
 <dialog id="settings">
-	<!-- Signed out -->
+	<!-- N601 -->
 	<div id="view-signin">
 		<div class="dlg-body">
 			<h2>Padgit</h2>
@@ -622,7 +618,7 @@ applyTheme(theme);
 			</div>
 		</div>
 	</div>
-	<!-- Signed in -->
+	<!-- N602 -->
 	<div id="view-account" hidden>
 		<div class="dlg-body">
 			<div class="who">
@@ -816,7 +812,8 @@ function persist(key, val) {
 	if (DEMO || otherSignIn() || key !== CFG_KEY && !(signedIn() && load(CFG_KEY, {}).token)) return; // N334
 	try {
 		(sessionOnly ? sessionStorage : localStorage).setItem(key, JSON.stringify(val));
-		(sessionOnly ? localStorage : sessionStorage).removeItem(key); // N566
+		var other = sessionOnly ? localStorage : sessionStorage;
+		if ((JSON.parse(other.getItem(CFG_KEY) || "{}").who || cfg.who) === cfg.who) other.removeItem(key); // N566
 	} catch {}
 }
 function saveUi() { persist(UI_KEY, ui); }
@@ -832,7 +829,7 @@ function draftStore() { return DEMO ? demoStore : sessionOnly ? sessionStorage :
 function draftKey(path) { return DRAFT_PREFIX + cfg.owner + "/" + cfg.repo + "@" + cfg.branch + ":" + path; }
 function readDraft(path) {
 	try {
-		var d = JSON.parse(draftStore().getItem(draftKey(path)) || "null");
+		var d = JSON.parse(draftStore().getItem(draftKey(path)));
 		return d && isText(d.text) ? d : null;
 	} catch { return null; }
 }
@@ -842,17 +839,17 @@ function dropDraft(path, text) { // N562
 // N334
 function keepDraft(path, text, sha, from) { // N559
 	if (!DEMO && (otherSignIn() || !load(CFG_KEY, {}).token)) return;
-	var key = draftKey(path), was = readDraft(path), put = (key, text, sha, from) => {
-		draftStore().setItem(key, JSON.stringify({ text, sha, at: Date.now(), ...!sha && from && !from.stale && { was: from.was ?? from.saved, daily: from.daily } }));
-	};
-	if (was && was.text !== text && was.text !== draftKept[key]) { // N418
-		var to = copyName(path, "unsaved copy", draftKept[key]);
-		put(draftKey(to), was.text, null);
-		ui.openNotes = scoped(tabPaths().filter(p => p !== to).concat(to)); saveUi(); renderTabs();
-		flash("Other unsaved words for it are kept as " + to + ".", true);
-	}
-	put(key, text, sha, from);
+	var key = draftKey(path), was = readDraft(path);
+	if (was && was.text !== text && was.text !== draftKept[key]) keepAside(path, was.text, draftKept[key]);
+	draftStore().setItem(key, JSON.stringify({ text, sha, at: Date.now(), ...!sha && from && !from.stale && { was: from.was ?? from.saved, daily: from.daily } }));
 	draftKept[key] = text;
+}
+// N418
+function keepAside(path, text, mine) {
+	var to = copyName(path, "unsaved copy", mine);
+	draftStore().setItem(draftKey(to), JSON.stringify({ text, sha: null, at: Date.now() }));
+	ui.openNotes = scoped(tabPaths().filter(p => p !== to).concat(to)); saveUi(); renderTabs();
+	flash("Other unsaved words for it are kept as " + to + ".", true);
 }
 function copyName(path, what, mine) {
 	var n = 1, to, d;
@@ -862,7 +859,7 @@ function copyName(path, what, mine) {
 // N7
 function syncDraft() {
 	if (!current || !signedIn()) return;
-	var d = !dirty() && readDraft(current.path), own = d && (d.text === draftWritten[draftKey(current.path)] || d.text === current.saved);
+	var d = !dirty() && readDraft(current.path), own = d && [draftWritten[draftKey(current.path)], current.saved, d.was].includes(d.text);
 	if (!dirty() && (current.sha || d && !own)) {
 		// N107
 		if (own) dropDraft(current.path);
@@ -870,7 +867,8 @@ function syncDraft() {
 		return;
 	}
 	try {
-		keepDraft(current.path, draftWritten[draftKey(current.path)] = editor.getValue(), current.sha, current);
+		draftWritten[draftKey(current.path)] = current.touched && edited(); // N58
+		keepDraft(current.path, edited(), current.sha, current);
 		draftWarned = false;
 	} catch {
 		// N108
@@ -936,7 +934,7 @@ function signIn(remember) {
 		sessionStorage.setItem(AUTH_KEY, JSON.stringify({
 			state, verifier, session: !remember, route: location.hash
 		}));
-	} catch {}
+	} catch { showSignIn("This browser keeps nothing for this page, and signing in needs that. Allow cookies and site data for it, then try again."); return Promise.resolve(); }
 	return crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))
 		.then(hash => {
 			var q = new URLSearchParams({
@@ -952,7 +950,7 @@ function signIn(remember) {
 // N371
 function takePending() {
 	var pending = null;
-	try { pending = JSON.parse(sessionStorage.getItem(AUTH_KEY) || "null"); } catch {}
+	try { pending = JSON.parse(sessionStorage.getItem(AUTH_KEY)); } catch {}
 	try { sessionStorage.removeItem(AUTH_KEY); } catch {}
 	history.replaceState(null, "", redirectUri()); // N487
 	return pending;
@@ -960,7 +958,6 @@ function takePending() {
 function backToRoute(pending) {
 	if (isText(pending.route) && pending.route.startsWith("#note=")) history.replaceState(null, "", redirectUri() + pending.route);
 }
-// N488
 function failure(message, more) { return Object.assign(Error(message), more); }
 // N9
 function completeSignIn(params) {
@@ -974,7 +971,7 @@ function completeSignIn(params) {
 	return broker({ code, code_verifier: pending.verifier }).then(t => {
 		sessionOnly = !!pending.session;
 		cfg.who = state;
-		applyTokens(t); // N489
+		applyTokens(t);
 	}, err => {
 		err.session = !!pending.session; // N490
 		throw err;
@@ -988,7 +985,7 @@ function showSignInAgain(message, session = true) {
 }
 // N13
 function fetchJSON(url, options) {
-	var controller = new AbortController(), timer = setTimeout(() => { controller.abort(); }, 30000);
+	var controller = new AbortController(), timer = setTimeout(() => { controller.abort(); }, 3e4 + (options.body?.length || 0) / 10); // N597
 	options.signal = controller.signal;
 	return fetch(url, options).then(res => res.text().then(text => {
 		var data = null;
@@ -1041,7 +1038,7 @@ function adoptStoredTokens() {
 // N14
 function withRefreshLock(fn) {
 	if (navigator.locks?.request) return navigator.locks.request("notes-token-refresh", { ifAvailable: true }, lock =>
-		lock ? fn(false) : navigator.locks.request("notes-token-refresh", { signal: AbortSignal.timeout(2e4) }, () => fn(true)).catch(e => { if (e.name !== "TimeoutError") throw e; return fn(true); })); // N421
+		lock ? fn(false) : navigator.locks.request("notes-token-refresh", { signal: AbortSignal.timeout?.(2e4) }, () => fn(true)).catch(e => { if (e.name !== "TimeoutError") throw e; return fn(true); })); // N421
 	return Promise.resolve().then(() => fn(false));
 }
 var refreshing = null;
@@ -1049,7 +1046,7 @@ var refreshing = null;
 function refreshTokens(stale = cfg.token) {
 	if (refreshing) return refreshing;
 	refreshing = withRefreshLock(waited => {
-		adoptStoredTokens();
+		adoptStoredTokens(); followSettings();
 		if (newerThan(stale)) return cfg.token;
 		// N16
 		var shared = waited && !sessionOnly;
@@ -1135,11 +1132,12 @@ on(window, "storage", e => {
 });
 // N23
 var API = "https://api.github.com", apiRetryAt = 0, allowance = Infinity; // N493
+function unanswered(err, path, raw) { if (!err.status || err.status >= 500) unheard[path] = raw; } // N593
 function clashed(err, path) { return (err.status === 409 || err.status === 422) && !err.writeBlocked && delete written[path]; } // N329
 function rateLimitError() {
 	return failure("GitHub is limiting requests. Wait " + Math.max(1, Math.ceil((apiRetryAt - Date.now()) / 1000)) + " seconds, then try again.", { status: 429 });
 }
-function incompleteReply() { return Error("GitHub returned an incomplete response. Try again."); }
+function whole(ok) { if (!ok) throw Error("GitHub returned an incomplete response. Try again."); }
 function request(path, options = {}, retried) {
 	if (DEMO) return demoRequest(path, options);
 	if (Date.now() < apiRetryAt) return Promise.reject(rateLimitError());
@@ -1193,7 +1191,7 @@ function request(path, options = {}, retried) {
 			if (status === 401 && cfg.pat && !patTrying) { signOutLocally(""); err.signedOut = err.patSignOut = true; }
 			throw err;
 		}
-		if (!data) throw incompleteReply();
+		whole(data);
 		return data;
 	});
 }
@@ -1205,7 +1203,7 @@ function listRepos() {
 	// N239
 	if (cfg.pat) return (function page(n, out) {
 		return request("/user/repos?per_page=100&page=" + n).then(d => {
-			if (!Array.isArray(d)) throw incompleteReply();
+			whole(Array.isArray(d));
 			out = out.concat(d);
 			return d.length === 100 && n < 20 ? page(n + 1, out) : out;
 		});
@@ -1246,7 +1244,7 @@ function allPages(path, key) {
 	var out = [];
 	function page(n) {
 		return request(path + "?per_page=100&page=" + n).then(d => {
-			if (!d || !Array.isArray(d[key])) throw incompleteReply();
+			whole(d && Array.isArray(d[key]));
 			out = out.concat(d[key]);
 			var more = d[key].length > 0 && (typeof d.total_count !== "number" || out.length < d.total_count);
 			return more && n < 100 ? page(n + 1) : out;
@@ -1325,7 +1323,7 @@ function listTree(sha) {
 		}
 		throw err;
 	}).then(data => {
-		if (!data || !Array.isArray(data.tree)) throw incompleteReply();
+		whole(data && Array.isArray(data.tree));
 		repoEmpty = !!data.empty;
 		var list = (data.tree || []).map(n => ({ path: n.path, type: n.type, size: n.size, mode: n.mode, sha: n.sha }));
 		list.movedTo = data.movedTo;
@@ -1339,11 +1337,11 @@ function readFile(path, ref) {
 	var url = contents(path) +
 						"?ref=" + enc(ref || cfg.branch), epoch = noteReadEpoch, began = Date.now();
 	return request(url, { allow404: true }).then(data => {
-		if (!data) return { text: "", sha: null }; // file does not exist yet
+		if (!data) return { text: "", sha: null }; // N603
 		if (Array.isArray(data)) throw Error("That path is a folder.");
 		// N32
 		if (data.encoding === "none") throw refused(tooLargeMessage(path));
-		if (!isText(data.sha) || !data.sha || !isText(data.content)) throw incompleteReply();
+		whole(isText(data.sha) && data.sha && isText(data.content));
 		var text;
 		try { text = fromBase64(data.content || ""); }
 		catch {
@@ -1397,19 +1395,19 @@ async function recentChanges(live) {
 	await fewAtATime(list.filter(c => !changedIn[c.sha]), 4, async c => {
 		if (!live()) return;
 		var changed = (await request(repoPath() + "/commits/" + c.sha + "?per_page=100")).files;
-		if (!Array.isArray(changed)) throw incompleteReply();
+		whole(Array.isArray(changed));
 		changedIn[c.sha] = changed.slice(0, 100).filter(f => f.status !== "removed" && isText(f.filename)).map(f => ({ path: f.filename, sha: f.sha }));
 	});
-	return list.flatMap(c => (changedIn[c.sha] || []).map(f => ({ ...f, at: Date.parse(c.commit?.committer?.date), who: whoOf(c) })));
+	return list.flatMap(c => (changedIn[c.sha] || []).map(f => ({ ...f, at: madeAt(c), who: whoOf(c) })));
 }
 // N375
 function putFile(path, message, content, sha) {
 	// N115
 	var body = { message, content, branch: repoEmpty ? undefined : cfg.branch };
-	if (sha) body.sha = sha; // optimistic concurrency
+	if (sha) body.sha = sha; // N604
 	return request(contents(path), { method: "PUT", body }).then(data => {
 		var made = data?.content?.sha;
-		if (!isText(made) || !made) throw incompleteReply();
+		whole(isText(made) && made);
 		return made;
 	});
 }
@@ -1438,7 +1436,7 @@ function deleteFile(path, sha) {
 async function moveFile(from, to, sha, mode) {
 	var git = repoPath() + "/git", ref = "heads/" + encodePath(cfg.branch), epoch = pinEpoch;
 	function there(path, head) { return request(contents(path) + "?ref=" + enc(head), { allow404: true }); }
-	function shaOf(r) { if (!r || !isText(r.sha) || !r.sha) throw incompleteReply(); return r.sha; }
+	function shaOf(r) { whole(r && isText(r.sha) && r.sha); return r.sha; }
 	function post(what, body) { return request(git + what, { method: "POST", body: body }).then(shaOf); }
 	mode = mode || "100644";
 	for (var tries = 0;; tries++) {
@@ -1467,7 +1465,7 @@ async function moveFile(from, to, sha, mode) {
 		if (!isOpen(c.path)) return;
 		takeTyped();
 		onGitHub(current, noteOf({ text: c.content, sha: current.sha }));
-		replaceText(relink(editor.getValue(), c.path === to ? from : c.path)); // words not saved yet stay
+		replaceText(relink(edited(), c.path === to ? from : c.path)); // N605
 	});
 	renderPins();
 	return said;
@@ -1476,7 +1474,7 @@ async function moveFile(from, to, sha, mode) {
 async function linkChanges(from, to, list, head) {
 	var next = list.map(f => f.path === from ? { ...f, path: to } : f), far = 0, unread = 0, changes = [], told = { stuck: 0 }, why = list.truncated ? "only part of the list of notes loaded" : window.marked ? "" : "the Markdown library could not load";
 	if (why) return [changes, " Links to it were not updated: " + why + "."];
-	await fewAtATime(list.filter(f => f.type === "blob" && isNote(f.path) && !isHidden(f.path) && f.mode !== "120000"), 4, async f => {
+	await fewAtATime(list.filter(f => isFile(f) && isNote(f.path) && f.mode !== "120000"), 4, async f => {
 		var text = await textOf(f.sha), now;
 		if (text === undefined && !(f.size > MAX_BYTES) && (f.path === from || ++far <= 300)) try { now = await readFile(f.path, head); if (now.sha === f.sha) text = now.text; } catch (e) { if (!e.refused) throw e; }
 		if (text === undefined) { unread++; return; }
@@ -1486,6 +1484,10 @@ async function linkChanges(from, to, list, head) {
 	});
 	return [changes, (changes.length ? " Links updated in " + many(changes.length, "note") + "." : "") + (told.stuck ? " " + many(told.stuck, "link") + " could not be updated." : "") + (unread ? " " + many(unread, "note") + " could not be checked for links." : ""), (text, path) => relinked(text, path, from, to, list, next, {})];
 }
+function active() { return document.activeElement; }
+function halt(e) { e.preventDefault(); }
+function rootSize(name, px) { document.documentElement.style.setProperty(name, px + "px"); }
+function rect(el) { return el.getBoundingClientRect(); }
 function many(n, what) { return n + " " + what + (n === 1 ? "" : "s"); }
 function describe() { return cfg.owner + "/" + cfg.repo + "@" + cfg.branch; }
 // N148
@@ -1578,7 +1580,7 @@ function setSha(path, sha) {
 // N329
 var written = pathMap();
 function wrote(path, sha, told) {
-	delete begun[path];
+	delete begun[path]; delete unheard[path];
 	written[path] = { sha: sha, at: Date.now(), was: [fileAt(path)?.sha].concat(wroteSince(path, Date.now() - 3e4) ? written[path].was : []) }; setSha(path, sha);
 	if (moveChannel && !told) moveChannel.postMessage({ kind: "saved", repo: describe(), path: path, sha: sha }); // N499
 }
@@ -1622,7 +1624,7 @@ function pumpNoteReads(){
 	}
 }
 // N325
-function typed(path) { var d; return isOpen(path) ? editor.getValue() : (d = readDraft(path)) ? d.text : undefined; }
+function typed(path) { var d; return isOpen(path) ? edited() : (d = readDraft(path)) ? d.text : undefined; }
 function within(paths) {
 	var far = 0, at = pathMap(); files.forEach(f => { at[f.path] = f; });
 	return paths.filter(p => { var f = at[p] || {}; return !(f.size > MAX_BYTES) && (noteReadCache.has(f.sha) || copied.has(f.sha) || typed(p) !== undefined || ++far <= Math.min(300, allowance - 1000)); });
@@ -1634,7 +1636,7 @@ async function eachNote(paths, live, see, lost) {
 		try {
 			var text = typed(path) ?? (off || allowance < 1e3 ? await textOf(fileAt(path)?.sha) : (await sharedRead(path, live)).text);
 			if (text === undefined) throw off || {}; // N378
-			if (live()) see(path, typed(path) ?? text); // typed meanwhile
+			if (live()) see(path, typed(path) ?? text); // N606
 		} catch (e) {
 			if (e.signedOut) throw e;
 			if (e.offline) off = e;
@@ -1644,7 +1646,7 @@ async function eachNote(paths, live, see, lost) {
 	return failed;
 }
 function wait(ms) { return new Promise(r => { setTimeout(r, ms); }); }
-function noteFiles() { return files.filter(f => f.type === "blob" && isNote(f.path) && !isHidden(f.path)); }
+function noteFiles() { return files.filter(f => isFile(f) && isNote(f.path)); }
 // N150
 function rawFor(text, base) {
 	if (!base) return text;
@@ -1666,13 +1668,13 @@ function rawFor(text, base) {
 	return (base.bom ? "\uFEFF" : "") + out;
 }
 /* STATE */
-var files = []; // [{ path, type }]
-var current = null; // { path, sha, saved }
-var editor = null, editBox, pinCache = pathMap(); // path -> { text, sha }
+var files = []; // N607
+var current = null; // N608
+var editor = null, editBox, pinCache = pathMap(); // N609
 var statusTimer = null;
 function $(id) { return document.getElementById(id); }
 document.querySelectorAll("[data-i]").forEach(el => { el.prepend(icon(el.dataset.i)); }); // N570
-function tell(id, words) { $(id).textContent = words; }   // text, never markup
+function tell(id, words) { $(id).textContent = words; }   // N610
 function empty(id) { $(id).replaceChildren(); }
 function make(tag, look, words) {
 	var el = document.createElement(tag);
@@ -1685,13 +1687,14 @@ function enc(part) { return encodeURIComponent(part); }
 function nameOf(path) { return path.split("/").pop(); }
 function folderOf(path) { return path.replace(/\/?[^/]*$/, ""); } // "" at the top
 function inFolder(folder, name) { return folder ? folder + "/" + name : name; }
-function foldersOf(path) { return path.split("/").slice(0, -1).map((_, i, all) => all.slice(0, i + 1).join("/")); } // "a/b/c.md": a, a/b
+function foldersOf(path) { return path.split("/").slice(0, -1).map((_, i, all) => all.slice(0, i + 1).join("/")); } // N611
 // N503
 function pathOk(path) { return isText(path) && !isHidden(path) && !/[\\\x00-\x1f]/.test(path) && path.split("/").every(Boolean); }
 // N379
 function plainText(raw) { return raw.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"); }
 function isText(x) { return typeof x === "string"; }
 function isObject(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+function isFile(f) { return f.type === "blob" && !isHidden(f.path); }
 function fileAt(path, list) { return (list || files).find(f => f.path === path); }
 var bodyClass = document.body.classList;
 function inPreview() { return bodyClass.contains("preview-view"); }
@@ -1736,7 +1739,7 @@ function applyAccess(reason) {
 var treeState = "ok", treeError = ""; // N118
 var loadNote = ""; // N152
 // N42
-var pinWriting = Promise.resolve(); // N506
+var pinWriting = Promise.resolve();
 var pinNext = pathMap(); // N507
 var pinBusy = pathMap(); // N153
 var pinReloading = pathMap(), pinEpoch = 0; // N154
@@ -1754,9 +1757,9 @@ function checkAccess() {
 		accessPending = false;
 		ui.access = reason; saveUi();
 		applyAccess(reason);
-		saveWaiting();
+		saveWaiting(true);
 	}, () => {
-		if (seq === accessSeq) { accessPending = false; saveWaiting(); }
+		if (seq === accessSeq) { accessPending = false; saveWaiting(true); }
 	});
 }
 var treeSeq = 0, listedAt = 0, listing;
@@ -1797,6 +1800,7 @@ function refreshTree(quiet) {
 			return;
 		}
 		list.forEach(f => { if (wroteSince(f.path, began) || behind(f.path, f.sha)) f.sha = written[f.path].sha; });
+		Object.keys(written).forEach(p => { if (written[p].sha && wroteSince(p, began - 3e4) && !list.some(f => f.path === p || f.sha === written[p].sha)) list.push({ path: p, type: "blob", mode: "100644", sha: written[p].sha }); });
 		// N346
 		var doc = current, same = treeState === "ok" && JSON.stringify(list) === JSON.stringify(files), to;
 		function here() { return fileAt(doc.path, list); }
@@ -1825,7 +1829,7 @@ function refreshTree(quiet) {
 	}).catch(err => {
 		if (sequence !== treeSeq || epoch !== pinEpoch) return;
 		tryAgain(err);
-		if (quiet && !err.signedOut && !err.unreachable && (!err.offline || $("status").textContent)) return;
+		if (quiet && treeState !== "loading" && !err.signedOut && !err.unreachable && (!err.offline || $("status").textContent)) return;
 		treeState = "failed";
 		treeError = err.unreachable ? err.message : "";
 		if (err.unreachable) {
@@ -1852,7 +1856,7 @@ function isImagePath(path) { return /\.(png|jpe?g|gif|webp)$/i.test(path) && !is
 var imageViewSeq = 0;
 function openImage(path) {
 	var seq = ++imageViewSeq, name = nameOf(path), frame = $("iv-frame");
-	tell("iv-title", name); // a file name: text
+	tell("iv-title", name); // N612
 	tell("iv-path", path);
 	$("iv-github").href = onWeb(path);
 	var note = current && editor && !readOnly && !moving && !current.leaving && isNote(current.path) ? current.path : "";
@@ -1862,7 +1866,7 @@ function openImage(path) {
 		await finishTask();
 		if (!isOpen(note) || readOnly || moving) { $("image-view").close(); return; }
 		if (inPreview()) switchView(false);
-		var before = editor.getValue(), at = caret();
+		var before = edited(), at = caret();
 		insertLink(imageLink(note, path), at, before);
 		$("image-view").close();
 		flash("Link to " + name + " added to " + nameOf(note) + ".");
@@ -1979,7 +1983,7 @@ function hitRows(path, hit, words) {
 }
 // N385
 function goWords(words) {
-	var hit = bestLine(editor.getValue(), words), full;
+	var hit = bestLine(edited(), words), full;
 	if (!hit.line) return;
 	full = hit.line.normalize("NFD");
 	goTo(hit.at + full.slice(0, placeIn(full, hit.words)).normalize().length, hit.at + hit.line.length);
@@ -1987,17 +1991,17 @@ function goWords(words) {
 // N351
 function treeRows() { return [...$("tree").querySelectorAll(".row,.hit,#btn-search")]; }
 on($("sidebar"), "keydown", e => {
-	var rows = treeRows(), el = document.activeElement, at = rows.indexOf(el);
+	var rows = treeRows(), el = active(), at = rows.indexOf(el);
 	if (at < 0 && el !== $("filter") && el !== $("tree") || e.isComposing) return; // N435
 	if (e.key === "ArrowDown") (rows[at + 1] || el).focus();
 	else if (e.key === "ArrowUp" && at >= 0) (rows[at - 1] || $("filter")).focus();
 	else if (e.key === "Enter" && at < 0) searchContents();
 	else if (e.key === "Enter" && el.matches(".row") || (el.ariaExpanded || 0) === { ArrowRight: "false", ArrowLeft: "true" }[e.key]) el.click();
 	else return;
-	e.preventDefault();
+	halt(e);
 });
 function renderTree() {
-	var had = document.activeElement, at = treeRows().indexOf(had);
+	var had = active(), at = treeRows().indexOf(had);
 	drawTree();
 	treeRows().forEach(el => { el.role = "treeitem"; });
 	if (at >= 0 && !had.isConnected) ($(had.id) || treeRows()[at] || $("filter")).focus({ preventScroll: true }); // N436
@@ -2006,9 +2010,9 @@ function drawTree() {
 	showMissing();
 	if (searchRunning && !searchResult) return; // N475
 	$("btn-collapse").disabled = !!$("filter").value.trim(); // N246
-	tell("side-repo", configured() ? describe() : ""); // names from GitHub: text
+	tell("side-repo", configured() ? describe() : ""); // N613
 	if (searchResult && listed() && searchResult.scope === draftKey("") && searchResult.term === $("filter").value.trim().toLowerCase()) {
-		var there = new Set(files.map(f => f.path)), hits = searchResult.hits.filter(h => there.has(h[0]) || readDraft(h[0])), n = hits.length; // not one deleted since
+		var there = new Set(files.map(f => f.path)), hits = searchResult.hits.filter(h => there.has(h[0]) || readDraft(h[0])), n = hits.length; // N614
 		empty("tree");
 		hits.slice(0, 300).forEach(h => { $("tree").append(...hitRows(...h, wordsOf(searchResult.term))); });
 		searchOffer($("tree"));
@@ -2019,7 +2023,7 @@ function drawTree() {
 	cancelSearch();
 	var host = $("tree"), term = $("filter").value.trim().toLowerCase();
 	host.textContent = "";
-	var blobs = files.filter(f => f.type === "blob" && !isHidden(f.path));
+	var blobs = files.filter(isFile);
 	var made = emptyFolders(), kept = treeState === "ok" ? made.filter(p => !blobs.some(f => f.path.indexOf(p + "/") === 0)) : made;
 	if (kept.length !== made.length) { ui.folders = scoped(kept); saveUi(); } // N437
 	if (term) {
@@ -2061,7 +2065,7 @@ function drawTree() {
 			var sub = node.dirs[name], bare = !sub.files.length && !Object.keys(sub.dirs).length; // N513
 			if (bare) {
 				var del = make("button", "plain row-add row-del"); del.append(icon("x"));
-				del.title = "Remove this empty folder"; del.ariaLabel = "Remove the empty folder " + path; // attribute: text
+				del.title = "Remove this empty folder"; del.ariaLabel = "Remove the empty folder " + path; // N615
 				del.onclick = e => {
 					e.stopPropagation();
 					ui.folders = scoped(emptyFolders().filter(p => p !== path));
@@ -2070,7 +2074,7 @@ function drawTree() {
 				row.append(del);
 			}
 			var add = make("button", "plain row-add"); add.append(icon("plus"));
-			add.title = add.ariaLabel = "New note in " + path; // attribute: text
+			add.title = add.ariaLabel = "New note in " + path; // N616
 			add.onclick = e => { e.stopPropagation(); shutFiles(); newFile(path); };
 			row.append(add);
 			row.onclick = () => {
@@ -2116,7 +2120,7 @@ function revealInTree(path) {
 function showActiveRow() {
 	var tree = $("tree"), row = tree.querySelector(".row.active");
 	if (!row || !tree.clientHeight) return false; // N439
-	var r = row.getBoundingClientRect(), b = tree.getBoundingClientRect(), cover = 0;
+	var r = rect(row), b = rect(tree), cover = 0;
 	for (var g = row.parentElement; g && g !== tree; g = g.parentElement) if (g.classList.contains("tree-group") && !g.firstElementChild.classList.contains("unheld")) cover += g.firstElementChild.offsetHeight; // N574
 	if (r.top < b.top + cover || r.bottom > b.bottom) tree.scrollTop += r.top - b.top - cover - Math.max(0, b.height - cover - r.height) / 2; // N514
 	return true;
@@ -2169,12 +2173,12 @@ dropTarget($("files-head"), "");
 function canDrag() { return !!(window.matchMedia && matchMedia("(pointer: fine)").matches); }
 function dropTarget(el, folder) {
 	function wanted() { return !!dragPath && folderOf(dragPath) !== folder; }
-	on(el, "dragover", e => { if (!wanted()) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; el.classList.add("drop"); });
+	on(el, "dragover", e => { if (!wanted()) return; halt(e); e.dataTransfer.dropEffect = "move"; el.classList.add("drop"); });
 	on(el, "dragleave", () => { el.classList.remove("drop"); });
 	on(el, "drop", e => {
 		el.classList.remove("drop");
 		if (!wanted()) return;
-		e.preventDefault();
+		halt(e);
 		var from = dragPath; dragPath = null;
 		moveNote(from, inFolder(folder, nameOf(from)));
 	});
@@ -2211,7 +2215,7 @@ function moveNote(from, to) {
 // N45
 // N592
 function mirrorOf(ta, text) {
-	var mirror = make("div", "", text), css = getComputedStyle(ta), box = ta.getBoundingClientRect();
+	var mirror = make("div", "", text), css = getComputedStyle(ta), box = rect(ta);
 	["font", "lineHeight", "letterSpacing", "wordSpacing", "tabSize", "textIndent", "textAlign", "wordBreak", "overflowWrap", "padding", "border", "boxSizing"].forEach(k => { mirror.style[k] = css[k]; });
 	["left", "top", "width", "height"].forEach(k => { mirror.style[k] = box[k] + "px"; });
 	mirror.style.cssText += ";position:fixed;z-index:9999;white-space:pre-wrap;overflow:auto";
@@ -2259,7 +2263,7 @@ function imageFolder(setting, note) {
 async function uploadImage(file, dropAt) {
 	if (imageUploading) return flash("An image is still uploading. Try the next image when it finishes.",true);
 	if (!current || !editor || readOnly || moving || current.leaving || inPreview()) return;
-	var doc = current, path = doc.path, scope = draftKey(""), before = editor.getValue(), at = dropAt == null ? caret() : dropAt;
+	var doc = current, path = doc.path, scope = draftKey(""), before = edited(), at = dropAt == null ? caret() : dropAt;
 	function here() { return current === doc && doc.path === path && !doc.leaving && scope === draftKey("") && signedIn() && !readOnly; }
 	imageUploading = true; var destination = "", shrunk = false;
 	try {
@@ -2289,7 +2293,7 @@ function nearBy(path, source) { // N516
 function imageLink(notePath, imagePath) { return "![Image](" + nearBy(imagePath, notePath).split("/").map(s => enc(s).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16))).join("/") + ")"; }
 // N253
 function insertLink(link, at, before) {
-	var now = editor.getValue(), prefix=0,suffix=0;
+	var now = edited(), prefix=0,suffix=0;
 	while(prefix<before.length && prefix<now.length && before[prefix]===now[prefix]) prefix++;
 	while(suffix<before.length-prefix && suffix<now.length-prefix && before[before.length-1-suffix]===now[now.length-1-suffix]) suffix++;
 	if(at>prefix) at = at>=before.length-suffix ? at+now.length-before.length : prefix;
@@ -2308,7 +2312,7 @@ async function fitImage(file) {
 		var canvas = make("canvas");
 		canvas.width = Math.max(1, Math.round(picture.width * scale)); canvas.height = Math.max(1, Math.round(picture.height * scale));
 		var ctx = canvas.getContext("2d");
-		if (type === "image/jpeg") { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height); } // JPEG has no transparency
+		if (type === "image/jpeg") { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height); } // N617
 		ctx.drawImage(picture, 0, 0, canvas.width, canvas.height);
 		var blob = await new Promise(done => { canvas.toBlob(done, type, quality); });
 		if (blob?.size <= MAX_BYTES) return blob;
@@ -2326,12 +2330,11 @@ function imageDropOffset(e) {
 function imageEvent(e) {
 	var transfer=e.clipboardData||e.dataTransfer, picked=transfer&&[...transfer.files||[]];
 	if(!picked||!picked.length)return;
-	e.preventDefault();e.stopPropagation();
+	halt(e);e.stopPropagation();
 	if(picked.length!==1)return flash("Add one image at a time.",true);
 	uploadImage(picked[0],e.type==="drop"?imageDropOffset(e):undefined);
 }
 function canWrite() { return current && editor && !readOnly && !moving && !pinBusy[current.path] && !current.leaving && !$("settings").open && !inPreview(); }
-// N440
 function picked() {
 	var ta = editor.caret && editBox;
 	return ta ? [ta.selectionStart, ta.selectionEnd] : ["from", "to"].map(end => editor.indexFromPos(editor.getCursor(end)));
@@ -2344,7 +2347,7 @@ function putText(a, b, text, start, end) {
 		ta.setSelectionRange(a,b);
 		// N47
 		var inserted = false;
-		try { inserted = a === b && !text || document.activeElement === ta && document.execCommand(text ? "insertText" : "delete", false, text); } catch {} // N386
+		try { inserted = a === b && !text || active() === ta && document.execCommand(text ? "insertText" : "delete", false, text); } catch {} // N386
 		if (!inserted) ta.setRangeText(text,a,b,"end");
 		ta.setSelectionRange(start,end); ta.dispatchEvent(new Event("input", {bubbles:true}));
 	} else {
@@ -2355,7 +2358,7 @@ var LINE_MARKS = { heading: ["# ", /^(\s*)#{1,6} /], bullet: ["- ", /^(\s*)[-*+]
 function formatNote(kind) {
 	if (!canWrite()) return;
 	takeTyped();
-	var text = editor.getValue(), [a, b] = picked(), words = text.slice(a, b), [mark, re] = LINE_MARKS[kind] || [], code = kind === "code", wrapped, n, pad;
+	var text = edited(), [a, b] = picked(), words = text.slice(a, b), [mark, re] = LINE_MARKS[kind] || [], code = kind === "code", wrapped, n, pad;
 	function wholeLines() {
 		a = a && text.lastIndexOf("\n", a - 1) + 1;
 		b = text.indexOf("\n", b > a && text[b - 1] === "\n" ? b - 1 : b); if (b < 0) b = text.length;
@@ -2401,7 +2404,7 @@ function formatNote(kind) {
 	pad = code && (/^`|`$/.test(words) || /^ .* $/.test(words) && words.trim()) ? " " : "";
 	put(mark + pad + words + pad + mark, n + pad.length, words.length);
 }
-/* N61: WRITING HELP */
+// N618
 // N305
 var ITEM = /^([ \t]*)(?:((?:([-*+])(?!(?:[ \t]*\3){2,}[ \t]*$)|(\d{1,9})[.)])[ \t]+)(\[[ xX]\][ \t]+)?)?/;
 var BLOCK = /^(#{1,6}[ \t]|>|`{3}|~{3}|([-*_])(?:[ \t]*\2){2,}[ \t]*$)/;
@@ -2426,7 +2429,7 @@ function codeLines(lines) {
 function inCode(text, at) { return codeLines(text.slice(0, at).split("\n")).pop(); }
 // N307
 function listAt() {
-	var text = editor.getValue(), lines = text.split("\n"), ends = picked().map(p => [text.slice(0, p).split("\n").length, (text + "\n").indexOf("\n", p) - p]);
+	var text = edited(), lines = text.split("\n"), ends = picked().map(p => [text.slice(0, p).split("\n").length, (text + "\n").indexOf("\n", p) - p]);
 	var row = ends[0][0] - 1, deep = inside(lines[row], 99)[0], code = codeLines(lines.concat("")), open = [{}], apart, fence;
 	return [lines.map((line, row) => {
 		var [n, rest] = inside(line, deep), [lead, gap, mark, , num] = ITEM.exec(rest), up;
@@ -2451,7 +2454,7 @@ function less(space, n) {
 }
 function pad(space, n) { return space + " ".repeat(Math.max(0, n - columns(space))); }
 function putList(all, ...ends) {
-	var text = editor.getValue(), a = 0, z = 0, next, lines = all.map(l => {
+	var text = edited(), a = 0, z = 0, next, lines = all.map(l => {
 		var p = l.up, to = l.to, n = l.num, b, want, put = s => n ? n + s.slice(l.num.length) : s;
 		if (!p) return l.pre + l.gap + l.words;
 		b = p.end;
@@ -2461,7 +2464,7 @@ function putList(all, ...ends) {
 				if (p.now !== p.inner) to = pad(p.to, p.now) + less(to, p.inner);
 			} else if (l.late) {
 				want = b ? columns(b.to) : p.now;
-				if (!l.item && l.at - l.late > 3) want = Math.max(l.at, l.at + want - l.late); // code by its indent
+				if (!l.item && l.at - l.late > 3) want = Math.max(l.at, l.at + want - l.late); // N619
 				else if (!b && l.at >= want && l.at <= want + 3) want = l.at;
 				if (l.at !== want) to = pad(b ? b.to : p.to, want);
 			} else if (p.now && l.at > 0 && (p.to !== p.gap || p.now !== p.inner)) {
@@ -2538,7 +2541,7 @@ function findNotes(typed) {
 		var name = folded(nameOf(path)).replace(/\.[^.]+$/, ""), at = last.indexOf(path);
 		return !q ? (at < 0 ? 31 : at) : name === q ? 0 : name.startsWith(q) ? 1 : holds(name, words) ? 2 : 3;
 	}
-	return files.filter(f => f.type === "blob" && !isHidden(f.path) && isTextFile(f.path) && holds(f.path, words)).map(f => [rank(f.path), f.path.replace(/\.md$/i, ""), f.path])
+	return files.filter(f => isFile(f) && isTextFile(f.path) && holds(f.path, words)).map(f => [rank(f.path), f.path.replace(/\.md$/i, ""), f.path])
 		.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])).map(x => x[2]);
 }
 // N313
@@ -2549,7 +2552,7 @@ function linkName(path) {
 // N314
 var linkBox = make("div"), LINKING = /\[\[([^\[\]|#\n]*)$/, linkNotes = [], linkRow = 0, linkTyped, linkShut, linkTimer;
 linkBox.id = "link-list"; linkBox.setAttribute("role", "listbox"); linkBox.ariaLabel = "Notes to link to";
-linkBox.onmousedown = e => { e.preventDefault(); }; // N445
+linkBox.onmousedown = e => { halt(e); }; // N445
 function shutLinks() {
 	linkBox.remove();
 	document.querySelectorAll('[aria-controls="link-list"]').forEach(el => { el.removeAttribute("aria-controls"); el.removeAttribute("aria-activedescendant"); });
@@ -2557,18 +2560,18 @@ function shutLinks() {
 // N315
 function beforeCursor() {
 	var s = getSelection(), node = s.anchorNode, line = node && node.parentElement && node.parentElement.closest(".CodeMirror-line"), at = caret();
-	if (!line) return editor.getValue().slice(Math.max(0, at - 200), at);
+	if (!line) return edited().slice(Math.max(0, at - 200), at);
 	var range = document.createRange();
 	range.setStart(line, 0); range.setEnd(node, s.anchorOffset);
 	return range.toString();
 }
 function offerLinks(typing) {
-	var shown = linkBox.isConnected, m = canWrite() && editBox.contains(document.activeElement) && LINKING.exec(beforeCursor()), found = [];
+	var shown = linkBox.isConnected, m = canWrite() && editBox.contains(active()) && LINKING.exec(beforeCursor()), found = [];
 	if (!m) linkShut = null;
 	if (!m || caret() - m[0].length === linkShut || !(shown || typing)) return shutLinks();
 	if (shown && m[1] === linkTyped) return;
 	linkTyped = m[1];
-	if (shown || !inCode(editor.getValue(), caret())) findNotes(linkTyped).some(path => { if (path !== current.path && linkName(path)) found.push(path); return found.length === 6; });
+	if (shown || !inCode(edited(), caret())) findNotes(linkTyped).some(path => { if (path !== current.path && linkName(path)) found.push(path); return found.length === 6; });
 	if (!found.length) return shutLinks();
 	if (!shown || found.join("\n") !== linkNotes.join("\n")) {
 		linkNotes = found; linkRow = 0;
@@ -2591,7 +2594,7 @@ function placeLinks(back) {
 	editor.addWidget(editor.charCoords(start).top < editor.cursorCoords().top - 9 ? pos : start, linkBox, true, "near");
 }
 function pickLink(i) {
-	var box = document.activeElement;
+	var box = active();
 	linkRow = (i + linkNotes.length) % linkNotes.length;
 	[...linkBox.children].forEach((row, n) => { row.ariaSelected = n === linkRow; });
 	box.setAttribute("aria-controls", "link-list"); box.setAttribute("aria-activedescendant", "link-" + linkRow);
@@ -2599,7 +2602,7 @@ function pickLink(i) {
 }
 function chooseLink(path) {
 	shutLinks(); takeTyped();
-	var text = editor.getValue(), at = caret(), m = LINKING.exec(text.slice(Math.max(0, at - 200), at)), name = linkName(path);
+	var text = edited(), at = caret(), m = LINKING.exec(text.slice(Math.max(0, at - 200), at)), name = linkName(path);
 	if (!m || !name) return;
 	var rest = /^[^\[\]|#\n]*(?=(?:[|#][^\[\]\n]*)?\]\])/.exec(text.slice(at, at + 300)), to = rest ? at + rest[0].length : at; // N446
 	if (!rest) name += "]]";
@@ -2607,7 +2610,6 @@ function chooseLink(path) {
 	var end = at + name.length + (rest ? text.slice(to).indexOf("]]") + 2 : 0);
 	putText(at, to, name, end, end);
 }
-// N447
 function linkKey(key) {
 	if (!linkBox.isConnected || !/^(Arrow(Up|Down)|Enter|Tab|Escape)$/.test(key)) return false;
 	if (key[0] === "A") pickLink(linkRow + (key === "ArrowDown" ? 1 : -1));
@@ -2627,7 +2629,7 @@ function offerSoon() { clearTimeout(linkTimer); linkTimer = setTimeout(() => { o
 [["bold","Bold"],["italic","Italic"],["heading","Heading"],0,["bullet","Bulleted list"],["number","Numbered list"],["task","Checklist"],["outdent","Outdent"],["indent","Indent"],0,["note","Link to a note"],["link","Link"],["quote","Quote"],["code","Code"]].forEach(item => {
 	if (!item) { var gap = make("span", "sep"); $("format-toolbar").append(gap); return; }
 	var b = make("button", "plain ib"); b.append(icon(item[0])); b.title = b.ariaLabel = item[1];
-	b.onmousedown = e => { e.preventDefault(); };
+	b.onmousedown = e => { halt(e); };
 	b.onclick = () => { formatNote(item[0]); }; $("format-toolbar").append(b);
 });
 var imagePicker=make("input"), imageButton=make("button");
@@ -2642,7 +2644,7 @@ on(document, "keydown", e=>{
 	var key = String(e.key).toLowerCase(), kind = key === "b" ? "bold" : key === "i" ? "italic" : key === "k" && e.shiftKey ? "link" : "", done = false;
 	if (e.ctrlKey || e.metaKey) { if (kind && !e.isComposing) { done = true; formatNote(kind); } }
 	else if (key === "tab" || !e.shiftKey) done = linkKey(e.key) || (key === "tab" || key === "enter") && (takeTyped(), listKey(key === "tab", e.shiftKey));
-	if (done) { e.preventDefault(); e.stopPropagation(); }
+	if (done) { halt(e); e.stopPropagation(); }
 }, true);
 // N255
 if (window.CodeMirror) CodeMirror.defineMode("note", config => {
@@ -2687,9 +2689,9 @@ function ensureEditor() {
 		editor.on("viewportChange", (cm, from, to) => { var line = cm.getCursor().line; if (cm.hasFocus() && (line < from || line >= to)) { away = current; cm.getInputField().blur(); } });
 		on(document, "keydown", e => {
 			var plain = (e.metaKey || e.ctrlKey && !e.altKey ? /^[cvx]$/i : /^(.|Dead|Process)$/).test(e.key);
-			if (!current || away !== current || inPreview() || document.activeElement !== document.body || !plain && !/^([azy]|Enter|Backspace|Delete)$/i.test(e.key)) return;
+			if (!current || away !== current || inPreview() || active() !== document.body || !plain && !/^([azy]|Enter|Backspace|Delete)$/i.test(e.key)) return;
 			editor.scrollIntoView(null); editor.focus();
-			if (!plain) { e.preventDefault(); editor.getInputField().dispatchEvent(new KeyboardEvent("keydown", e)); }
+			if (!plain) { halt(e); editor.getInputField().dispatchEvent(new KeyboardEvent("keydown", e)); }
 		});
 		// N392
 		[["role", "textbox"], ["aria-multiline", "true"], ["aria-label", "Note text"]].forEach(([k, v]) => { editor.getInputField().setAttribute(k, v); });
@@ -2705,17 +2707,17 @@ function ensureEditor() {
 		if (inPreview()) previewView(!!current);
 		if (!current) return;
 		$("btn-save").disabled = !unsaved();
-		syncDraft();
 		if (!change || change.origin !== "setValue") {
 			current.touched = true;
 			scheduleAutosave();
 			offerSoon();
 		}
+		syncDraft();
 	});
 	on(editBox, "input", offerSoon);
 	["keyup", "click", "focusout"].forEach(type => { on(editBox, type, () => { setTimeout(offerLinks); }); });
 	["paste", "drop"].forEach(type => { on(editBox, type, imageEvent, true); });
-	on(editBox, "dragover", e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files"))e.preventDefault();});
+	on(editBox, "dragover", e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files"))halt(e);});
 	followLinks(editBox);
 	return editor;
 }
@@ -2726,9 +2728,9 @@ function followLinks(el) {
 	on(el, "pointerdown", e => { touch = e.pointerType === "touch"; }, true);
 	on(el, "click", e => {
 		if (!current || !(touch || e.ctrlKey || e.metaKey) || linkBox.contains(e.target)) return;
-		var ref = linkAt(editor.getValue(), clickOffset(e));
+		var ref = linkAt(edited(), clickOffset(e));
 		if (!ref) return;
-		e.preventDefault();
+		halt(e);
 		openLink(ref, true);
 	}, true);
 }
@@ -2755,7 +2757,7 @@ function resolveLink(target, list) {
 	list = list || files;
 	if (!list.named) {
 		list.named = pathMap(); // N576
-		list.forEach(f => { var name = bare(nameOf(f.path)); if (f.type === "blob" && !isHidden(f.path)) (list.named[name] = list.named[name] || []).push(f.path); });
+		list.forEach(f => { var name = bare(nameOf(f.path)); if (isFile(f)) (list.named[name] = list.named[name] || []).push(f.path); });
 	}
 	var want = bare(target);
 	return [want, want + ".md"].flatMap(w => (list.named[nameOf(w)] || []).filter(p => ("/" + bare(p)).endsWith("/" + w))).sort((a, b) => depth(a) - depth(b) || a.length - b.length || (a < b ? -1 : 1))[0] || null;
@@ -2773,7 +2775,7 @@ function linkTo(ref, source, wiki, list) {
 	path = beside && [near, near + ".md"].find(p => (fileAt(p, list) || {}).type === "blob");
 	return path ? [path, part, 2] : (path = resolveLink(last, list)) ? [path, part, 1] : [beside ? near : last, part]; // N520
 }
-// its page on GitHub
+// N620
 function onWeb(path) { return "https://github.com/" + enc(cfg.owner) + "/" + enc(cfg.repo) + "/blob/" + encodePath(cfg.branch) + "/" + encodePath(path); }
 function depth(path) { return path.split("/").length; }
 function openLink(ref, wiki) {
@@ -2803,7 +2805,8 @@ function spelledLikeFolders(path) {
 	});
 	return inFolder(out, nameOf(path));
 }
-function dirty() { return !!(current && editor && editor.getValue() !== current.saved); }
+function edited() { return editor.getValue(); }
+function dirty() { return !!(current && editor && edited() !== current.saved); }
 function unsaved() { return dirty() || !!current && !current.sha; }
 function tagNow() { return !current.sha ? "(new)" : dirty() ? "(unsaved)" : ""; }
 // N54
@@ -2814,10 +2817,10 @@ function updateNoteSummary() {
 	if (!box) return;
 	box.hidden = !current || !editor || !signedIn();
 	if (box.hidden) return;
-	var changed = dirty(), text = editor.getValue(), message = "Saved", draft = changed && readDraft(current.path), kept = draft && draft.text === text;
+	var changed = dirty(), text = edited(), message = "Saved", draft = changed && readDraft(current.path), kept = draft && draft.text === text;
 	if (current.conflict || current.stale) message = "Not saved: conflict";
 	else if (isText(current.pending)) message = "Saving…";
-	else if (!changed && isText(current.unsure)) message = "Save outcome unknown: check GitHub before closing";
+	else if (!changed && isText(unheard[current.path])) message = "Save outcome unknown: check GitHub before closing";
 	else if (!changed && !current.sha) message = "New note: not saved";
 	else if (changed) message = current.saveError === "offline" ? "Offline: " + (kept ? "kept on this device" : "local copy unavailable")
 		: current.saveError ? "Not saved: try Save again" : "Unsaved changes";
@@ -2863,7 +2866,6 @@ function showNote(note, text, tag, replace) {
 	rememberNote(note.path);
 	saveUi();
 }
-// N577
 function shutNote() {
 	previewView(false);
 	current = null;
@@ -2894,8 +2896,8 @@ function goHome(back) {
 }
 // N396
 function keptFirst() {
-	syncDraft();
-	if (!dirty() || readDraft(current.path)?.text === editor.getValue()) return true;
+	finishTask(); syncDraft();
+	if (!dirty() || readDraft(current.path)?.text === edited()) return true;
 	flash("Save this note first: its local draft could not be kept.", true);
 }
 // N56
@@ -2936,9 +2938,9 @@ function openFile(path, discarding, navigating) {
 			.then(() => { if (stillHere()) return readNote(path); }).then(r => r && stillHere() && n !== pinSent[path] ? latest() : r); // N523
 	}
 	// N331
-	var net = latest(), sha = fileAt(path)?.sha;
+	var net = latest(), kept = sha => textOf(sha).then(text => isText(text) && { ...noteOf({ text, sha }), copy: true });
 	var copy = discarding || pinBusy[path] || beingSaved(path) ? net
-		: textOf(sha).then(text => isText(text) ? { ...noteOf({ text, sha }), copy: true } : readDraft(path)?.sha === null ? { text: "", sha: null, copy: true } : net);
+		: kept(fileAt(path)?.sha).then(r => r || (readDraft(path)?.sha === null ? { text: "", sha: null, copy: true } : net.catch(async err => await kept(readDraft(path)?.sha) || Promise.reject(err)))); // N637
 	return Promise.race([net.catch(() => copy), copy]).then(async r => {
 		if (!r || !stillHere()) return;
 		if (!r.sha && !discarding && readDraft(path)?.sha !== null) { // N358
@@ -2956,11 +2958,11 @@ function openFile(path, discarding, navigating) {
 		if (!r.sha && (discarding || !readDraft(path))) { // N356
 			if (begun[path] && !discarding && !fileAt(path)) return startNote(path, ...begun[path]);
 			if (!discarding) throw Error(nameOf(path) + " is not in this repository: it may have been renamed or deleted.");
-			openingPath = null; Object.assign(left, { saved: editor.getValue(), sha: null });
+			openingPath = null; Object.assign(left, { saved: edited(), sha: null });
 			return goHome(true);
 		}
-		if (pinUndo && pinUndo.path !== path) hideUndo(); // N578
-		if (discarding) dropDraft(path, editor.getValue());
+		if (pinUndo && pinUndo.path !== path) hideUndo();
+		if (discarding) dropDraft(path, edited());
 		else {
 			leaveCurrent();
 			if (isOpen(path) && current.touched && dirty()) { current.leaving = false; return flash(""); } // typed on in it
@@ -2968,10 +2970,11 @@ function openFile(path, discarding, navigating) {
 		previewView(false);
 		var draft = readDraft(path), blank = draft && draft.text === draft.was, was = draft && !draft.sha && (draft.daily || !r.sha) ? draft.was : null, spot = tabPaths().includes(path) && ui.spots && +ui.spots[draftKey(path)] || .5;
 		if (draft && (draft.text === r.text || blank && r.sha)) { dropDraft(path); draft = null; }
-		if (draft) draftKept[draftKey(path)] = draft.text;
+		if (!draft) delete unheard[path];
+		else if (rawFor(r.text, r.base) === unheard[path]) draft.sha = r.sha; // N593
 		if (!pinBusy[path]) delete pinCache[path]; // N450
 		// N58
-		if (draft) showNote({ path: path, sha: draft.sha || null, saved: was ?? (r.sha ? r.text : "\u0000"), base: r.base, daily: draft.daily, stale: was == null && (draft.sha || null) !== r.sha },
+		if (draft) showNote({ path: path, sha: r.sha && draft.sha || null, saved: was ?? (r.sha ? r.text : "\u0000"), base: r.base, daily: draft.daily, stale: was == null && r.sha && draft.sha !== r.sha, touched: draft.text === draftWritten[draftKey(path)] && (!draft.sha || !!r.sha) },
 			draft.text, r.sha ? "(unsaved draft)" : blank ? "(new)" : "(new, unsaved draft)", navigating);
 		else showNote({ path: path, sha: r.sha, saved: r.text, base: r.base }, r.text, "", navigating);
 		if (blank) draft = null;
@@ -2979,12 +2982,13 @@ function openFile(path, discarding, navigating) {
 		notePinned(path, r.text);
 		// N256
 		if (!draft && /\S/.test(r.text) && isNote(path) && window.marked && window.DOMPurify && DOMPurify.isSupported) previewView(true);
-		goSpot({ at: spot, y: thirdDown(), text: editor.getValue() });
+		goSpot({ at: spot, y: thirdDown(), text: edited() });
 		renderPinTabs();
 		if (!left || left.path !== path) revealInTree(path); // N397
 		renderTree();
 		if (!draft) flash("");
 		else if (current.stale) flash("Restored your unsaved changes. " + alsoChanged(path), true);
+		else if (draft.sha && !r.sha) flash(wasDeleted(path, "or moved on GitHub"), true);
 		else flash("Restored your unsaved changes to " + nameOf(path) + "." + (readOnly && " " + readOnly + " Copy the text out if you need it."));
 		if (r.copy) freshen(current, net);
 	}).catch(err => {
@@ -3002,6 +3006,7 @@ function openFile(path, discarding, navigating) {
 		if (!current && signedIn()) showHome();
 	});
 }
+function wasDeleted(path, where) { return nameOf(path) + " was deleted " + where + ". Your unsaved words are still here; Save brings the note back, Discard lets it go."; }
 function alsoChanged(path) { return nameOf(path) + " has also changed on GitHub. Saving puts the two versions together, or asks if they clash."; }
 // N326
 function keptToo(e) { return copyOn && files.length && !e?.message.endsWith(KEPT) ? KEPT : ""; }
@@ -3012,10 +3017,10 @@ function freshen(doc, read) {
 	read.finally(() => { clearTimeout(late); doc.asking = false; }).then(r => {
 		reached();
 		if (!r || current !== doc || epoch !== pinEpoch || doc.leaving || doc.sha !== sha || r.sha === sha || beingSaved(doc.path) || moving || pinBusy[doc.path] || behind(doc.path, r.sha)) return;
-		if (!r.sha) { if (treeState !== "loading") refreshTree(); return; } // gone: the list decides
+		if (!r.sha) { if (treeState !== "loading") refreshTree(); return; } // N621
 		if (r.text === doc.saved && !doc.stale && (sha || dirty())) return onGitHub(doc, r);
 		takeTyped();
-		var same = editor.getValue() === r.text, end = !doc.touched && caret() === editor.getValue().length; // N524
+		var same = edited() === r.text, end = !doc.touched && caret() === edited().length; // N524
 		if (dirty() && !same) return (sha || !doc.touched) && flash(alsoChanged(doc.path), true);
 		onGitHub(doc, r); doc.stale = doc.conflict = false;
 		delete pinCache[doc.path];
@@ -3029,8 +3034,8 @@ function freshen(doc, read) {
 		flash(doc.news || (same ? "" : "This note has changed on GitHub: here is the new version.")); doc.news = "";
 	}, e => {
 		if (current !== doc || doc.leaving) return;
-		if (e.refused) { // grown too large, say
-			if (dirty()) return rescueDraft(doc.path, { text: editor.getValue() }, e.message);
+		if (e.refused) { // N622
+			if (dirty()) return rescueDraft(doc.path, { text: edited() }, e.message);
 			followDelete(doc.path);
 		} else if (!e.signedOut) { e.message += keptToo(e); tryAgain(e); }
 		fail(e);
@@ -3039,7 +3044,7 @@ function freshen(doc, read) {
 // N59
 var navPosition = 0, navEnd = 0, navSession = randomString(12);
 try {
-	var navSaved = DEMO ? null : JSON.parse(sessionStorage.getItem("notes.navigation") || "null"), navState = history.state;
+	var navSaved = DEMO ? null : JSON.parse(sessionStorage.getItem("notes.navigation")), navState = history.state;
 	if (navSaved && navState && navSaved.id === navState.notesNav && Number.isSafeInteger(navState.at) && navState.at >= 0 && Number.isSafeInteger(navSaved.end) && navSaved.end >= navState.at) {
 		navSession = navSaved.id; navPosition = navState.at; navEnd = navSaved.end;
 	}
@@ -3092,7 +3097,17 @@ function rescueDraft(path, draft, reason) {
 // N419
 function finishTask() {
 	$("pin-list").querySelector(".task-edit + button")?.click();
+	keepField();
 	return current && pinBusy[current.path] && pinWriting;
+}
+// N594
+function keepField() {
+	var field = $("pin-list").querySelector(".task-edit"), mine = field?.value.trim() && field.now(), text;
+	if (!mine || mine === field.was) return;
+	if (isText(text = merge3(field.was, mine, edited()))) { current.touched = true; replaceText(text); scheduleAutosave(); }
+	else keepAside(current.path, mine, mine);
+	field.className = "";
+	renderPins();
 }
 // N61
 function leaveCurrent() {
@@ -3100,13 +3115,13 @@ function leaveCurrent() {
 	finishTask(); takeTyped(); syncDraft(); // N451
 	clearTimeout(autosaveTimer);
 	if (!current.sha && !dirty() && !isOpen(openingPath) && (readDraft(current.path)?.text ?? current.saved) === current.saved) { dropDraft(current.path); ui.openNotes = scoped(tabPaths().filter(p => !isOpen(p))); } // N356
-	else if (dirty() && current.touched && !current.conflict) saveCurrent(true);
+	else if (current.touched && !current.conflict) saveCurrent(true);
 	current.leaving = true;
 }
 // N62
-var AUTOSAVE_MS = 2000, autosaveTimer = null, saving = false; // a commit is in flight
+var AUTOSAVE_MS = 2000, autosaveTimer = null, saving = false; // N623
 var inflight = null; // N169
-var saveAgain = new Map(); // N452
+var saveAgain = new Map(), unheard = pathMap(); // N452, N593
 function scheduleAutosave() {
 	clearTimeout(autosaveTimer);
 	autosaveTimer = setTimeout(() => { saveCurrent(true); }, AUTOSAVE_MS);
@@ -3114,19 +3129,23 @@ function scheduleAutosave() {
 // N170
 function saveCurrent(auto) {
 	auto = auto === true;
-	if (!auto) takeTyped();
+	if (!auto) {
+		takeTyped();
+		if (current) current.touched = true;
+		if (current && !current.sha && !current.daily) current.saved = "\u0000"; // N579
+	}
 	if (readOnly) { if (!auto) flash(readOnly, true); return; }
 	if (moving) return; // N171
 	if (auto && (!current || !current.touched || current.conflict)) return;
 	clearTimeout(autosaveTimer);
-	if (!current || current.leaving > 1 || !(auto ? dirty() : unsaved())) return;
+	if (!current || current.leaving > 1 || !(auto ? dirty() : unsaved()) && !isText(unheard[current.path])) return;
 	// N63
 	if (saving || accessPending) {
 		if (!auto && !saving) flash("Checking whether this repository can be changed...");
 		saveAgain.set(current, auto && saveAgain.get(current) !== false);
 		return;
 	}
-	var doc = current, text = editor.getValue(), path = doc.path, raw = rawFor(text, doc.base);
+	var doc = current, text = edited(), path = doc.path, raw = rawFor(text, doc.base);
 	// N123
 	if (overLimit(raw)) return flash(overLimitMessage(path), true);
 	var key = draftKey(path); // N453
@@ -3139,15 +3158,15 @@ function saveCurrent(auto) {
 	updateNoteSummary();
 	var attempted = false;
 	// N64
-	var ready = isText(doc.unsure) ? readFile(path).then(r => {
+	var ready = isText(unheard[path]) ? readFile(path).then(r => {
 		if (r.sha && r.text === raw) { wrote(path, r.sha); return r; }
-		if (r.text === doc.unsure) doc.sha = r.sha; // N525
+		if (r.text === unheard[path]) doc.sha = r.sha; // N525
 		else if (r.sha !== doc.sha) {
 			var conflict = Error("The file changed since the last save.");
 			conflict.status = 409;
 			throw conflict;
 		}
-		doc.unsure = null;
+		delete unheard[path];
 	}, err => {
 		// N65
 		if (err.refused) err.status = 409;
@@ -3162,7 +3181,6 @@ function saveCurrent(auto) {
 	// N66
 	var done = (ready ? ready.then(r => r || write()) : write()).then(r => {
 		doc.savedAt = Date.now(); doc.saveError = ""; doc.conflict = false; doc.stale = false;
-		doc.unsure = null;
 		doc.base = baseOf(raw); // N173
 		doc.sha = r.sha; doc.saved = text;
 		if (current === doc) {
@@ -3170,18 +3188,11 @@ function saveCurrent(auto) {
 			showDiscard(false);
 			$("btn-save").disabled = !dirty();
 			syncDraft(); // N526
-		} else {
-			// N67
-			try {
-				var store = draftStore(), d = JSON.parse(store.getItem(key) || "null");
-				if (d && d.text === text) store.removeItem(key);
-				// N124
-				else if (d && (d.sha || null) === base && d.text === draftWritten[key]) {
-					d.sha = r.sha;
-					store.setItem(key, JSON.stringify(d));
-				}
-			} catch {}
-		}
+		} else try { // N67
+			var store = draftStore(), d = JSON.parse(store.getItem(key));
+			if (d?.text === text) store.removeItem(key);
+			else if (d && (d.sha || null) === base && d.text === draftWritten[key]) store.setItem(key, JSON.stringify({ ...d, sha: r.sha })); // N124
+		} catch {}
 		if (draftKey(path) !== key) return; // N580
 		notePinned(path, text);
 		if (!pinBusy[path]) delete pinCache[path];
@@ -3193,14 +3204,15 @@ function saveCurrent(auto) {
 	}).catch(err => {
 		$("btn-save").disabled = !unsaved();
 		doc.saveError = err.offline ? "offline" : "failed";
-		if (attempted && (!err.status || err.status >= 500)) doc.unsure = raw; // N581
+		if (attempted && draftKey(path) === key) unanswered(err, path, raw);
 		if (doc.leaving < 2 && draftKey(path) === key && !readDraft(path)) try { keepDraft(path, draftWritten[key], base, doc); } catch {} // N558
 		if (clashed(err, path)) {
 			return mergeTheirs(doc, key, err).catch(e => {
 				doc.merged = 0;
+				if (doc.path !== path && draftKey(path) === key) return saveAgain.set(doc, auto); // N598
 				if (e === err && doc.sha) { // N420
 					flash(nameOf(path) + " is no longer there. Looking for where it went...");
-					refreshTree(true).then(() => { doc.again = tryAgain({}); saveAgain.set(doc, true); });
+					refreshTree(true).then(() => { if (doc.path === path) { doc.again = tryAgain({}); saveAgain.set(doc, true); } });
 					return;
 				}
 				if (e && (e === err || (doc.again = tryAgain(e)) || e.signedOut)) return fail(e);
@@ -3220,19 +3232,18 @@ function saveCurrent(auto) {
 		inflight = null;
 		doc.pending = null;
 		updateNoteSummary();
-		if (doc.again) saveAgain.set(doc, true);
+		if (doc.again) saveAgain.set(doc, auto);
 		saveWaiting();
 	});
 	inflight = { key: key, done: done };
 }
 // N417
-function saveWaiting(back) {
-	[...saveAgain].forEach(([doc, auto]) => {
-		if (doc.again && !back) return;
-		saveAgain.delete(doc);
-		if (doc === current) saveCurrent(auto);
-		else if (!isOpen(doc.path) || current.leaving) sendRest(doc);
-	});
+async function saveWaiting(back) {
+	for (var [doc, auto] of [...saveAgain]) {
+		if (doc.again && !back || !saveAgain.delete(doc)) continue;
+		if (doc === current || isOpen(doc.path) && !current.leaving) saveCurrent(doc !== current || auto);
+		else if (sendRest(doc)) await pinWriting; // N595
+	}
 }
 function oldText(sha) { return readBlob(sha).then(b => noteOf({ text: fromBase64(b.content) }).text); }
 // N125
@@ -3248,7 +3259,7 @@ function mergeTheirs(doc, key, err) {
 		if (!r.sha) return saveAgain.set(doc, false); // N527
 		if (!doc.sha && !doc.daily) throw 0;
 		takeTyped();
-		var merged = together(doc.saved, editor.getValue(), r.text, !doc.sha);
+		var merged = together(doc.saved, edited(), r.text, !doc.sha);
 		if (!isText(merged)) throw 0;
 		onGitHub(doc, r);
 		replaceText(merged);
@@ -3281,12 +3292,12 @@ function moved(at, old, text) {
 	while (s < Math.min(is.length, be.length) - p && is[is.length - 1 - s] === be[be.length - 1 - s]) s++;
 	if (to > p) to = to < is.length - s ? be.length - s : to + be.length - is.length;
 	to = Math.max(0, to + end(x, a < 0 ? a : kept[a]));
-	return (text.codePointAt(to - 1) > 65535 ? to - 1 : to) + at % 1; // never inside an emoji
+	return (text.codePointAt(to - 1) > 65535 ? to - 1 : to) + at % 1; // N624
 }
 // N68
 function replaceText(text, undo) {
-	if (text === editor.getValue()) return syncDraft();
-	var to = moved(caret(), editor.getValue(), text), spot = !inPreview() && spotNow();
+	if (text === edited()) return syncDraft();
+	var to = moved(caret(), edited(), text), spot = !inPreview() && spotNow();
 	editor.setValue(text);
 	if (!undo) editor.clearHistory();
 	caret(to);
@@ -3347,14 +3358,14 @@ function merge3(base, mine, theirs) {
 // N177
 function saveCopy() {
 	var doc = current;
-	if (!doc || !doc.conflict || saving) return;
+	if (!doc || !doc.conflict || saving || moving) return;
 	var to = copyName(doc.path, "my copy");
 	flash("Saving your version as " + to + "...");
-	moving = true; // N530
+	moving = true;
 	editorLock();
-	writeFile(to, rawFor(editor.getValue(), doc.base), null).then(() => {
+	writeFile(to, rawFor(edited(), doc.base), null).then(() => {
 		moving = false;
-		if (current !== doc) return;
+		if (current !== doc) return editorLock();
 		var said = loadNote = "Your version is saved as " + to + "; " + nameOf(doc.path) + " shows theirs.";
 		refreshTree();
 		openFile(doc.path, true).then(() => { flash(said); });
@@ -3363,13 +3374,13 @@ function saveCopy() {
 		editorLock();
 		if (!clashed(err, to)) return fail(err);
 		loadNote = to + " exists already. Press Save as copy again for another name.";
-		refreshTree(); // so the next try sees it
+		refreshTree(); // N625
 	});
 }
 // N319
 var NEW_FOLDER = "\u0000new";
 function folderList() {
-	var paths = files.filter(f => f.type === "blob" && !isHidden(f.path)).map(f => f.path).concat(emptyFolders().map(p => p + "/"));
+	var paths = files.filter(isFile).map(f => f.path).concat(emptyFolders().map(p => p + "/"));
 	return [...new Set(paths.flatMap(p => foldersOf(p)))].sort((a, b) => a.localeCompare(b));
 }
 // N257
@@ -3400,7 +3411,7 @@ function placeDialog(kind, name, folder) {
 	var sel = $("nn-folder"), folders = folderList();
 	sel.replaceChildren();
 	sel.append(new Option("Top level", ""));
-	folders.forEach(f => { sel.append(new Option(f, f)); }); // folder names: text
+	folders.forEach(f => { sel.append(new Option(f, f)); }); // N626
 	if (kind !== "folder") sel.append(new Option("New folder\u2026", NEW_FOLDER));
 	sel.value = folders.includes(folder) ? folder : "";
 	tell("nn-title", kind === "new" ? "New note" : kind === "folder" ? "New folder" : "Rename or move");
@@ -3447,7 +3458,7 @@ function placeProblem(path) {
 function newNoteCheck() {
 	var path = newNotePath(), exists = place.kind === "new" && !!path && (!!readDraft(path) || fileAt(path)), why = placeProblem(path);
 	$("nn-new-wrap").hidden = $("nn-folder").value !== NEW_FOLDER;
-	tell("nn-path", why || (place.kind === "folder" ? "Will add the folder " + path + ". Git keeps a folder only while it holds a note, so it stays on this device until you put one in it." : exists ? path + " already exists. Open it instead." : // text, never markup
+	tell("nn-path", why || (place.kind === "folder" ? "Will add the folder " + path + ". Git keeps a folder only while it holds a note, so it stays on this device until you put one in it." : exists ? path + " already exists. Open it instead." : // N627
 		(place.doc?.sha ? "Will move to " : "Will be saved as ") + path));
 	$("nn-go").disabled = !!why;
 	tell("nn-go", exists ? "Open" : place.kind !== "move" ? "Create" : folderOf(place.from) === folderOf(path) ? "Rename" : "Move");
@@ -3491,24 +3502,23 @@ function dailyPath(path) {
 	if (!pathOk(path) || /[:*?"<>|]|(^|\/)\s|\s(\/|$)/.test(path)) throw Error("Daily note paths must be relative folders and filenames, without dot-folders.");
 	return path;
 }
-// N531
 function writeOn() {
 	if (readOnly) return;
 	var h = document.querySelector(".held");
 	finishTask(); previewView(false);
 	if (h?.value) {
-		replaceText(under(editor.getValue(), h.value));
-		h.value = ""; dropDraft(EARLY);
-		current.touched = true; scheduleAutosave();
+		current.touched = true;
+		replaceText(under(edited(), h.value));
+		h.value = ""; dropDraft(EARLY); scheduleAutosave();
 	}
 	caret(1e9);
-	if (!h || h === document.activeElement) editor.focus();
+	if (!h || h === active()) editor.focus();
 	editor.scrollIntoView(null);
 }
 var EARLY = ".today"; // N353
 async function todayNote() {
 	callOff(); shutFiles();
-	var sequence = openSeq, epoch = pinEpoch, date = new Date(), from = document.activeElement, scope = draftKey(EARLY), notice, settings, path, held = !readOnly && make("textarea", "fallback-editor held", readDraft(EARLY)?.text);
+	var sequence = openSeq, epoch = pinEpoch, date = new Date(), from = active(), scope = draftKey(EARLY), notice, settings, path, held = !readOnly && make("textarea", "fallback-editor held", readDraft(EARLY)?.text);
 	// N353
 	if (held) {
 		held.placeholder = held.ariaLabel = "Opening Today";
@@ -3542,7 +3552,7 @@ async function todayNote() {
 		flash("Opening Today...", false, 6e5);
 		while (moving) await wait(99);
 		// N180
-		if (await find() || (await Promise.race([freshList(), wait(1000)]), await find())) {
+		if (await find() || (await freshList(), await find())) {
 			if (isOpen(path)) flash("");
 			return await openThen(path, () => { writeOn(); if (notice) flash(notice, true); });
 		}
@@ -3567,7 +3577,7 @@ async function todayNote() {
 	} finally {
 		if (held?.isConnected) {
 			if (readDraft(EARLY)) $("status").append(" What you typed is kept.");
-			if (held === document.activeElement) from.focus();
+			if (held === active()) from.focus();
 			held.remove();
 		}
 	}
@@ -3603,19 +3613,23 @@ async function toggleDailyTemplate() {
 		flash(stop ? "New daily notes start blank again." : "New daily notes (Today) now start from this note.");
 	} catch (e) { flash(e.status === 409 || e.status === 422 ? "The daily note settings changed elsewhere meanwhile, so nothing was changed. Try again." : e.message || "Could not reach GitHub. Try again.", true); }
 }
+// N628
+async function readAt(path, ref) {
+	var r = await request(contents(path) + "?ref=" + enc(ref), { allow404: true });
+	if (r?.encoding === "none" && r.sha) {
+		if (r.size > IMAGE_MAX) throw Error("This note is over 10 MB, too large to show or restore here. Its history on GitHub has it.");
+		r = await readBlob(r.sha);
+	}
+	if (r) whole(r.encoding === "base64" && isText(r.content));
+	return r;
+}
 // N260
 var historySeq = 0;
 async function showHistory() {
 	var doc = current, path = doc?.path, seq = ++historySeq, list = $("history-list"), status = $("history-status");
 	if (!doc?.sha) return;
 	function live() { return seq === historySeq && current === doc && doc.path === path && $("history").open; }
-	async function at(sha) {
-		var r = await request(contents(path) + "?ref=" + enc(sha), { allow404: true });
-		if (!r) return null; // N400
-		if (r.encoding === "none" && r.sha) r = await readBlob(r.sha);
-		if (r?.encoding !== "base64" || !isText(r.content)) throw incompleteReply();
-		return plainText(fromBase64(r.content));
-	}
+	async function at(sha) { var r = await readAt(path, sha); return r && plainText(fromBase64(r.content)); }
 	async function show(c, d, newest) {
 		var box = make("p", "diff-status", "Loading…"), diff = make("div", "diff");
 		d.append(box);
@@ -3658,7 +3672,7 @@ async function showHistory() {
 		var commits = await lastCommits(20, path);
 		if (!live()) return;
 		commits.forEach((c, i) => {
-			var d = make("details"), when = Date.parse(c.commit?.committer?.date);
+			var d = make("details"), when = madeAt(c);
 			d.append(make("summary", "", (isFinite(when) ? new Date(when).toLocaleString() + " · " : "") + whoOf(c) + " · " + String(c.commit?.message || "").split("\n")[0]));
 			list.append(d);
 			d.ontoggle = () => { if (d.open && !d.shown) { d.shown = true; show(c, d, !i); } };
@@ -3681,7 +3695,7 @@ function startNote(path, text, daily) {
 	current = { path: path, sha: null, daily: daily };
 	if (text != null) current.base = baseOf(text);
 	editor.setValue(text == null ? "# " + nameOf(path).replace(/\.md$/i, "") + "\n\n" : typable(current.base.body));
-	current.saved = editor.getValue(); // N559
+	current.saved = edited(); // N559
 	editorLock();
 	editor.clearHistory();
 	editor.refresh();
@@ -3712,10 +3726,10 @@ function moveCurrent(doc, to) {
 	if (doc.conflict) return flash("Not moved: resolve the conflict first.", true);
 	if (!doc.sha) {
 		// N263
-		if (saving || inflight) return flash("Not moved: wait for its first save to finish.", true);
-		if (window.marked) replaceText(relinked(editor.getValue(), from, from, to, files, files, {}));
+		if (saving || inflight || isText(unheard[from])) return flash("Not moved: wait for its first save to finish.", true);
+		if (window.marked) replaceText(relinked(edited(), from, from, to, files, files, {}));
 		followMove(from, to);
-		syncDraft();
+		syncDraft(); scheduleAutosave();
 		renderTree();
 		flash("It will be saved as " + to + ".");
 		return;
@@ -3727,7 +3741,7 @@ function moveCurrent(doc, to) {
 	Promise.all([finishTask(), beingSaved(from)]).then(() => {
 		if (current !== doc || dirty()) throw Error("save your changes first.");
 		clearTimeout(autosaveTimer);
-		moving = true; // N534
+		moving = true;
 		editorLock();
 		return moveFile(from, to, doc.sha, fileAt(from)?.mode);
 	}).then(told => {
@@ -3752,14 +3766,14 @@ function movedTo(path, to) { return nameOf(path) + " was moved on GitHub: it is 
 // N70
 function followMove(from, to) {
 	wrote(to, (fileAt(from) || fileAt(to) || {}).sha, true); delete written[from];
-	carry([tagIndex, pinFound, pinSeen].concat(pinBusy[from] ? [] : pinCache), from, to); renderTags();
+	carry([tagIndex, pinFound, pinSeen, unheard].concat(pinBusy[from] || pinBusy[to] ? [] : pinCache), from, to); renderTags();
 	// N480
 	var d = readDraft(from), open = isOpen(from), key = draftKey(to), mine = [draftWritten, draftKept];
 	if (d || open) mine.forEach(m => { delete m[key]; });
 	if (d) try { keepDraft(to, d.text, d.sha, d); dropDraft(from); } catch {}
 	if (open) {
 		carry(mine, draftKey(from), key);
-		current.path = to;
+		current.path = to; drawn = [key, drawn[1]];
 		recordNavigation(to, true);
 		setCrumb(to, tagNow());
 	} else if (d && isOpen(to)) delete draftKept[key];
@@ -3792,7 +3806,7 @@ function deleteCurrent() {
 	if (!confirm("Delete " + name + "?\n\nIt is removed from the repository in a new commit. As long as the repository's history is kept, it can be recovered: on GitHub, open the commit \"Delete " + path + "\" and copy the note back from there." +
 							 (dirty() ? "\n\nYour unsaved changes to it will be lost." : ""))) return;
 	clearTimeout(autosaveTimer);
-	moving = true; // N535
+	moving = true;
 	editorLock();
 	flash("Deleting...");
 	// N128
@@ -3828,13 +3842,14 @@ function deleteCurrent() {
 function followDelete(path, where) {
 	delete tagIndex[path]; delete written[path]; renderTags();
 	if (isOpen(path)) {
+		if (where) keepField();
 		if (where && dirty()) {
 			current.sha = null;
 			current.saved = "\u0000";
 			current.touched = false; // N185
 			syncDraft(); // N456
 			setCrumb(path, "(new: deleted " + where + ", not saved)");
-			loadNote = nameOf(path) + " was deleted " + where + ". Your unsaved words are still here; Save brings the note back, Discard lets it go.";
+			loadNote = wasDeleted(path, where);
 			showDiscard(true);
 			return;
 		}
@@ -3866,7 +3881,7 @@ function renderPinTabs() {
 	pinsDrawn = now;
 	["pin-tabs", "home-pins"].forEach(id => { empty(id); shown.forEach(path => {
 		var b = make("button");
-		b.append(icon("star"), document.createTextNode(nameOf(path))); // a file name: text
+		b.append(icon("star"), document.createTextNode(nameOf(path))); // N629
 		if (isOpen(path)) { b.className = "active"; b.ariaCurrent = "true"; }
 		b.onclick = () => {
 			(repoEmpty && !readOnly ? startNote : openFile)(path);
@@ -3903,7 +3918,7 @@ async function previewImages(items, seq, scope, note, had) {
 				var src = await (cache[path] || (cache[path] = readImage(path)));
 				if (!live()) return;
 				img.onload = () => {
-					var box = $("preview"), still = stillPut(), high = box.scrollHeight, above = el.getBoundingClientRect().bottom < box.getBoundingClientRect().top;
+					var box = $("preview"), still = stillPut(), high = box.scrollHeight, above = rect(el).bottom < rect(box).top;
 					img.key = key; show();
 					if (!el.isConnected) return;
 					if (still) showSpot(put.spot); else if (above) box.scrollTop += box.scrollHeight - high; // N337
@@ -3958,13 +3973,13 @@ function bindFootnotes(root) {
 	all.forEach(el => {
 		var key = el.dataset.noteFoot, a = make("a", "", el.textContent), to = key[0] === "r" ? "d" : "r";
 		a.href = "#"; a.ariaLabel = (to === "d" ? "Footnote " : "Back to the text from footnote ") + a.textContent;
-		a.onclick = e => { e.preventDefault(); all.find(x => x.dataset.noteFoot === to + key.slice(1))?.scrollIntoView({ block: "center" }); };
+		a.onclick = e => { halt(e); all.find(x => x.dataset.noteFoot === to + key.slice(1))?.scrollIntoView({ block: "center" }); };
 		el.replaceChildren(a);
 	});
 }
 function previewView(show, force) {
 	var path = current ? current.path : null, cached = path && pinCache[path];
-	var source = cached && !dirty() ? cached.text : editor ? editor.getValue() : "";
+	var source = cached && !dirty() ? cached.text : editor ? edited() : "";
 	// N266
 	if (show && path && !cached && !dirty()) pinCache[path] = { text: source, sha: current.sha, base: current.base };
 	var is = [draftKey(path), source, readOnly, dirty(), !!pinReloading[path]], was = show && inPreview() ? drawn : [], folds = () => [...$("pin-list").querySelectorAll("details")];
@@ -3980,9 +3995,9 @@ function previewView(show, force) {
 	$("preview").hidden = !show;
 	$("btn-preview").ariaPressed = show;
 	if (!show) { empty("pin-list"); if (editor) editor.refresh(); return; }
-	if (pinUndo && pinUndo.path !== path) hideUndo(); // N583
+	if (pinUndo && pinUndo.path !== path) hideUndo();
 	var host = $("pin-list");
-	var focused = host.contains(document.activeElement), focusName = focused && document.activeElement.getAttribute("aria-label"), scroll = $("preview").scrollTop;
+	var focused = host.contains(active()), focusName = focused && active().getAttribute("aria-label"), scroll = $("preview").scrollTop;
 	host.replaceChildren();
 	if (!path) return;
 	if (!window.marked || !window.DOMPurify || !DOMPurify.isSupported) {
@@ -4016,7 +4031,7 @@ function previewView(show, force) {
 		});
 		var follow = (a, ref, wiki) => {
 			a.href = "#"; a.leads = () => linkTo(ref, current.path, wiki)[2]; a.said = a.title;
-			a.onclick = e => { e.preventDefault(); openLink(ref, wiki); };
+			a.onclick = e => { halt(e); openLink(ref, wiki); };
 		};
 		fragment.querySelectorAll("a").forEach(a => {
 			var href = a.getAttribute("href") || "";
@@ -4080,15 +4095,15 @@ function pieces(text, folded) {
 }
 function previewMap(text, want, toPx, list) {
 	list = list || pieces(text);
-	var host = $("pin-list"), zero = $("preview").getBoundingClientRect().top - $("preview").scrollTop, range = document.createRange(), node, i;
+	var host = $("pin-list"), zero = rect($("preview")).top - $("preview").scrollTop, range = document.createRange(), node, i;
 	var at = i => i < 0 ? 0 : list[i] ? list[i][0] : text.length;
-	var px = i => { if (list[i]) range.selectNodeContents(list[i][1]); return i < 0 ? 0 : (list[i] ? range.getBoundingClientRect().top : host.getBoundingClientRect().bottom) - zero; };
+	var px = i => { if (list[i]) range.selectNodeContents(list[i][1]); return i < 0 ? 0 : (list[i] ? rect(range).top : rect(host).bottom) - zero; };
 	var from = toPx ? at : px, to = toPx ? px : at, lo = -1, hi = list.length;
 	while (hi - lo > 1) { var mid = lo + hi >> 1; if (from(mid) <= want) lo = mid; else hi = mid; }
 	var value = to(lo) + (to(hi) - to(lo)) * Math.max(0, Math.min(1, (want - from(lo)) / (from(hi) - from(lo) || 1))), start = to(lo), line = value;
 	if (toPx && lo >= 0) { // N584
 		node = list[lo][1]; i = Math.max(1, Math.min(node.length, Math.floor(want) - list[lo][0]));
-		range.setStart(node, i - 1); range.setEnd(node, i); line = range.getBoundingClientRect().top - zero;
+		range.setStart(node, i - 1); range.setEnd(node, i); line = rect(range).top - zero;
 	}
 	return [value, line, start];
 }
@@ -4112,9 +4127,9 @@ function stillPut() {
 	return put && (Math.abs(top - put.top) < 3 || top < put.top && top > box.scrollHeight - box.clientHeight - 3);
 }
 function spotNow() {
-	var text = editor.getValue(), y = thirdDown(), at = caret(), box = $("preview");
+	var text = edited(), y = thirdDown(), at = caret(), box = $("preview");
 	if (inPreview()) {
-		var end = $("pin-list").getBoundingClientRect().bottom - box.getBoundingClientRect().top;
+		var end = rect($("pin-list")).bottom - rect(box).top;
 		if (end <= y * 3) { at = text.length + .5; y = end; }
 		else if (stillPut() && put.spot.text === text) { at = put.spot.at; y = put.spot.y; }
 		else at = Math.floor(previewMap(text, box.scrollTop + y)[0]) + .5;
@@ -4127,7 +4142,7 @@ function spotNow() {
 on($("pin-list"), "click", e => { if (e.target.closest("summary")) put = null; }); // N539
 // N294
 function showSpot(spot) {
-	var text = editor.getValue(), at = moved(spot.at, spot.text, text), box = $("preview");
+	var text = edited(), at = moved(spot.at, spot.text, text), box = $("preview");
 	if (inPreview()) {
 		var map = previewMap(text, at, true), top = map[0] - spot.y;
 		if (!(at % 1)) { top = map[1] - spot.y; if (map[1] - map[2] < box.clientHeight - 60) top = Math.min(top, map[2] - 10); }
@@ -4138,7 +4153,7 @@ function showSpot(spot) {
 }
 // N267
 function goSpot(spot) {
-	var at = showSpot(spot), text = editor.getValue(), body = text.length - noteBody(text).length, to = at;
+	var at = showSpot(spot), text = edited(), body = text.length - noteBody(text).length, to = at;
 	if (inPreview() || editor.charCoords && trip && trip.doc === current && editShows(caret())) return;
 	if (at % 1 && (to = text.indexOf("\n", Math.max(at, body))) < 0) to = text.length;
 	if (editor.charCoords && at % 1 && at > body && editTop(to) - editTop(at) > thirdDown() * 2) to = editPlace(1e4, spot.y);
@@ -4147,19 +4162,19 @@ function goSpot(spot) {
 // N339
 function goTo(at, end) {
 	trip = null;
-	var text = editor.getValue();
+	var text = edited();
 	if (inPreview()) {
 		var hit = pieces(text, true).find(p => p[0] + p[1].length > at && p[0] < end), el = hit && hit[1].parentElement, fold;
 		while (el && (fold = el.closest("details:not([open])"))) fold.open = true;
-		if (el && (el = el.closest("h1,h2,h3,h4,h5,h6,p,li,td,th,pre,summary,blockquote"))) { at = Math.max(at, hit[0]); el.tabIndex = -1; el.focus(); }
+		if (el && (el = el.closest("h1,h2,h3,h4,h5,h6,p,li,td,th,pre,summary,blockquote"))) { at = Math.max(at, hit[0]); el.tabIndex = -1; el.focus({ preventScroll: true }); el.scrollIntoView({ block: "nearest" }); } // N638
 	}
 	goSpot({ at: at, y: thirdDown(), text: text });
 	if (!inPreview()) { editor.focus(); caret(at); editor.scrollIntoView(); }
 }
-function goLine(n) { var lines = editor.getValue().split("\n"), at = lineStart(lines, n); goTo(at, at + lines[n].length); }
+function goLine(n) { var lines = edited().split("\n"), at = lineStart(lines, n); goTo(at, at + lines[n].length); }
 // N340
 function goPart(part) {
-	var text = editor.getValue(), n = -1, seen = pathMap(), plain = s => s.replace(/\]\([^)]*\)/g, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+	var text = edited(), n = -1, seen = pathMap(), plain = s => s.replace(/\]\([^)]*\)/g, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 	if (!part) n = 0;
 	else if (part[0] === "^") n = text.split("\n").findIndex(l => (" " + l.trim()).endsWith(" " + part));
 	else {
@@ -4363,17 +4378,17 @@ function bindChecklist(source, path, marker, count, field) {
 		if (!text.textContent.trim()) text.textContent = task.text;
 		lab.append(box); row.append(lab, text, tools); li.prepend(row);
 		task.edit = was => {
-			var input = make("input", "task-edit"); input.value = was ? was.value : task.text; input.line = task.index; input.ariaLabel = "Task text";
+			var input = make("input", "task-edit"); input.value = was ? was.value : task.text; input.line = task.index; input.ariaLabel = "Task text"; input.was = source;
+			input.now = () => { var lines = source.split("\n"); lines[task.index] = task.line.slice(0, task.line.length - task.text.length) + input.value; return lines.join("\n"); };
 			var done = button("Save task text", "Save", () => {
 				if (!input.value.trim()) return;
 				if (input.value === task.text) return previewView(true, true);
-				var lines = source.split("\n"); lines[task.index] = task.line.slice(0, task.line.length - task.text.length) + input.value;
 				input.className = "";
-				if (write(lines.join("\n"), true) === false) input.className = "task-edit";
+				if (write(input.now(), true) === false) input.className = "task-edit";
 			});
-			input.onkeydown = e => { if (e.isComposing) return; if (e.key === "Enter") { e.preventDefault(); done.click(); } if (e.key === "Escape") previewView(true, true); };
+			input.onkeydown = e => { if (e.isComposing) return; if (e.key === "Enter") { halt(e); done.click(); } if (e.key === "Escape") previewView(true, true); };
 			row.replaceChildren(input, done, button("Cancel editing task", "Cancel", () => { previewView(true, true); }));
-			if (was) input.setSelectionRange(was.selectionStart, was.selectionEnd); else input.focus(); // N585
+			if (was) input.setSelectionRange(was.selectionStart, was.selectionEnd); else input.focus();
 		};
 		function move(direction) {
 			var siblings = tasks.filter(t => t.list === list), at = siblings.indexOf(task), other = siblings[at + direction];
@@ -4384,9 +4399,9 @@ function bindChecklist(source, path, marker, count, field) {
 		}
 		var handle = button("Drag task: " + task.text, "", null, "grip", "grip"); handle.draggable = !locked;
 		handle.ondragstart = e => { e.dataTransfer.setData("text/plain", String(task.index)); checklistDrag = task; };
-		row.ondragover = e => { if (!locked && checklistDrag?.list === list) e.preventDefault(); };
+		row.ondragover = e => { if (!locked && checklistDrag?.list === list) halt(e); };
 		row.ondrop = e => {
-			e.preventDefault(); var from = checklistDrag; checklistDrag = null;
+			halt(e); var from = checklistDrag; checklistDrag = null;
 			if (from?.list !== list || from === task) return;
 			var lines = source.split("\n"), block = lines.splice(from.index, from.end - from.index), at = task.index;
 			if (from.index < at) at = task.end - block.length;
@@ -4420,7 +4435,7 @@ function bindChecklist(source, path, marker, count, field) {
 	if (ticked.length && !locked) host.append(button("Clear completed tasks", "Clear " + ticked.length + " done", () => { if (live()) removeTasks(path, ticked, "Cleared " + ticked.length + " done tasks."); }, "clear-done", "task"));
 	if (dirty()) host.append(make("div", "empty", "Save or resolve your changes to edit this checklist. You can keep writing in Edit (the pencil)."));
 }
-var checklistDrag = null; // the task being dragged
+var checklistDrag = null; // N630
 function taskMenu(menu, open) {
 	if (open) document.querySelectorAll(".task-menu:not([hidden])").forEach(m => { if (m !== menu) taskMenu(m, false); });
 	menu.hidden = !open; menu.previousElementSibling.ariaExpanded = open;
@@ -4430,12 +4445,12 @@ function taskMenu(menu, open) {
 function bindMenu(menu, button, shut) {
 	on(menu, "focusout", e => { var to = e.relatedTarget; if (to && to !== button && !menu.contains(to)) shut(); });
 	on(menu, "keydown", e => {
-		var items = [...menu.querySelectorAll("[role^=menuitem]:not([hidden])")], at = items.indexOf(document.activeElement);
+		var items = [...menu.querySelectorAll("[role^=menuitem]:not([hidden])")], at = items.indexOf(active());
 		if (e.key === "Escape") { shut(); button.focus(); }
 		else if (e.key === "ArrowDown") items[(at + 1) % items.length].focus();
 		else if (e.key === "ArrowUp") items[(at + items.length - 1) % items.length].focus();
 		else return;
-		e.preventDefault();
+		halt(e);
 	});
 }
 // N280
@@ -4445,7 +4460,7 @@ on(window, "beforeprint", () => {
 	printed(); tell("print-text", "");
 	if (!current || !editor) return;
 	document.title = withoutMd(nameOf(current.path));
-	if (!inPreview()) tell("print-text", editor.getValue());
+	if (!inPreview()) tell("print-text", edited());
 	foldedAway = [...$("pin-list").querySelectorAll("details:not([open])")];
 	foldedAway.forEach(d => { d.open = true; });
 });
@@ -4455,7 +4470,7 @@ $("btn-preview").onclick = async () => {
 	var doc = current, epoch = pinEpoch, show = !inPreview(), busy = !show && finishTask();
 	if (busy) await busy;
 	if (current !== doc || epoch !== pinEpoch) return;
-	if (show && !pinBusy[current.path]) pinCache[current.path] = {text: editor.getValue(), sha: current.sha, base: current.base};
+	if (show && !pinBusy[current.path]) pinCache[current.path] = {text: edited(), sha: current.sha, base: current.base};
 	switchView(show);
 	if (!show) editor.focus();
 };
@@ -4490,11 +4505,11 @@ function noteHeadings(text){
 	walk(parserFor(body).lexer(body),body,body.split("\n").map((_,i)=>i+offset));return out;
 }
 function showOutline(){
-	if(!current||!editor||!signedIn())return;var doc=current,path=doc.path,scope=recentScope(),text=editor.getValue(),host=$("outline-list");host.replaceChildren();
+	if(!current||!editor||!signedIn())return;var doc=current,path=doc.path,scope=recentScope(),text=edited(),host=$("outline-list");host.replaceChildren();
 	var entries=window.marked?noteHeadings(text):[];tell("outline-status", !window.marked?"Outline unavailable: the Markdown library could not load.":entries.length?"Choose a heading.":"No headings in this note.");
 	function page(start){host.replaceChildren();if(entries.length>500)tell("outline-status", "Headings "+(start+1)+"–"+Math.min(start+500,entries.length)+" of "+entries.length+".");
 	entries.slice(start,start+500).forEach(entry=>{var b=make("button", "", entry.text);b.style.paddingLeft=(8+(entry.depth-1)*12)+"px";b.ariaLabel = "Heading "+entry.depth+": "+entry.text;b.onclick=()=>{
-		$("outline").close();if(current!==doc||doc.path!==path||scope!==recentScope()||!signedIn()||editor.getValue()!==text)return flash("The note changed. Open Outline again.");
+		$("outline").close();if(current!==doc||doc.path!==path||scope!==recentScope()||!signedIn()||edited()!==text)return flash("The note changed. Open Outline again.");
 		if(entry.line>=0)goLine(entry.line);else flash("This heading's place in the text is not known.");
 	};host.append(b);});[[-500,"Previous headings"],[500,"More headings"]].forEach(pair=>{var next=start+pair[0];if(next<0||next>=entries.length)return;var b=make("button", "", pair[1]);b.onclick=()=>{page(next);host.firstChild.focus();};host.append(b);});}page(0);if(!$("outline").open)$("outline").showModal();
 }
@@ -4509,9 +4524,9 @@ function linksIn(raw) {
 		return wiki ? put(at + 2, wiki.split("|")[0].replace(/\\$/, ""), true) : !ref || ELSEWHERE.test(ref) ? whole : whole + put(at + whole.length - ref.length, ref);
 	}));
 	first = parseInt(body.split(mark)[1]);
-	all.forEach((l, i) => { if (l.wiki && !(i >= first)) { l.front = true; found[i] = l; } }); // in the properties
+	all.forEach((l, i) => { if (l.wiki && !(i >= first)) { l.front = true; found[i] = l; } }); // N631
 	(function walk(t) {
-		if (!t || typeof t !== "object" || /^code/.test(t.type) || t.escaped) return;
+		if (!t || typeof t !== "object" || t.escaped) return;
 		var [ref, n] = (t.href || "").split(mark), text = t.type === "html" ? t.raw.replace(/<!--[^]*?(-->|$)|<(pre|code|script|style)\b[^]*?<\/\2>|<[^>]*>/gi, "") : t.type === "text" && !t.tokens && t.text;
 		if (/^\d+Z$/.test(n)) Object.assign((comment ? held : found)[parseInt(n)] = all[parseInt(n)], { ref: ref.replace(/&amp;/g, "&"), embed: t.type === "image" });
 		if (text) text.split("%%").forEach((part, i) => {
@@ -4598,7 +4613,7 @@ function editTag(tag,remove){
 	if(!current||!editor||readOnly||moving||current.leaving||pinBusy[current.path]||!signedIn())return;
 	tag=tag.trim().replace(/^#/,"");if(!validTag(tag))return flash("Use a tag without spaces, containing more than just numbers.",true);
 	takeTyped();
-	var before=editor.getValue(),after=withTag(before,tag,remove);if(after===null)return flash("These tags use complex frontmatter. Edit tags in the note source instead.",true);
+	var before=edited(),after=withTag(before,tag,remove);if(after===null)return flash("These tags use complex frontmatter. Edit tags in the note source instead.",true);
 	if(after===before)return;
 	var to=moved(caret(),before,after),spot=!inPreview()&&spotNow();
 	putText(0,before.length,after,to,to);if(spot)showSpot(spot);
@@ -4607,10 +4622,10 @@ function editTag(tag,remove){
 }
 function renderNoteTags(){
 	var box=$("note-tags");if(!box)return;box.hidden=!current||!editor||!signedIn()||!isNote(current.path);$("btn-outline").hidden=$("btn-tags").hidden=box.hidden;if(box.hidden){tagSignature="";return;}
-	var info=noteTags(editor.getValue()),locked=!!readOnly||moving||current.leaving||!!pinBusy[current.path],signature=JSON.stringify([current.path,info.tags,info.front.tags,locked]);
+	var info=noteTags(edited()),locked=!!readOnly||moving||current.leaving||!!pinBusy[current.path],signature=JSON.stringify([current.path,info.tags,info.front.tags,locked]);
 	tagIndex[current.path]=info.tags;
 	if(signature===tagSignature)return;tagSignature=signature;empty("tag-chips");
-	info.tags.forEach(tag=>{var b=make("button"),property=info.front.tags.some(t=>t.toLowerCase()===tag.toLowerCase());b.textContent="#"+tag+(property?" ×":"");b.title = b.ariaLabel = property?"Remove frontmatter tag "+tag:"Inline tag: edit it in the note text";b.disabled=property&&locked;b.dataset.inline=String(!property);b.onclick=()=>{if(property)editTag(tag,true);else{tagChoice=tag.toLowerCase();$("tags-panel").open=true;loadTags();bodyClass.add("tree-open");var area=$("side-sections");area.scrollTop+=$("side-tabs").getBoundingClientRect().top-area.getBoundingClientRect().top;}}; /* N321 */$("tag-chips").append(b);});
+	info.tags.forEach(tag=>{var b=make("button"),property=info.front.tags.some(t=>t.toLowerCase()===tag.toLowerCase());b.textContent="#"+tag+(property?" ×":"");b.title = b.ariaLabel = property?"Remove frontmatter tag "+tag:"Inline tag: edit it in the note text";b.disabled=property&&locked;b.dataset.inline=String(!property);b.onclick=()=>{if(property)editTag(tag,true);else{tagChoice=tag.toLowerCase();$("tags-panel").open=true;loadTags();bodyClass.add("tree-open");var area=$("side-sections");area.scrollTop+=rect($("side-tabs")).top-rect(area).top;}}; /* N321 */$("tag-chips").append(b);});
 	$("tag-input").disabled=locked;$("tag-add").querySelector("button").disabled=locked;
 	if($("tags-panel").open)renderTags();
 }
@@ -4637,7 +4652,7 @@ function clearLists(told) {
 }
 function resetTags(){tagSeq++;tagIndex=pathMap();tagChoice="";tagSignature="";$("tags-panel").open=false;empty("tag-counts");empty("tag-notes");tell("tags-status", "");$("note-tags").hidden=true;}
 $("tags-panel").ontoggle=function(){if(this.open)loadTags();else tagSeq++;};
-$("tag-add").onsubmit=e=>{e.preventDefault();editTag($("tag-input").value,false);};
+$("tag-add").onsubmit=e=>{halt(e);editTag($("tag-input").value,false);};
 function pinnedText(text) {
 	var m = frontOf(plainText(text));
 	return !!m && /^pinned:[ \t]*(true|yes)[ \t]*$/im.test(m[1] || "");
@@ -4679,7 +4694,7 @@ async function scanPins() {
 	function live() { return here() && failed < 4 && allowance >= 1000; }
 	function wanted(f) { return !(f.sha in known) || copyOn && known[f.sha] !== null && !copied.has(f.sha); }
 	// N327
-	await fewAtATime(notes.filter(wanted).sort(() => Math.random() - .5), 4, async f => { // two tabs help each other
+	await fewAtATime(notes.filter(wanted).sort(() => Math.random() - .5), 4, async f => { // N632
 		if (!live() || !wanted(f)) return;
 		try {
 			if (await textOf(f.sha) === undefined) await pace(live);
@@ -4713,13 +4728,13 @@ function pinHelp() {
 	$("pin-help").hidden = pinHelpSeen && !$("pin-progress").textContent;
 }
 pinHelp();
-$("pin-why-ok").onclick = () => { pinHelpSeen = true; persist(HINT_KEY, { seen: true }); pinHelp(); $("pin-why-again").focus(); }; // focus where the hint was
+$("pin-why-ok").onclick = () => { pinHelpSeen = true; persist(HINT_KEY, { seen: true }); pinHelp(); $("pin-why-again").focus(); }; // N633
 $("pin-why-again").onclick = () => { pinHelpSeen = false; persist(HINT_KEY, { seen: false }); pinHelp(); $("pin-why-ok").focus(); };
 on(window, "storage", e => { if (e.key === HINT_KEY && !DEMO) { try { pinHelpSeen = !!e.newValue && JSON.parse(e.newValue).seen === true; } catch { pinHelpSeen = false; } pinHelp(); } });
 function togglePin() {
 	if (!current || !signedIn()) return;
 	takeTyped();
-	var path = current.path, busy = pinBusy[path] && pinCache[path], text = busy ? busy.text : editor.getValue(), at = cfg.pins.indexOf(path);
+	var path = current.path, busy = pinBusy[path] && pinCache[path], text = busy ? busy.text : edited(), at = cfg.pins.indexOf(path);
 	// N195
 	if (inNote(path) && dirty() && !current.touched) return flash("Save or Discard your restored changes first, then pin.", true);
 	var on = !(at !== -1 || (inNote(path) ? pinnedText(text) : isPinned(path))), next = inNote(path) && withPin(text, on);
@@ -4728,7 +4743,7 @@ function togglePin() {
 	if (!next) { if (on) cfg.pins.push(path); }
 	else if (next !== text) {
 		if (busy) { if (commitPin(path, next, () => { notePinned(path, (pinCache[path] || busy).text); }) === false) return; } // N543
-		else { replaceText(next); current.touched = true; }
+		else replaceText(next);
 		notePinned(path, next);
 		if (!busy) saveCurrent();
 	}
@@ -4761,7 +4776,7 @@ function showUndo(offer) {
 	hideUndo();
 	pinUndo = offer;
 	var bar = $("pin-undo");
-	bar.firstChild.textContent = offer.said; // N586
+	bar.firstChild.textContent = offer.said;
 	bar.hidden = false;
 	offer.timer = setTimeout(() => { if (pinUndo === offer) hideUndo(); }, 8000);
 }
@@ -4803,7 +4818,7 @@ function undoRemove() {
 function commitPin(path, text, onFail, recover) {
 	if (pinReloading[path]) { flash("Reloading the checklist after a failed save. Try again shortly.", true); return false; }
 	if (readOnly) { flash(readOnly, true); return false; }
-	if (accessPending && recover && isOpen(path) && !pinBusy[path]) { replaceText(text); current.touched = true; return saveCurrent(); }
+	if (accessPending && recover && isOpen(path) && !pinBusy[path]) { replaceText(text); return saveCurrent(); }
 	if (stillChecking()) return false;
 	var cached = pinCache[path], sha = cached?.sha || null, raw = rawFor(text, cached?.base);
 	if (overLimit(raw)) { flash(overLimitMessage(path).replace(" It is kept as a draft.", ""), true); return false; }
@@ -4812,7 +4827,7 @@ function commitPin(path, text, onFail, recover) {
 		try { keepDraft(path, text, sha, cached); }
 		catch { flash("Could not keep this task edit on this device. Copy it before retrying.", true); return false; }
 	}
-	pinCache[path] = { text: text, sha: sha, base: baseOf(raw), was: cached && (cached.was ?? cached.text), daily: cached?.daily }; // N587
+	pinCache[path] = { text: text, sha: sha, base: baseOf(raw), was: cached && (cached.was ?? cached.text), daily: cached?.daily };
 	renderPins();
 	flash("Saving...");
 	// N81
@@ -4833,8 +4848,8 @@ function sendPin(path) {
 	delete pinNext[path];
 	pinBusy[path] = true;
 	var sha = pinCache[path]?.sha || null;
-	return writeFile(path, job.raw, sha).then(r => {
-		if (pinEpoch !== epoch) return; // N588
+	return Promise.resolve(job.there || writeFile(path, job.raw, sha)).then(r => {
+		if (pinEpoch !== epoch) return;
 		if (pinCache[path]) { pinCache[path].sha = r.sha; pinCache[path].was = job.text; }
 		// N199
 		if (isOpen(path) && !dirty() && current.sha === sha) { // N545
@@ -4852,6 +4867,7 @@ function sendPin(path) {
 		flash(job.news || (job.tries ? MERGED : "Saved"));
 	}).catch(err => {
 		job.tries = (job.tries || 0) + 1;
+		if (pinEpoch === epoch) unanswered(err, path, job.raw);
 		// N335
 		if (clashed(err, path) && job.tries < 5 && pinEpoch === epoch) return readNote(path).then(async r => {
 			if (!r.sha && sha) { // N420
@@ -4864,9 +4880,9 @@ function sendPin(path) {
 				followMove(path, to); carry([pinCache, pinNext, pinBusy, pinActive, pinSent], path, to);
 				r = await readNote(path = place = to);
 			}
-			var mine = pinCache[path], next = pinNext[path], was = mine.was === 0 ? await oldText(sha) : mine.was, text = pinEpoch === epoch && isText(was) && (r.sha || err.status === 409) && together(was, mine.text, r.sha ? r.text : was, mine.daily), raw = isText(text) && rawFor(text, r.base);
+			var mine = pinCache[path], next = pinNext[path], was = rawFor(r.text, r.base) === unheard[path] ? r.text : mine.was === 0 ? await oldText(sha) : mine.was, text = pinEpoch === epoch && isText(was) && (r.sha || err.status === 409) && together(was, mine.text, r.sha ? r.text : was, mine.daily), raw = isText(text) && rawFor(text, r.base);
 			if (!raw || overLimit(raw)) throw 0;
-			job.raw = raw; job.text = text;
+			job.raw = raw; job.text = text; job.there = text === r.text && r;
 			if (next) { job.onFail = job.onFail.concat(next.onFail); job.recovery = job.recovery || next.recovery; }
 			if (job.recovery) keep(mine.text, text, r.sha);
 			pinNext[path] = job;
@@ -4881,32 +4897,34 @@ function sendPin(path) {
 	function giveUp(err) {
 		// N200
 		if (pinEpoch !== epoch) { fail(err); return; }
-		var waiting = pinNext[path], kept = waiting?.recovery ? waiting : job.recovery && job, was = pinCache[path]?.was, text, failed = job.onFail.concat(waiting?.onFail || []);
+		var waiting = pinNext[path], kept = waiting?.recovery ? waiting : job.recovery && job, cached = pinCache[path], was = cached?.was, text, failed = job.onFail.concat(waiting?.onFail || []), again, began = Date.now();
 		delete pinNext[path];
 		delete pinBusy[path];
 		delete pinActive[path];
-		delete pinCache[path]; // N546
-		if (kept && isOpen(place) && isText(was) && isText(text = merge3(was, editor.getValue(), kept.text))) {
+		delete pinCache[path];
+		if (kept && isOpen(place) && isText(was) && isText(text = merge3(was, edited(), kept.text))) {
 			failed.forEach(f => { f(); });
 			replaceText(text, true); // N410
-			current.touched = true;
 			if (place !== path) { dropDraft(path); followMove(path, place); }
 			renderPins();
 			return saveCurrent();
 		}
 		pinReloading[path] = true;
 		if (clashed(err)) err.message = "Not saved: " + nameOf(path) + " has changed on GitHub in the same place." + (kept ? "" : " This is the version there.");
-		if (kept) err.message += " Your words are kept: open the note again to get them back.";
+		if (kept) {
+			if (again = (err.offline || err.status) && readDraft(path)?.text === kept.text && tryAgain(err)) { draftWritten[draftKey(path)] = kept.text; saveAgain.set({ ...cached, path, saved: was, stale: was === 0, again }, true); }
+			else err.message += " Your words are kept: open the note again to get them back.";
+		}
 		fail(err);
 		return readNote(path).then(r => {
 			if (pinEpoch !== epoch) return;
-			if (!r.sha) { if (treeState !== "loading") refreshTree(true); return; } // gone: the list decides
+			if (!r.sha) { if (!again && treeState !== "loading") refreshTree(true); return; } // N634
 			pinCache[path] = r;
 			takeOpen(path, r);
 		}, () => {}).then(() => {
 			if (pinEpoch !== epoch) return;
 			delete pinReloading[path];
-			if (kept) keep(kept.text, kept.text, sha);
+			if (kept && !wroteSince(path, began)) keep(kept.text, kept.text, sha);
 			renderPins();
 			failed.forEach(f => { f(); });
 		});
@@ -4929,9 +4947,7 @@ function showSignIn(message, info) {
 	[["signin-info", info], ["signin-error", message]].forEach(([id, words]) => { $(id).hidden = !words; tell(id, words || ""); }); // N547
 	openDialog("settings");
 }
-// N201
-// N282
-// N283
+// N635
 var patTrying = false;
 async function signInWithToken() {
 	var token = $("f-pat").value.trim(), err = $("pat-error"), go = $("f-pat-go");
@@ -4998,7 +5014,7 @@ function currentChoice() {
 // N84
 var repoListSeq = 0;
 function loadRepoList() {
-	var sel = $("f-repo"), seq = ++repoListSeq, picked = repoChoices[sel.value]; // N548
+	var sel = $("f-repo"), seq = ++repoListSeq, picked = repoChoices[sel.value];
 	return listRepos().then(repos => {
 		if (seq !== repoListSeq) return;
 		var failed = repos.failed, partly = failed ? "Some repositories could not be listed (" + many(failed, "account") + " did not answer)." : "";
@@ -5024,7 +5040,7 @@ function loadRepoList() {
 		// N87
 		var choice = (picked || configured() && currentChoice() || repos.find(r => r.private && r.repo.toLowerCase() === "notes") || repos.find(r => r.private))?.full;
 		if (!choice) sel.append(new Option("Choose a repository", ""));
-		repos.forEach((r, i) => { sel.append(new Option(r.full + (r.private ? "" : "  (public)"), i, false, r.full === choice)); }); // Option label is text
+		repos.forEach((r, i) => { sel.append(new Option(r.full + (r.private ? "" : "  (public)"), i, false, r.full === choice)); }); // N636
 		sel.disabled = false;
 		repoPicked();
 		// N133
@@ -5105,7 +5121,7 @@ function pointAt(owner, repo, branch, pins, prepared) {
 	cfg.repo = repo;
 	cfg.branch = branch;
 	cfg.pins = pins;
-	if (changedRepo) { saveAgain.clear(); ui.open = pathMap(); ui.last = ui.access = null; $("quick-switcher").close(); }
+	if (changedRepo) { saveAgain.clear(); ui.open = pathMap(); ui.last = ui.access = null; $("quick-switcher").close(); $("settings").close(); }
 	return changedRepo;
 }
 function showPointed(changedRepo, told) {
@@ -5116,7 +5132,7 @@ function showPointed(changedRepo, told) {
 	if (!changedRepo) Object.keys(pinBusy).forEach(p => { if (pinCache[p]) keep[p] = pinCache[p]; });
 	pinCache = keep;
 	if (changedRepo) {
-		turn(""); pinEpoch++; pinNext = pathMap(); pinBusy = pathMap(); pinReloading = pathMap(); pinActive = pathMap(); pinFound = pathMap(); pinSeen = pathMap(); begun = pathMap(); hideUndo();
+		turn(""); pinEpoch++; pinNext = pathMap(); pinBusy = pathMap(); pinReloading = pathMap(); pinActive = pathMap(); pinFound = pathMap(); pinSeen = pathMap(); begun = pathMap(); unheard = pathMap(); written = pathMap(); hideUndo();
 		files = []; // N206
 		applyAccess(""); // N551
 		shutNote();
@@ -5167,7 +5183,7 @@ function saveSettings() {
 function forget() {
 	if (DEMO) { location.replace(redirectUri()); return; } // N464
 	syncDraft();
-	var unsaved = draftKeys(draftStore()).filter(k => !/^\{"text":(.*),"sha":null,"at":\d+,"was":\1[,}]/.test(draftStore().getItem(k))).map(k => k.slice(k.indexOf(":", DRAFT_PREFIX.length) + 1));
+	var unsaved = [...new Set([localStorage, sessionStorage].flatMap(store => draftKeys(store).filter(k => !/^\{"text":(.*),"sha":null,"at":\d+,"was":\1[,}]/.test(store.getItem(k)))))].map(k => k.slice(k.indexOf(":", DRAFT_PREFIX.length) + 1));
 	var warn = unsaved.length
 		? "\n\nUnsaved changes to " + many(unsaved.length, "file") + " will be deleted: " + unsaved.slice(0, 5).join(", ") + (unsaved.length > 5 ? ", ..." : "") +
 			". Cancel and save them first if you want to keep them."
@@ -5191,7 +5207,7 @@ function forget() {
 	function fit(e) {
 		// N352
 		var high = vv.height * vv.scale;
-		tall = document.activeElement.matches("input,textarea,[contenteditable]") ? Math.max(tall, high, innerHeight) : high;
+		tall = active().matches("input,textarea,[contenteditable]") ? Math.max(tall, high, innerHeight) : high;
 		bodyClass.toggle("typing", high < tall - 130 && !canDrag());
 		// N96
 		var top = vv.pageTop != null ? vv.pageTop : vv.offsetTop + (window.scrollY || 0), whole = Math.abs(window.innerHeight - vv.height) < 1 && !top;
@@ -5205,12 +5221,12 @@ function forget() {
 		}
 		// N97
 		if (e.type === "resize" && vv.height !== lastHeight && editor) {
-			var typing = editBox && editBox.contains(document.activeElement);
-			if(vv.scale<=1.01&&vv.height<450&&vv.height<lastHeight&&(typing||$("preview").contains(document.activeElement)))$("backlinks").open=false;
+			var typing = editBox && editBox.contains(active());
+			if(vv.scale<=1.01&&vv.height<450&&vv.height<lastHeight&&(typing||$("preview").contains(active())))$("backlinks").open=false;
 			editor.refresh();
 			if (typing && editor.scrollIntoView) editor.scrollIntoView(null, 40);
 			if (linkBox.isConnected) placeLinks(linkTyped.length + 2);
-			else if ($("preview").contains(document.activeElement)) document.activeElement.scrollIntoView({block:"nearest"});
+			else if ($("preview").contains(active())) active().scrollIntoView({block:"nearest"});
 		}
 		lastHeight = vv.height;
 	}
@@ -5261,7 +5277,7 @@ $("btn-download").onclick = downloadCurrent;
 function downloadCurrent() {
 	if (!current || !editor) return;
 	var name = nameOf(current.path);
-	var blob = new Blob([rawFor(editor.getValue(), current.base)], { type: (isNote(name) ? "text/markdown" : "text/plain") + ";charset=utf-8" });
+	var blob = new Blob([rawFor(edited(), current.base)], { type: (isNote(name) ? "text/markdown" : "text/plain") + ";charset=utf-8" });
 	var url = URL.createObjectURL(blob), a = make("a");
 	a.href = url; a.download = name;
 	document.body.append(a); a.click(); a.remove();
@@ -5278,7 +5294,7 @@ $("btn-collapse").onclick = () => {
 };
 ["nn-name", "nn-new-folder"].forEach(id => {
 	on($(id), "input", newNoteCheck);
-	on($(id), "keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); newNoteGo(); } });
+	on($(id), "keydown", e => { if (e.key === "Enter" && !e.isComposing) { halt(e); newNoteGo(); } });
 });
 on($("nn-folder"), "change", function () { newNoteCheck(); if (this.value === NEW_FOLDER) $("nn-new-folder").focus(); });
 $("nn-go").onclick = newNoteGo;
@@ -5299,11 +5315,12 @@ $("f-save").onclick       = saveSettings;
 $("f-forget").onclick     = forget;
 $("f-signin").onclick     = () => {
 	$("f-signin").disabled = true;
+	setTimeout(() => { $("f-signin").disabled = !deployed(); }, 3e3); // N596
 	signIn(!$("f-session-in").checked);
 };
 // N98
 on($("settings"), "cancel", e => {
-	if (!configured()) e.preventDefault();
+	if (!configured()) halt(e);
 });
 on($("settings"), "close", () => { if (!configured()) openDialog("settings"); }); // N470
 $("pin-undo").lastChild.onclick = undoRemove;
@@ -5311,10 +5328,10 @@ on($("filter"), "input", () => { cancelSearch(); renderTree(); });
 // N99
 function wide() { return !matchMedia("(max-width:820px)").matches; }
 function sideLayout(refresh) {
-	document.documentElement.style.setProperty("--side-w", (ui.sideWidth || 260) + "px");
+	rootSize("--side-w", ui.sideWidth || 260);
 	bodyClass.toggle("side-hidden", !!ui.sideHidden);
 	$("btn-tree").ariaExpanded = wide() ? !ui.sideHidden : bodyClass.contains("tree-open");
-	var w = $("sidebar").getBoundingClientRect().width;
+	var w = rect($("sidebar")).width;
 	$("sidebar-resize").ariaValueNow = Math.round(w);
 	$("btn-new").lastChild.hidden = w < 347; // N416
 	if (refresh !== false && editor) editor.refresh();
@@ -5338,12 +5355,12 @@ $("scrim").onclick = () => {
 	var handle = $("sidebar-resize");
 	on(handle, "pointerdown", e => {
 		if (e.button !== 0) return;
-		e.preventDefault();
+		halt(e);
 		handle.setPointerCapture(e.pointerId);
-		var x = e.clientX, start = $("sidebar").getBoundingClientRect().width, w = start;
+		var x = e.clientX, start = rect($("sidebar")).width, w = start;
 		handle.onpointermove = ev => {
 			w = start + ev.clientX - x; // N553
-			document.documentElement.style.setProperty("--side-w", w + "px"); // N589
+			rootSize("--side-w", w); // N589
 		};
 		handle.onpointerup = handle.onpointercancel = () => {
 			handle.onpointermove = handle.onpointerup = handle.onpointercancel = null;
@@ -5351,9 +5368,9 @@ $("scrim").onclick = () => {
 		};
 	});
 	on(handle, "keydown", e => {
-		var w = $("sidebar").getBoundingClientRect().width, to = { ArrowLeft: w - 20, ArrowRight: w + 20, Home: 180, End: 600 }[e.key];
+		var w = rect($("sidebar")).width, to = { ArrowLeft: w - 20, ArrowRight: w + 20, Home: 180, End: 600 }[e.key];
 		if (to === undefined) return;
-		e.preventDefault();
+		halt(e);
 		sideWidth(to);
 	});
 	on(handle, "dblclick", () => {
@@ -5376,7 +5393,7 @@ $("f-theme").onchange = function () {
 function applyTextSize(size) {
 	var sizes = { smaller: 16, normal: 18, larger: 20 };
 	if (!sizes[size]) size = "normal";
-	document.documentElement.style.setProperty("--note-size", sizes[size] + "px");
+	rootSize("--note-size", sizes[size]);
 	$("f-text-size").value = size;
 	if (editor) { editor.refresh(); editor.scrollIntoView(); }
 }
@@ -5441,18 +5458,18 @@ async function loadRecent() {
 $("recent-notes").ontoggle = loadRecent;
 // N289
 var deletedSeq=0,deletedLoading=false,deletedSha=/^[a-f0-9]{40}$/i;
-// N472
 async function lastCommits(most, path) {
 	var commits = await request(repoPath() + "/commits?sha=" + enc(cfg.branch) + (path ? "&path=" + enc(path) : "") + "&per_page=" + most);
-	if (!Array.isArray(commits) || !commits.every(c => c && deletedSha.test(c.sha))) throw incompleteReply();
+	whole(Array.isArray(commits) && commits.every(c => c && deletedSha.test(c.sha)));
 	return commits;
 }
 // N358
 async function newPlace(path, list) {
 	var [last] = await lastCommits(1, path), changed = last ? await commitFiles(last.sha, () => true) : [], to = movedBy(last, changed, path);
-	if (last && !to && !changed.some(f => f.filename === path && f.status === "removed")) throw incompleteReply(); // N590
+	whole(!last || to || changed.some(f => f.filename === path && f.status === "removed")); // N590
 	return to && !fileAt(to, list) ? newPlace(to, list) : to;
 }
+function madeAt(c) { return Date.parse(c.commit?.committer?.date); }
 function movedBy(commit, changed, path) {
 	return (changed.find(f => f.previous_filename === path) || changed.find(f => commit.commit?.message === "Rename " + path + " to " + f.filename))?.filename || "";
 }
@@ -5461,7 +5478,7 @@ async function commitFiles(sha,live){
 	var out=[];
 	for(var page=1;page<=30&&live();page++){
 		var d=await request(repoPath()+"/commits/"+sha+"?per_page=100&page="+page);
-		if(!d||!Array.isArray(d.files))throw incompleteReply();
+		whole(d&&Array.isArray(d.files));
 		out=out.concat(d.files);if(d.files.length<100)break;
 	}
 	return out;
@@ -5473,14 +5490,13 @@ async function loadDeleted(){
 	try{
 		if(!repoEmpty){
 			var commits=await lastCommits(30);
-			// N473
 			var details=await fewAtATime(commits,4,async c=>live()?commitFiles(c.sha,live):[]);
 			if(!live())return;
 			commits.forEach((c,i)=>{
 				details[i].forEach(f=>{
 					[f.filename,f.previous_filename].forEach((p,j)=>{
 						if(!isText(p)||seen[p])return;seen[p]=1;
-						if(!j&&f.status==="removed"&&isNote(p)&&!isHidden(p)&&!fileAt(p)&&!movedBy(c,details[i],p))found.push({path:p,at:Date.parse(c.commit?.committer?.date)});
+						if(!j&&f.status==="removed"&&isNote(p)&&!isHidden(p)&&!fileAt(p)&&!movedBy(c,details[i],p))found.push({path:p,at:madeAt(c)});
 					});
 				});
 			});
@@ -5507,13 +5523,10 @@ async function restoreNote(item,row,b){
 	b.disabled=true;
 	try{
 		var parent=(await lastCommits(1,item.path))[0]?.parents?.[0]?.sha;
-		if(!deletedSha.test(parent))throw incompleteReply();
-		var old=await request(contents(item.path)+"?ref="+enc(parent),{allow404:true});
+		whole(deletedSha.test(parent));
+		var old=await readAt(item.path,parent);
 		// N292
 		if(!old){if(await ours())return restored();b.disabled=false;return taken();}
-		if(old.encoding==="none"&&old.size>IMAGE_MAX)throw Error("This note is over 10 MB, too large to restore here. Its history on GitHub has it.");
-		if(old.encoding==="none"&&old.sha)old=await readBlob(old.sha); // over 1 MB
-		if(old?.encoding!=="base64"||!isText(old.content))throw incompleteReply();
 		if(scope!==recentScope()||readOnly)return;
 		item.sent=old.content.replace(/\s/g,"");
 		// N414
@@ -5607,18 +5620,18 @@ $("btn-switcher").onclick = quickOpen;
 $("quick-query").oninput = quickRender;
 $("quick-query").onkeydown = e => {
 	if (e.isComposing || e.keyCode === 229) return;
-	if (e.key === "Enter") { e.preventDefault(); quickChoose(); }
+	if (e.key === "Enter") { halt(e); quickChoose(); }
 	if ((e.key === "ArrowDown" || e.key === "ArrowUp") && quickMatches.length) {
-		e.preventDefault(); quickIndex = (quickIndex + (e.key === "ArrowDown" ? 1 : -1) + quickMatches.length) % quickMatches.length; quickSelect();
+		halt(e); quickIndex = (quickIndex + (e.key === "ArrowDown" ? 1 : -1) + quickMatches.length) % quickMatches.length; quickSelect();
 	}
 };
 // N213
 on(document, "keydown", e => {
-	if (!e.isComposing && !e.shiftKey && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && configured() && !$("settings").open && !$("new-note").open) { e.preventDefault(); e.stopPropagation(); quickOpen(); }
+	if (!e.isComposing && !e.shiftKey && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && configured() && !$("settings").open && !$("new-note").open) { halt(e); e.stopPropagation(); quickOpen(); }
 }, true);
 on(document, "keydown", e => {
 	if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
-		e.preventDefault();
+		halt(e);
 		saveCurrent();
 	}
 });
@@ -5637,7 +5650,7 @@ on(window, "online", () => {
 });
 on($("note-workspace"), "input", e => { var h = document.querySelector(".held"); if (h && h !== e.target) callOff(); }); // N561
 on(window, "beforeunload", e => {
-	if (dirty()) { e.preventDefault(); e.returnValue = ""; }
+	if (dirty()) { halt(e); e.returnValue = ""; }
 });
 // N216
 function start() {

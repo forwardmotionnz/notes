@@ -81,7 +81,7 @@ for (const [what, files, from, to, links] of [ // two notes of one name, in fold
   t.check('Undo after a move does not put the old links back', (await text(p)).includes('](../../Trips/img/a.png)'), await text(p)); await c.close();
 }
 { // A new note that is moved before it is first saved.
-  const gh = H.fakeGitHub({ files: { 'A/Plan.md': '# A\n', 'B/Plan.md': '# B\n', 'todo.md': 'x\n' } }), one = await device(gh), p = one.p; await H.newNote(p, 'A/Idea.md'); await at(p, 'A/Idea.md'); one.off(); await H.setEditor(p, '# Idea\n\n[plan](Plan.md) and [[Idea]]\n'); await p.evaluate(() => { saveCurrent(true); }); await p.waitForFunction(() => !saving); await H.moveNote(p, 'B/Idea.md'); await at(p, 'B/Idea.md');
+  const gh = H.fakeGitHub({ files: { 'A/Plan.md': '# A\n', 'B/Plan.md': '# B\n', 'todo.md': 'x\n' } }), one = await device(gh), p = one.p; await H.newNote(p, 'A/Idea.md'); await at(p, 'A/Idea.md'); one.off(); await p.evaluate(() => { AUTOSAVE_MS = 1e6; }); await H.setEditor(p, '# Idea\n\n[plan](Plan.md) and [[Idea]]\n'); await H.moveNote(p, 'B/Idea.md'); await at(p, 'B/Idea.md');
   t.check('a new note moved before it was ever saved: its links lead where they led', (await text(p)).includes('[plan](../A/Plan.md) and [[Idea]]'), await text(p)); one.on(); await p.click('#btn-save'); await p.waitForFunction(() => !saving && !dirty()); t.check('and it is saved there', gh.files['B/Idea.md']?.includes('../A/Plan.md') && !('A/Idea.md' in gh.files), JSON.stringify(gh.files)); await one.c.close();
 }
 
@@ -101,7 +101,7 @@ for (const how of ['deleted here', 'deleted elsewhere', 'closed for Home']) { //
 
 /* ===== links that work in Preview are the links a move changes ===== */
 {
-  const CASES = [ // [what it is, the note's text, after the move, the note's name if not Old.md]
+  const CASES = [ // [what it is, the note's text, after the move, the note's name if not Old.md, its new place if not Sub/New.md]
     ['a percent sign written twice', 'It is 100%% sure.\n\nSee [[Old]] and [x](Old.md).', 'It is 100%% sure.\n\nSee [[New]] and [x](Sub/New.md).'],
     ['between two comments', '%%one%% [[Old]] %%two [[Old]]%% and [[Old]]', '%%one%% [[New]] %%two [[Old]]%% and [[New]]'],
     ['in a block of HTML', '<details>\n<summary>More [[Old]]</summary>\nSee [[Old]].<!-- [[Old]] --> <code>[[Old]]</code>\n</details>', '<details>\n<summary>More [[New]]</summary>\nSee [[New]].<!-- [[Old]] --> <code>[[Old]]</code>\n</details>'],
@@ -111,17 +111,54 @@ for (const how of ['deleted here', 'deleted elsewhere', 'closed for Home']) { //
     ['an address on a line of a list', '- [the plan][r]\n- [r]: Old.md\n\n[r]', '- [the plan][r]\n- [r]: Sub/New.md\n\n[r]'],
     ['a name with &', '[x](R&amp;D.md) [y](R&D.md) [[R&D]]', '[x](Sub/New.md) [y](Sub/New.md) [[New]]', 'R&D.md'],
     ['a name with %', '[x](<50% plan.md>) [y](50%25%20plan.md) [[50% plan]]', '[x](<Sub/New.md>) [y](Sub/New.md) [[New]]', '50% plan.md'],
+    ['what is written for a picture', '![see [[Old]]](a.png) and [[Old]]', '![see [[Old]]](a.png) and [[New]]'],
+    ['a new place that looks like an address', '[x](Old.md) <!-- --> [[Old]]', '[x](./Re:%20trip/New.md) <!-- --> [[New]]', 'Old.md', 'Re: trip/New.md'],
     ['accents written the other way', '[[Cafe\u0301]] [x](Cafe\u0301.md)', '[[New]] [x](Sub/New.md)', 'Caf\u00e9.md'],
   ];
   const gh = H.fakeGitHub({ files: { 'todo.md': 'x\n' } }), { c, p } = await device(gh); await go(p, 'todo.md');
   const got = await p.evaluate(cases => { const LIST = ps => ps.map(q => ({ path: q, type: 'blob', mode: '100644', sha: 's' + q, size: 9 })); refreshTree = scheduleAutosave = syncDraft = () => {};
     const shown = (text, paths) => { files = LIST(paths); current = { path: 'Home.md', sha: 's', saved: null }; pinCache = pathMap(); editor.setValue(text); current.saved = editor.getValue(); previewView(true, true); return [...document.querySelectorAll('#pin-list a')].filter(a => a.leads).map(a => a.textContent + (a.leads() ? '' : ' (missing)')); };
-    return cases.map(([, text, , name = 'Old.md']) => { const list = LIST(['Home.md', name]), next = LIST(['Home.md', 'Sub/New.md']), told = { stuck: 0 }, was = shown(text, ['Home.md', name]), now = relinked(text, 'Home.md', name, 'Sub/New.md', list, next, told); return { now, stuck: told.stuck, was, is: shown(now, ['Home.md', 'Sub/New.md']) }; }); }, CASES);
+    return cases.map(([, text, , name = 'Old.md', goal = 'Sub/New.md']) => { const list = LIST(['Home.md', name]), next = LIST(['Home.md', goal]), told = { stuck: 0 }, was = shown(text, ['Home.md', name]), now = relinked(text, 'Home.md', name, goal, list, next, told); return { now, stuck: told.stuck, was, is: shown(now, ['Home.md', goal]) }; }); }, CASES);
   CASES.forEach(([what, , after], i) => { t.check(`${what}: changed where Preview shows a link, and only there`, got[i].now === after && !got[i].stuck, JSON.stringify(got[i])); if (!/comments/.test(what)) t.check(`${what}: every link works, before and after`, got[i].was.length > 0 && got[i].was.length === got[i].is.length && ![...got[i].was, ...got[i].is].some(w => /missing/.test(w)), JSON.stringify([got[i].was, got[i].is])); });
   await c.close();
 }
 { // Many notes to read, on a slow network: the message stays until it is done.
   const gh = H.fakeGitHub({ files: { 'Old.md': '# Old\n', ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`n${i}.md`, `[[Old]] ${i}\n`])) } }), { c, p } = await device(gh); await go(p, 'Old.md'); await p.evaluate(() => { noteReadCache.clear(); Cache.prototype.match = () => Promise.resolve(); const later = setTimeout; window.setTimeout = (f, ms, ...x) => later(f, ms >= 1000 && ms < 1e6 ? ms / 20 : ms, ...x); }); await c.route(/\/contents\/n\d/, async r => { await new Promise(d => setTimeout(d, 500)); return r.fallback().catch(() => {}); });
   await H.moveNote(p, 'New.md'); await p.waitForTimeout(1000); t.check('while a long move goes on, it says so', /^Renaming/.test(await said(p)) && await p.evaluate(() => moving), await said(p)); await p.waitForFunction(() => !moving); t.check('(and it is done)', Object.values(gh.files).filter(x => /\[\[New\]\]/.test(x)).length === 12); await c.close();
+}
+
+/* ===== what nothing noticed when it was taken out, one safeguard after the other ===== */
+{ // Links in the note itself, and to a heading that has a link in it.
+  const LONG = '# Long\n\n' + Array.from({ length: 70 }, (_, i) => `Paragraph ${i}.\n`).join('\n') + '\n## See [the plan](Plan.md) first\n\nWords.\n\n' + Array.from({ length: 70 }, (_, i) => `Line ${i}.\n`).join('\n') + '\n[[Long|itself]] [up](#) [there](#see-the-plan-first)\n';
+  const gh = H.fakeGitHub({ files: { 'Long.md': LONG, 'Plan.md': '# Plan\n', 'todo.md': 'x\n' } }), one = await device(gh), { c, p } = one, top = () => p.evaluate(() => Math.round(document.getElementById('preview').scrollTop)), end = async () => { await p.evaluate(() => { const b = document.getElementById('preview'); b.scrollTop = b.scrollHeight; }); await H.settle(p, 100); return top(); };
+  await go(p, 'Long.md'); await H.settle(p, 200);
+  for (const [name, what] of [['itself', 'a link to the note it stands in'], ['up', '[text](#)']]) { const low = await end(); await press(p, name); t.check(`${what} leads to the top of it`, low > 1000 && await until(p, async () => await top() < 40, 2000) && !/no heading/.test(await said(p)), JSON.stringify([low, await top(), await said(p)])); }
+  await end(); await press(p, 'there'); t.check('a heading with a link in it is found by its words', await p.evaluate(() => /^See the plan/.test(document.activeElement.textContent)) && !/no heading/.test(await said(p)), await said(p));
+  one.off(); await H.edit(p); await H.preview(p); await p.evaluate(async () => { noteReadCache.clear(); copied.clear(); Cache.prototype.match = () => Promise.resolve(); }); const low = await end(); await p.evaluate(() => { openLink('Plan.md#No such heading'); }); await until(p, async () => /Could not reach/.test(await said(p))); await H.settle(p, 200);
+  t.check('a link to a heading in a note that cannot be had: it says so, and nothing is looked for in this one', /Could not reach GitHub/.test(await said(p)) && await path(p) === 'Long.md' && Math.abs(await top() - low) < 40, JSON.stringify([await said(p), await path(p), low, await top()])); await c.close();
+}
+const asked = (c, r, other, edit = b => b) => c.answers['api.github.com']({ request: () => ({ url: () => other(r.request().url()), method: () => 'GET', headers: () => r.request().headers(), postData: () => null }), fulfill: x => r.fulfill({ ...x, body: JSON.stringify(edit(JSON.parse(x.body))) }) });   // the answer to another question
+{ // A move: what is read for it, and what is not.
+  const files = { 'Ideas/Trip.md': '# Trip\n\n[near](Near.md)\n', 'Ideas/Near.md': '# Near\n', 'Work/Plan.md': '# Plan\n', 'log.md': '[[Trip]]\n', 'only.md': 'See [[Plan]].\n', '.trash/old.md': '[trip](../Ideas/Trip.md)\n', 'alias.md': 'log.md', 'late.md': 'Nothing here.\n' }, gh = H.fakeGitHub({ files: { ...files } }); gh.modes = { 'alias.md': '120000' };
+  const { c, p } = await device(gh); await go(p, 'Ideas/Trip.md'); await H.settle(p, 300); await p.evaluate(() => { noteReadCache.clear(); copied.clear(); Cache.prototype.match = () => Promise.resolve(); }); let lost = true;
+  // "If the content is a symlink and the symlink's target is a normal file in the repository, then the API responds with the content of the file" (https://docs.github.com/en/rest/repos/contents#get-repository-content).
+  await c.route(/\/contents\/alias\.md/, r => asked(c, r, url => url.replace('alias.md', 'log.md'), b => ({ ...b, path: 'alias.md', name: 'alias.md', sha: gh.sha('alias.md') })));
+  await c.route(/\/contents\/late\.md\?ref=c/, r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, json: { message: 'No commit found for the ref', status: '404' } })); // GitHub has not heard of its own last commit everywhere yet
+  // The move is done, and only the answer to its last step is lost.
+  await c.route(/\/git\/refs\/heads\//, r => lost && r.request().method() === 'PATCH' ? (lost = false, c.answers['api.github.com']({ request: () => r.request(), fulfill: () => r.abort() })) : r.fallback());
+  await H.moveNote(p, 'Plan.md'); await until(p, async () => /^(Renamed|Not renamed)/.test(await said(p))); const words = await said(p);
+  t.check('a move whose last answer was lost is seen to be done, also when the note\'s own links have changed with it', !lost && gh.files['Plan.md'] === '# Trip\n\n[near](Ideas/Near.md)\n' && !('Ideas/Trip.md' in gh.files) && await at(p, 'Plan.md') && /^Renamed to Plan\.md\./.test(words), JSON.stringify([gh.files, await path(p), words]));
+  t.check('a note that never named the moved one, but whose link would lead to it now, keeps its link', gh.files['only.md'] === 'See [[Work/Plan]].\n' && gh.files['log.md'] === '[[Plan]]\n', JSON.stringify(gh.files));
+  t.check('what is in a folder that Files do not show stays as it is, and so does a file that only points to another', gh.files['.trash/old.md'] === files['.trash/old.md'] && gh.files['alias.md'] === 'log.md', JSON.stringify(gh.files));
+  t.check('the message counts the notes changed, and says how many could not be looked at', / Links updated in 3 notes\. 1 note could not be checked for links\.$/.test(words), words); await c.close();
+}
+{ // A name that cannot stand between [[ and ]]: what comes after | there is only what is shown.
+  const gh = H.fakeGitHub({ files: { 'Old.md': '# Old\n', 'log.md': '[x](Old.md) [[Old]]\n' } }), { c, p } = await device(gh); await go(p, 'Old.md'); await H.moveNote(p, 'A|B.md'); await until(p, async () => /^(Renamed|Not renamed)/.test(await said(p)));
+  t.check('a new name with | in it: no [[link]] is made that would lead to another note, and the message counts it', gh.files['log.md'] === '[x](A%7cB.md) [[Old]]\n' && await said(p) === 'Renamed to A|B.md. Links updated in 1 note. 1 link could not be updated.', JSON.stringify([gh.files, await said(p)])); await c.close();
+}
+{ // GitHub's history is a few seconds behind its list of files.
+  const gh = H.fakeGitHub({ files: { ...TRIP } }), phone = await device(gh, PHONE), laptop = await device(gh), p = phone.p; await go(p, 'Trips/Day.md'); await H.settle(p, 300); gh.files['b.md'] = '# b\n\nmore\n'; gh.touch('more'); gh.files['Trips/Day.md'] = DAY; const before = gh.head(); await move(laptop.p, 'Trips/Day.md', 'Archive/2026/Day.md'); let behind = true;
+  await phone.c.route(/\/commits\?/, r => !behind ? r.fallback() : asked(phone.c, r, url => url.replace(/sha=[^&]+/, 'sha=' + before))); await again(p); await H.settle(p, 300);
+  t.check('the history does not have the move yet: the note is not called deleted', await path(p) === 'Trips/Day.md' && await text(p) === DAY && !/deleted/.test(await said(p)), JSON.stringify([await path(p), await said(p)])); behind = false; await again(p); t.check('and is found when it has', await at(p, 'Archive/2026/Day.md'), JSON.stringify([await path(p), await said(p)])); await phone.c.close(); await laptop.c.close();
 }
 await H.stop(); t.finish();

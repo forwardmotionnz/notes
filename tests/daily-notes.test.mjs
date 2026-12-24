@@ -59,10 +59,12 @@ for (const config of ['{bad',JSON.stringify({folder:'../outside'}),JSON.stringif
   t.check('bad configuration or missing template leaves editor alone',await p.evaluate(()=>!current));
   await ctx.close();
 }
-// N66: the list of files says whether there is a settings file; one that is there is read, so the scenes below have one.
+// N66: the list of files says whether there is a settings file; one that is there is read, so the scenes below have one. It is on the device
+// like the notes, so it is taken away from there first: these are about asking GitHub for it.
 const settings={'.obsidian/daily-notes.json':'{}'};
+async function asking(files) { const s=await setup(files); await s.p.waitForFunction(()=>treeState==='ok'&&!pinScanning); await s.p.evaluate(()=>{noteReadCache.clear();Cache.prototype.match=()=>Promise.resolve();}); return s; }
 {
-  const {p,ctx}=await setup(settings);
+  const {p,ctx}=await asking(settings);
   let release; const gate=new Promise(r=>release=r);
   let entered; const requested=new Promise(r=>entered=r);
   await p.route('**/contents/.obsidian/daily-notes.json?*',async route=>{entered();await gate;await route.fallback();});
@@ -87,7 +89,7 @@ const settings={'.obsidian/daily-notes.json':'{}'};
   await ctx.close();
 }
 {
-  const {p,ctx}=await setup(settings);
+  const {p,ctx}=await asking(settings);
   await p.route('**/contents/.obsidian/daily-notes.json?*',route=>route.abort());
   await today(p);
   t.check('offline config read leaves no invented daily note',await p.evaluate(()=>!current));
@@ -99,7 +101,7 @@ const settings={'.obsidian/daily-notes.json':'{}'};
   await ctx.close();
 }
 {
-  const {p,ctx}=await setup(settings);
+  const {p,ctx}=await asking(settings);
   let release,entered; const gate=new Promise(r=>release=r), requested=new Promise(r=>entered=r);
   await p.route('**/contents/.obsidian/daily-notes.json?*',async route=>{entered();await gate;await route.fallback();});
   const opening=p.evaluate(()=>todayNote()); await requested;

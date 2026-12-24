@@ -167,12 +167,11 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   // a note left with words on their way, and chosen again: never what it was before them
   await p.evaluate(() => openFile('m.md')); await open(p, 'm.md'); await H.settle(p, 800);
   put = await hold(c, r => r.method() === 'PUT');
-  await p.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (/draft/.test(k)) throw new Error('full'); return set.call(this, k, v); }; window.drafts = () => { Storage.prototype.setItem = set; }; });   // no room for a draft
   await H.setEditor(p, '# M\n\nwords on their way\n');
-  await p.evaluate(() => { openFile('n.md'); }); await open(p, 'n.md');
+  await p.evaluate(() => { openFile('n.md'); }); await open(p, 'n.md'); await p.evaluate(() => { dropDraft('m.md'); });   // another tab, done with the same words, has taken their draft away
   await p.evaluate(() => { window.seen = []; const was = editor.setValue; editor.setValue = function (v) { if (openingPath === 'm.md') window.seen.push(v); return was.call(this, v); }; openFile('m.md'); });
   await p.waitForTimeout(500); put.free(); await open(p, 'm.md'); await H.settle(p, 1000);
-  const seen = await p.evaluate(() => { window.drafts(); return window.seen; });
+  const seen = await p.evaluate(() => window.seen);
   t.check('a note chosen again while its save is on its way never shows the version before', seen.length > 0 && seen.every(v => v.includes('words on their way')), JSON.stringify(seen));
   // GitHub answers with the words of the very save that is on its way, while more are typed: that is no one else's change
   await H.settle(p, 500); const m1 = '# M\n\nwords on their way\nmore\n'; await p.evaluate(() => openFile('n.md')); await open(p, 'n.md'); await H.settle(p, 800);

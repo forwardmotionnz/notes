@@ -31,7 +31,7 @@ for (const [name, opts] of [['computer', {}], ['phone', { viewport: { width: 390
 
   // Dark theme, chosen in the app or in the device: still dark words on white paper.
   for (const how of ['app', 'device']) {
-    await p.evaluate(how => { if (how === 'app') document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme; }, how);
+    await p.evaluate(how => applyTheme(how === 'app' ? 'dark' : 'auto'), how);
     await p.emulateMedia({ colorScheme: how === 'device' ? 'dark' : 'light' });
     const dark = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
     t.check(`${name}: setup: the ${how}'s dark theme is on`, luminance(dark) < 0.3, dark);
@@ -40,7 +40,7 @@ for (const [name, opts] of [['computer', {}], ['phone', { viewport: { width: 390
     t.check(`${name}: dark theme (${how}) prints dark on white`, luminance(ink[0]) < 0.3 && luminance(ink[1]) > 0.9, ink.join(' on '));
     await p.emulateMedia({ media: null });
   }
-  await p.evaluate(() => { delete document.documentElement.dataset.theme; }); await p.emulateMedia({ colorScheme: 'light' });
+  await p.evaluate(() => applyTheme('auto')); await p.emulateMedia({ colorScheme: 'light' });
 
   // From Edit (or a file with no Preview): the whole text, not only the lines on screen.
   await p.evaluate(() => previewView(false)); await H.setEditor(p, long + 'typed, not saved yet\n');

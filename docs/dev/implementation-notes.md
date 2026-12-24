@@ -645,7 +645,9 @@ The file list. On a computer: drag its edge (or use the arrow keys on
 
 Theme: Auto follows the device; Light or Dark is remembered in this
 	 browser (not with the sign-in: signing out keeps it), and applied by the
-	 small script in <head> before anything is drawn.
+	 small script in <head> before anything is drawn. The dark colours stand
+	 once, in styles of their own: that script says where they apply (on a
+	 screen, on a dark one, or not at all). Paper is always light.
 
 ## N101
 
@@ -1922,15 +1924,18 @@ The bar at the foot of a phone. On an iPhone the keyboard takes its room from th
 ## N353
 
 iOS brings up its keyboard only for a field that gets the cursor while the tap is being handled, and Today may have to ask GitHub first.
-   So a field nobody sees takes the cursor at once, and hands it on to the editor with whatever was typed meanwhile. It stands inside the
-   screen, or Safari would scroll the page to it. Not with a mouse, where the keys are always there, nor where nothing can be written.
+   So a field takes the cursor at once, with a mouse too, as somebody may just as well begin to type there; not where nothing can be
+   written. It is unseen until there is something in it: then it lies over the page, and shows what was typed. That goes to the end of the
+   day's note when it comes. It is kept until then, also when the note cannot be had or somebody goes elsewhere first, and stands in the
+   field again at the next Today. It is kept as unsaved words of a note are, under the path `.today`, which no list and no search shows:
+   so it outlives the page, and Sign out asks before it goes. The field stands inside the screen, or Safari would scroll the page to it.
 
 ## N354
 
-Today looks on this device first: settings, template or daily note that the list of files does not have are not asked for, so it opens
-   without waiting, and without a signal. Before a note is begun for the day the list is brought up to date, and GitHub is asked for that
-   very file, as another device or an agent may have begun it. Without a signal the list decides; if the day was begun elsewhere all the
-   same, saving asks (N177), and both are kept.
+Today begins at once. Settings, template and daily note come from this device where it has them, and what the list of files does not
+   have is not asked for; only a list that may be old is brought up to date first, for at most a second. If the day was begun elsewhere all
+   the same, GitHub's answer to the question for that very file comes a moment later, and the two become one note (N560). So neither a slow
+   connection nor trouble at GitHub stops anybody from writing.
 
 ## N355
 
@@ -1943,8 +1948,8 @@ One list for Recent and for Home: what others changed since it was last opened h
 The address names the open note and no other. When that note goes (deleted, or another repository chosen) its name goes too, or the next
    reload would open it again. But only if it is that note's: a link to a note in another repository stays until that one is chosen, also
    when a note of the same name is open here. A note that is not on GitHub and has no draft here is not opened: an empty page under its
-   name looked as if the words in it were lost. A new note nothing was written in leaves nothing behind, not even its tab, which would
-   open without its template.
+   name looked as if the words in it were lost. A new note nothing was written in leaves nothing behind (N559), not even its tab, which
+   would open without its template; if somebody goes back to it, it is begun again as it was.
 
 ## N357
 
@@ -2814,3 +2819,149 @@ A save of a note that has gone meanwhile: 404, 409 and 422 are documented, not w
 Another tab with the same note open, done with its own words, may take the draft away in the same moment in which this one writes it
    (storage is handed from tab to tab with a few milliseconds' delay): the save of a note that has been left was then refused with "Your
    text is kept as a draft", and there was none.
+
+## N559
+
+A new note counts as unchanged until something is written in it: what it began with (its heading, or the template) is its `saved` text.
+   So it goes without a question, does not stand in the way of the same note begun elsewhere, and never becomes a file by being looked at;
+   Save makes one, if somebody wants it empty. Its draft keeps that text (`was`), and whether the note is the day's (`daily`), so that all
+   of this still holds after a reload.
+
+## N560
+
+Two devices may begin the day's note at the same moment: it has one name and one meaning, so the two are one note. What GitHub has
+   comes first, and what was written here goes where it belongs in it or, if the two began differently, to the end. Any other new note is
+   somebody's own: two that happen to have the same name are not mixed (N177).
+
+## N561
+
+Whose turn it is. Whoever opens a note, Home, Today or another repository takes the next number; what is still on its way for an earlier
+   one finds that out when it arrives, and does nothing. Today's field goes with its turn. Typing in the note that is still there, or in
+   the find box, calls Today off: the cursor must not be taken away from somebody who is writing.
+
+## N562
+
+Another tab may have written on in the same draft. Whoever is done with a draft (saved, discarded, saved as a copy) takes away only the
+   words that are their own.
+
+## N563
+
+What was shown here is remembered by its text's hash, for the last 99 texts and whatever the repository. So a visit to another repository,
+   or a note that was only moved, makes nothing "new" again.
+
+## N564
+
+then no copy is kept (N322)
+
+## N565
+
+N57: big enough to tap
+
+## N566
+
+never leave a copy behind
+
+## N567
+
+signed in through the app
+
+## N568
+
+grew past 1 MB since the list
+
+## N569
+
+undefined: not on this device
+
+## N570
+
+the icons of the page itself
+
+## N571
+
+words not saved yet come along
+
+## N572
+
+and nothing is written to it
+
+## N573
+
+N53: not "No notes here yet"
+
+## N574
+
+N55: the folders held above it
+
+## N575
+
+code stands under its item
+
+## N576
+
+its files by their bare names
+
+## N577
+
+No note is open any more.
+
+## N578
+
+an Undo belongs to its note
+
+## N579
+
+new file: always saveable
+
+## N580
+
+another repository by now
+
+## N581
+
+may or may not have landed
+
+## N582
+
+ids that cannot hold markup
+
+## N583
+
+an Undo belongs to its note
+
+## N584
+
+the very line, for a cursor
+
+## N585
+
+the focus follows its name
+
+## N586
+
+carries a task's words: text
+
+## N587
+
+optimistic: redraw immediately
+
+## N588
+
+another repository by now
+
+## N589
+
+no layout work while dragging
+
+## N590
+
+an answer from before it went
+
+## N591
+
+"": search the text for it
+
+## N592
+
+A copy of the plain editor, letter for letter in the same place: no browser says where in a text area a letter stands, or which one is
+   under the pointer, but both can be asked of a copy made of ordinary text. It is gone again before anything is drawn.

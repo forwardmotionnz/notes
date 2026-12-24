@@ -113,7 +113,8 @@ typed, and open notes keep their tabs. On a computer it shows before the first n
 is opened and after the last tab is closed.
 
 **Today** and a new note open ready to type, after the last words. You can start
-typing while Today is still being fetched: the words go into it.
+typing before Today is there: what you type shows, and goes to the end of the
+note when it opens. If Today cannot open, your words are kept for the next time.
 
 ## No notes repository yet
 
@@ -139,8 +140,9 @@ elsewhere creates a differently named one, the app follows it and says so.
 
 **Today** (at the foot of the screen on a phone, the calendar beside the find box
 on a computer) opens your daily note, by your device's own date, with the cursor
-after the last words. Without a signal it opens the copy on the device, or begins
-the day's note, which is saved when the signal is back.
+after the last words. It does not wait for GitHub: it opens the copy on the device,
+or begins the day's note, also without a signal, and saves it when the signal is
+back. If another device has begun the same day meanwhile, the two become one note.
 Without Obsidian settings it uses `Daily/YYYY-MM-DD.md`. If your vault has
 `.obsidian/daily-notes.json`, Padgit reads its folder, format and template
 without changing that file. An empty folder means the repository root.
@@ -158,9 +160,10 @@ if needed, with daily notes in `Daily/`, or at the top level if daily notes
 are already there), so it works on every device and in Obsidian. Nothing
 else in that file changes. If the template note is later renamed or
 deleted, Today says so: choose the template again from the note you want.
-A new daily note is created only when saved (or after editing triggers
-autosave). Existing notes and drafts are preserved. Missing templates or
-invalid settings show an explanation and leave the current note alone.
+A new note, daily or not, is created once you write something in it, tick a task
+in it, or press **Save**. One you only looked at leaves nothing behind. Existing
+notes and drafts are preserved. Missing templates or invalid settings show an
+explanation and leave the current note alone.
 
 - Folder tree of the repository, collapse state remembered. Opening a note
   (from a tab, a link, search or Back) opens the folders above it, marks it

@@ -30,7 +30,8 @@ if(exists){
  // N66: only one with a draft opens (here a new note emptied again); a name GitHub does not have is said to be missing.
  await q.evaluate(()=>{localStorage.setItem(draftKey('missing.md'),JSON.stringify({text:'',sha:null}));return openFile('missing.md');});
  t.check('absent empty note is never called Saved',await q.textContent('#note-save-status')==='New note: not saved');
- t.check('and the header does not call it Saved either',!await q.evaluate(()=>{const b=document.getElementById('btn-save');return [b,...b.children].some(e=>getComputedStyle(e).visibility!=='hidden'&&e.getClientRects().length&&(e===b||/Saved/.test(e.textContent)||e.className==='dot'));}),await q.evaluate(()=>document.getElementById('btn-save').innerText));
+ // N559: a new note can be saved by hand before anything is in it, so the header has its button.
+ t.check('and the header does not call it Saved either: it offers Save',await q.evaluate(()=>{const b=document.getElementById('btn-save');return !b.disabled&&[...b.children].filter(e=>getComputedStyle(e).visibility!=='hidden'&&e.getClientRects().length).map(e=>e.textContent).join('')==='Save';}),await q.evaluate(()=>document.getElementById('btn-save').innerText));
  await H.setEditor(q,'first words');
  t.check('with words in it, Save is offered',await q.locator('#btn-save .to-save').isVisible()&&await q.isEnabled('#btn-save'));
  await q.click('#btn-save');await q.waitForFunction(()=>!saving&&current.sha);

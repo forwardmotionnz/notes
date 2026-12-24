@@ -61,7 +61,7 @@ const pieces = p => p.evaluate(() => {
 for (const theme of ['light', 'dark']) {
   const c = await H.context(gh, { viewport: { width: 1280, height: 1600 } }), modes = await H.realEditor(c), p = await H.page(c); p.setDefaultTimeout(5000);
   await modes(p); await H.signIn(p); await modes(p); await p.waitForFunction(() => treeState === 'ok');
-  await p.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+  await p.evaluate(t => applyTheme(t), theme);
   await p.evaluate(() => openFile('All.md')); await H.edit(p); await p.waitForFunction(() => editor.getValue().includes('Heading one')); await H.settle(p, 300);
   const all = await pieces(p), low = all.filter(x => x.ratio < 4.5), at = text => all.filter(x => x.line?.includes(text)), body = await p.evaluate(() => getComputedStyle(document.querySelector('.CodeMirror')).color);
   t.check(`${theme}: setup: the real Markdown mode is on`, all.some(x => /cm-header/.test(x.cls)) && all.some(x => /cm-variable-2/.test(x.cls)) && all.some(x => /cm-tag/.test(x.cls)) && all.some(x => /cm-error/.test(x.cls)), String(all.length));

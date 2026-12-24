@@ -27,10 +27,11 @@ async function keep(answer) {
 	for (const had of await box.keys()) if (had.url !== HOME && !needs.has(had.url)) await box.delete(had);
 }
 
-/* What the site answers, so that a new version is there at once; the page kept here if there is no answer, or none in 3 seconds. */
+/* What the site answers, so that a new version is there at once; the page kept here if there is no answer, or not all of it, in 3 seconds. */
 async function newest(net) {
+	const whole = net.then(async answer => { await answer.clone().arrayBuffer(); return answer; });
 	const late = new Promise(done => { setTimeout(done, 3000); }).then(() => kept(HOME)).then(page => page || net);
-	const answer = await Promise.race([net, late]).catch(() => null);
+	const answer = await Promise.race([whole, late]).catch(() => null);
 	return answer && answer.status < 500 ? answer : await kept(HOME) || net;
 }
 

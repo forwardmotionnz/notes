@@ -26,11 +26,11 @@ for (const width of [1280, 390]) {
   t.check(`${width}: no name, no note`, await p.isDisabled('#nn-go'));
   for (const theme of ['light', 'dark']) {   // the words had the colour of the page: a box with nothing in it
     const ratio = await p.evaluate(theme => {
-      const was = document.documentElement.dataset.theme || ''; document.documentElement.dataset.theme = theme;
+      applyTheme(theme);
       const rgb = c => { const s = document.createElement('canvas').getContext('2d'); s.fillStyle = c; s.fillRect(0, 0, 1, 1); return [...s.getImageData(0, 0, 1, 1).data].slice(0, 3); };
       const lum = c => { const [r, g, b] = rgb(c).map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
       const a = lum(getComputedStyle(document.getElementById('nn-go')).color), b = lum(getComputedStyle(document.getElementById('new-note')).backgroundColor);
-      if (was) document.documentElement.dataset.theme = was; else delete document.documentElement.dataset.theme; return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      applyTheme('auto'); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     }, theme);
     t.check(`${width}: what the button would do can still be read, ${theme}`, ratio >= 4.5, ratio.toFixed(2));
   }

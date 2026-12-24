@@ -9,7 +9,8 @@ const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8'
 // Counts what sw.js writes and what it answers.
 const WATCH = `let puts = 0; const answered = [], put = Cache.prototype.put, respond = FetchEvent.prototype.respondWith; addEventListener("message", e => e.source.postMessage({ puts, answered }));
 Cache.prototype.put = function (...a) { puts++; return put.apply(this, a); }; FetchEvent.prototype.respondWith = function (r) { answered.push(this.request.url); return respond.call(this, r); };\n`;
-/* now: how the site answers: 'ok', 'gone' (not at all, as without a signal), 'slow' (once let go), or a number (that error). libs: the same for the
+/* now: how the site answers: 'ok', 'gone' (not at all, as without a signal), 'slow' (once let go), 'half' (the page begins, and stops there), 'cut' (it begins,
+   and the connection breaks), or a number (that error). libs: the same for the
    libraries, or a function of the path that gives an answer or nothing. sw: put before sw.js, or 404. asked: what was asked for; own: by sw.js itself. */
 const site = {}; H.setSite(async (req, res) => {
   const path = new URL(req.url, H.APP()).pathname, lib = path.startsWith('/libs/'), say = (status, contentType, body, headers) => { res.writeHead(status, { 'Content-Type': contentType, ...headers }); res.end(body); return true; };
@@ -18,6 +19,7 @@ const site = {}; H.setSite(async (req, res) => {
   if (path.startsWith('/host/')) { await H.relay(site.on, req, res); return true; }   // GitHub and the broker: there while the site is, slow or not
   if (lib) { const a = typeof site.libs === 'function' && site.libs(path) || H.library(path); return say(a.status || 200, a.contentType || 'application/javascript', a.body, { 'access-control-allow-origin': '*' }); }
   if (typeof site.now === 'number') return say(site.now, 'text/html', '<title>The site says no</title>'); if (site.now === 'slow') await site.gate;
+  if (['half', 'cut'].includes(site.now) && path === '/notes/') { const page = near(read('index.html')); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(page) }); res.write(page.slice(0, 120000)); if (site.now === 'cut') setTimeout(() => req.socket.destroy(), 300); return true; }
   if (path.endsWith('/sw.js')) return site.sw === 404 ? say(404, 'text/plain', 'no') : say(200, 'text/javascript', WATCH + site.sw + near(read('sw.js'))); return false;
 });
 const version = n => H.setPageEdit(html => near(html.replace('<title>Padgit', `<title>Padgit ${n}`))), title = p => p.title();
@@ -45,13 +47,14 @@ const opened = (p, path) => p.waitForFunction(path => current?.path === path && 
   t.check('with its libraries: Preview, and the editor', await p.evaluate(() => !!window.marked && !!window.DOMPurify && !!window.CodeMirror && inPreview())); t.check('and says what this is', /kept on this device/.test(await H.status(p)), await H.status(p));
   await H.preview(p, 'Garden/Beds.md'); await p.fill('#filter', 'beans'); await p.press('#filter', 'Enter'); await p.waitForFunction(() => !searchRunning && searchResult); t.check('other notes open, and a search finds', (await p.textContent('#preview')).includes('beans and peas') && (await H.rows(p)).some(r => /Beds/.test(r)), JSON.stringify(await H.rows(p)));
   const q = await c.newPage(); await q.goto(H.APP() + '#note=' + encodeURIComponent(JSON.stringify(['roldaof', 'obsidian-vault', 'main', 'Garden/Beds.md']))).catch(() => {}); t.check('a new tab opens too, at the note its address names', await opened(q, 'Garden/Beds.md'), q.url()); await q.close();
-  await p.goto(H.APP() + 'index.html').catch(() => {}); t.check('and by the name of the page', await p.waitForFunction(() => window.cfg && signedIn()).then(() => true, () => false)); site.now = site.libs = 'ok'; await p.reload(); await list(p); const bad = p.errors.filter(e => !/Failed to load resource/.test(e)); t.check('no page errors', !bad.length, bad.join(' | '));   // the browser itself says what it could not reach await c.close();
+  await p.goto(H.APP() + 'index.html').catch(() => {}); t.check('and by the name of the page', await p.waitForFunction(() => window.cfg && signedIn()).then(() => true, () => false)); site.now = site.libs = 'ok'; await p.reload(); await list(p); const bad = p.errors.filter(e => !/Failed to load resource/.test(e)); t.check('no page errors', !bad.length, bad.join(' | ')); await c.close();   // the browser itself says what it could not reach
 }
 { // A new version of the app.
   version(1); const { c, p } = await device(); t.check('(version 1)', await title(p) === 'Padgit 1'); version(2); await p.reload(); t.check('a new version is there at the next launch', await title(p) === 'Padgit 2', await title(p)); t.check('and is the one kept', await ready(p, 'Padgit 2')); site.now = 'gone'; await p.reload(); t.check('also without a signal', await title(p) === 'Padgit 2', await title(p));
   // A slow answer: the page kept here after three seconds; what arrives later is for the next time.
   let go; site.gate = new Promise(r => { go = r; }); site.now = 'slow'; version(3); const began = Date.now(); await p.reload({ timeout: 9000, waitUntil: 'commit' }).catch(() => {}); await list(p); const took = Date.now() - began;   // not "load": Safari's engine waits with that for the manifest, which is slow too
   t.check('a site that does not answer is waited for three seconds, no longer', await title(p) === 'Padgit 2' && took > 2500 && took < 6500, `${await title(p)} ${took}`); go(); t.check('and what it said then is kept for the next time', await ready(p, 'Padgit 3')); site.now = 'gone'; await p.reload(); t.check('(it is)', await title(p) === 'Padgit 3', await title(p));
+  for (const [now, words] of [['half', 'stops in the middle of the page'], ['cut', 'breaks off in the middle of it']]) { site.now = now; await p.reload({ timeout: 9000, waitUntil: 'commit' }).catch(() => {}); await list(p).catch(() => {}); t.check(`a connection that ${words}: the page kept here, whole`, await title(p) === 'Padgit 3' && await p.evaluate(() => !!window.cfg && treeState === 'ok').catch(() => false), await title(p).catch(e => e.message)); }
   site.now = 503; await p.reload(); t.check('a site in trouble: the page kept here', await title(p) === 'Padgit 3', await title(p)); site.now = 404; await p.reload(); t.check('one that is no longer there says so', await title(p) === 'The site says no', await title(p));
   site.now = 'ok'; await p.reload(); await list(p); t.check('neither was kept', await ready(p, 'Padgit 3')); await c.close();
 }

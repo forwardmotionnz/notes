@@ -129,10 +129,11 @@ const pwned = p => p.evaluate(() => window.__pwned || 0);
   // N66: no longer opened as an empty note under its name; the message names it.
   t.check('a hostile pin that is gone is named as text', (await H.status(p)).includes(`${SVG}-missing.md is not in this repository`) && await p.locator('#status svg').count() === 0 && await pwned(p) === 0,
     await H.status(p));
+  t.check('and it is a pin no longer', !(await p.$$eval('#pin-tabs button', b => b.map(x => x.textContent))).includes(`${SVG}-missing.md`), JSON.stringify(await p.$$eval('#pin-tabs button', b => b.map(x => x.textContent))));
   await p.route('https://api.github.com/**/contents/**', r => r.request().url().includes('broken')
     ? r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: IFR }) })
     : r.fallback());
-  await pinTab(4);
+  await p.locator('#pin-tabs button', { hasText: '-broken.md' }).click(); await H.settle(p, 300);
   t.check("a pin's hostile error is replaced by fixed retry wording", !(await H.status(p)).includes(IFR) && /GitHub is temporarily unavailable\. Try again/.test(await H.status(p)),
     await H.status(p));
   await pinTab(0);

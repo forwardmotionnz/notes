@@ -93,13 +93,15 @@ const keysOf = p => p.evaluate(async () => ({
   session: Object.keys(sessionStorage).filter(k => k.startsWith('notes.')),
   caches: await caches.keys(), databases: (await indexedDB.databases()).map(d => d.name),   // N62: the copy of the notes
 }));
-const family = k => k.startsWith('notes.draft.v1:') ? 'notes.draft.v1:' : k;
+const family = k => k.startsWith('notes.draft.v1:') ? 'notes.draft.v1:' : k.replace(/^padgit-app .*/, 'padgit-app');
+// N67: the app's own page, which sw.js keeps. Only Chromium lets the harness answer what a service worker asks for (https://playwright.dev/docs/service-workers).
+const WORKERS = H.engine() === 'chromium', APP_KEPT = 'padgit-app ' + H.APP();
 // Named means a row of its own in the table of what the browser keeps.
 const inTable = k => new RegExp('^\\| `' + family(k).replace(/[.]/g, '\\.') + '`', 'm').test(doc);
 for (const remember of [true, false]) {
   const label = remember ? 'remembered' : 'forget me';
   const gh = H.fakeGitHub({ files: { 'todo.md': '- [ ] one\n', 'inbox.md': 'hello\n' }, expiresIn: 60 });
-  const ctx = await H.context(gh);
+  const ctx = await H.context(gh, { workers: WORKERS });
   const sentToBroker = [];
   ctx.on('request', r => { if (r.url().startsWith('https://broker.test') && r.method() === 'POST') sentToBroker.push(r.postData()); });
   // Every key the app ever writes, even ones gone a moment later.
@@ -120,6 +122,7 @@ for (const remember of [true, false]) {
   await H.settle(p, 600);
   await H.clickRow(p, 'inbox.md');
   await H.setEditor(p, 'hello\nunsaved words\n');               // a draft
+  if (remember && WORKERS) for (let i = 0; i < 60 && !(await p.evaluate(async name => (await (await caches.open(name)).keys()).length, APP_KEPT)); i++) await p.waitForTimeout(50);
   const k = await keysOf(p);
   const all = [...k.local, ...k.session, ...k.caches, ...k.databases].map(family);
   t.check(`${label}: every key in storage is named in the note`, all.length >= 3 && all.every(inTable),
@@ -127,7 +130,7 @@ for (const remember of [true, false]) {
   t.check(`${label}: and kept where the note says`, remember ? k.session.every(key => key === 'notes.navigation') && !k.local.includes('notes.navigation') : k.local.length === 0,
     JSON.stringify(k));
   t.check(`${label}: ${remember ? 'a copy of the notes, as the note says' : 'no copy of the notes'}`,
-    JSON.stringify(k.caches) === (remember ? '["padgit-notes"]' : '[]') && !k.databases.length, JSON.stringify(k));
+    JSON.stringify(k.caches.map(family).sort()) === (!remember ? '[]' : WORKERS ? '["padgit-app","padgit-notes"]' : '["padgit-notes"]') && !k.databases.length, JSON.stringify(k));
   const ever = [...written].map(w => w.split(' '));
   t.check(`${label}: every key ever written, even for a moment, is named too`,
     ever.some(([, k]) => k === 'notes.signin') && ever.every(([, k]) => inTable(k)), JSON.stringify(ever));
@@ -145,8 +148,9 @@ for (const remember of [true, false]) {
   await p.click('#f-forget');
   await H.settle(p, 800);
   const after = await keysOf(p);
-  t.check(`${label}: signing out leaves nothing, as the note says`, after.local.length + after.session.length + after.caches.length + after.databases.length === 0,
-    JSON.stringify(after));
+  t.check(`${label}: signing out leaves nothing but the app itself, as the note says`, after.local.length + after.session.length + after.databases.length === 0 &&
+    after.caches.join() === (remember && WORKERS ? APP_KEPT : ''), JSON.stringify(after));
+  t.check(`${label}: and nothing of the person or the notes is in that`, await p.evaluate(async () => { for (const n of await caches.keys()) { const b = await caches.open(n); for (const k of await b.keys()) if (/ghu_access|ghr_refresh|inbox\.md|hello\nunsaved/.test(k.url + (await (await b.match(k)).text()))) return false; } return true; }));
   await ctx.close();
 }
 

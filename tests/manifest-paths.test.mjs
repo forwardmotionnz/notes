@@ -32,7 +32,8 @@ t.check('Apple receives a real 180px PNG', apple?.subarray(0, 8).toString('hex')
 t.check('the separate iPhone home-screen sign-in and drafts are explained',
   /On iPhone or iPad[\s\S]*sign in again[\s\S]*drafts[\s\S]*stay in the browser/.test(readFileSync(new URL('docs/guide.md', root), 'utf8')));
 t.check('a scalable browser icon is linked', /<link rel="icon" href="icon.svg" type="image\/svg\+xml">/.test(html));
-t.check('no service worker is installed', !/serviceWorker\s*\.\s*register/.test(html));
+// N67 (owner, 2026-12-23): the app opens without a signal. What sw.js does and leaves alone: app-offline.test.mjs.
+t.check('one service worker, beside the app, started with the copy of the notes', html.match(/serviceWorker[^;]*\.register\([^)]*\)/g)?.join() === 'serviceWorker?.register("sw.js")' && existsSync(new URL('sw.js', root)) && /worker-src 'self'/.test(html));
 
 await H.start();
 const ctx = await H.context(H.fakeGitHub());

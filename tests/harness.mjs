@@ -212,10 +212,16 @@ globalThis.fetch = async (url, init) => {
 
 let server, origin, browser;
 
+/* A site that is slow, in trouble or gone, for app-offline.test.mjs: fn(req, res) answers and gives true, or leaves it to the server.
+   Not by routes: only Chromium lets those see what a service worker asks for. https://playwright.dev/docs/service-workers */
+let site = null;
+export const setSite = fn => { site = fn; };
+
 export async function start() {
-  server = createServer((req, res) => {
+  server = createServer(async (req, res) => {
+    if (site && await site(req, res)) return;
     const asset = new URL(req.url, 'http://localhost').pathname.split('/').pop();
-    const types = { 'manifest.webmanifest': 'application/manifest+json', 'icon.svg': 'image/svg+xml',
+    const types = { 'manifest.webmanifest': 'application/manifest+json', 'icon.svg': 'image/svg+xml', 'sw.js': 'text/javascript',
       'icon-32.png': 'image/png', 'icon-180.png': 'image/png', 'icon-192.png': 'image/png', 'icon-512.png': 'image/png', 'icon-maskable-512.png': 'image/png' };
     if (Object.hasOwn(types, asset)) {
       res.writeHead(200, { 'Content-Type': types[asset] });
@@ -299,24 +305,27 @@ window.CodeMirror = function (host, opts) {
 };
 window.CodeMirror.defineMode = function () {};`;
 
+/* What the CDN answers. cdnjs allows any origin, which a fetch with crossorigin="anonymous" needs. */
+export function library(url) {
+  const headers = { 'access-control-allow-origin': '*' }, fixture = url.includes('/marked/') ? 'marked-18.0.14.min.js' : url.includes('/dompurify/') ? 'dompurify-3.4.16.min.js' : null;
+  if (url.endsWith('.css')) return { contentType: 'text/css', headers, body: '' };
+  return { contentType: 'application/javascript', headers, body: fixture ? readFileSync(ROOT + 'tests/fixtures/' + fixture) : CM_STUB };
+}
+
 /* A browser context wired to the fake GitHub. One context is one browser
    profile: tabs in it share localStorage, each tab has its own session. */
 export async function context(gh, opts = {}) {
   const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 820 },
+    // N67: a scene that holds back or fails requests must see them all: only app-offline.test.mjs lets the app start its service worker.
+    // https://playwright.dev/docs/service-workers (serviceWorkers: 'block')
+    serviceWorkers: opts.workers ? 'allow' : 'block',
     ...(opts.touch ? { hasTouch: true, isMobile: true } : {}) });   // a phone: touch, no mouse
   const deploy = opts.deploy === false ? null : { ...DEPLOY, ...(opts.deploy || {}) };
   await ctx.addInitScript(d => { if (d) window.NOTES_DEPLOYMENT = d; }, deploy);
 
   await ctx.route('**/cdnjs.cloudflare.com/**', r => {
     if (opts.noCdn) return r.abort();
-    const url=r.request().url();
-    const fixture=url.includes('/marked/')?'marked-18.0.14.min.js':url.includes('/dompurify/')?'dompurify-3.4.16.min.js':null;
-    if(fixture)return r.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:readFileSync(ROOT+'tests/fixtures/'+fixture)});
-    // cdnjs allows any origin, which a fetch with crossorigin="anonymous" needs.
-    const headers = { 'access-control-allow-origin': '*' };
-    return r.request().url().endsWith('.css')
-      ? r.fulfill({ contentType: 'text/css', headers, body: '' })
-      : r.fulfill({ contentType: 'application/javascript', headers, body: CM_STUB });
+    return r.fulfill(library(r.request().url()));
   });
 
   // github.com: the authorize page. Consent is instant unless told to deny.

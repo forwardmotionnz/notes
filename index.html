@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dRfy31zXoyWT9iCRuWa/QIHtTVEoTnyDBFNyCtBhjGY=' 'sha256-WTdX4bnx7ZFqY6no2slehNbvjeDqOIEf0bWkp4I5kds=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dRfy31zXoyWT9iCRuWa/QIHtTVEoTnyDBFNyCtBhjGY=' 'sha256-RCW9lHNgJhr4Z4Jx5JAbrxEXW+90QhFcacgWAom8/ag=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -1507,7 +1507,7 @@ function mayCopy() { return !DEMO && !sessionOnly && signedIn() && copyWanted() 
 function openCopy() {
 	var mine = copyBox = Promise.race([caches.open(COPY).then(async box => {
 		var names = (await box.keys()).map(k => nameOf(k.url));
-		if (mine === copyBox) { copied = new Set(names); copyOn = true; }
+		if (mine === copyBox) { copied = new Set(names); copyOn = true; navigator.serviceWorker?.register("sw.js").catch(() => {}); } // N357
 		return box;
 	}), wait(3000)]);
 	return mine;
@@ -1893,12 +1893,12 @@ function findHere() {
 	$("filter").focus({ preventScroll: true });
 }
 // N245
-function searchOffer() {
+function searchOffer(host) {
 	var b = make("button", "plain search-more");
 	b.id = "btn-search";
 	b.append(icon("search"), make("span", "", offer($("filter").value)));
 	b.onclick = searchContents;
-	return b;
+	host.append(b);
 }
 /* A note that was found, and the line its words are in: choosing either opens it there. */
 function hitRows(path, hit, words) {
@@ -1918,15 +1918,14 @@ function goWords(words) {
 	full = hit.line.normalize("NFD");
 	goTo(hit.at + full.slice(0, Math.max(0, full.search(wordsIn(words)))).normalize().length, hit.at + hit.line.length);
 }
-function putOffer(host) { if (listed()) host.append(searchOffer()); } // else the search would only say to refresh
-on($("filter"), "keydown", e => { if (e.key === "Enter") { e.preventDefault(); searchContents(); } });
 // N351
 function treeRows() { return [...$("tree").querySelectorAll(".row,.hit,#btn-search")]; }
 on($("sidebar"), "keydown", e => {
 	var rows = treeRows(), el = document.activeElement, at = rows.indexOf(el);
-	if (at < 0 && el !== $("filter") || e.isComposing) return;
+	if (at < 0 && el !== $("filter") || e.isComposing) return; // from here on, not in the list is in the find box
 	if (e.key === "ArrowDown") (rows[at + 1] || el).focus();
 	else if (e.key === "ArrowUp" && at >= 0) (rows[at - 1] || $("filter")).focus();
+	else if (e.key === "Enter" && at < 0) searchContents();
 	else if (e.key === "Enter" && el.matches(".row")) el.click();
 	else return;
 	e.preventDefault();
@@ -1943,8 +1942,8 @@ function drawTree() {
 	tell("side-repo", configured() ? describe() : ""); // names from GitHub: text
 	if (searchResult && listed() && searchResult.scope === draftKey("") && searchResult.term === $("filter").value.trim().toLowerCase()) {
 		empty("tree");
-		searchResult.hits.forEach(([path, hit]) => { if (fileAt(path) || isOpen(path) || readDraft(path)) $("tree").append(...hitRows(path, hit, wordsOf(searchResult.term))); }); // not one deleted since
-		putOffer($("tree"));
+		searchResult.hits.forEach(([path, hit]) => { if (fileAt(path) || readDraft(path)) $("tree").append(...hitRows(path, hit, wordsOf(searchResult.term))); }); // not one deleted since
+		searchOffer($("tree"));
 		return;
 	}
 	cancelSearch();
@@ -1960,7 +1959,7 @@ function drawTree() {
 	}
 	if (!blobs.length && !kept.length) {
 		var e = make("div", "empty");
-		if (term && listed()) { e.textContent = "No file names match."; host.append(e); putOffer(host); return; } // N53: not "No notes here yet"
+		if (term && listed()) { e.textContent = "No file names match."; host.append(e); searchOffer(host); return; } // N53: not "No notes here yet"
 		e.textContent = configured()
 			? (treeState === "loading" ? "Loading..." :
 				 treeState === "failed" ? (treeError || "Could not load the files. Press \u21bb to try again.") :
@@ -1973,7 +1972,7 @@ function drawTree() {
 	// N158
 	if (term) {
 		blobs.slice(0, 300).forEach(f => { host.append(fileRow(f.path, f.path, 0)); });
-		putOffer(host);
+		searchOffer(host);
 		return;
 	}
 	var root = { dirs: pathMap(), files: [] };
@@ -2700,7 +2699,7 @@ function linkTo(ref, source, wiki, list) {
 	name = name.trim();
 	if (!name) return [source, part, true];
 	parts = name[0] === "/" ? [] : source.split("/").slice(0, -1);
-	if (/[\\\x00-\x1f]|\/$/.test(name) || name.split("/").some(p => p === ".." ? !parts.length || !parts.pop() : p && p !== "." && !parts.push(p)) || isHidden(near = parts.join("/"))) return [null, part];
+	if (/[\\\x00-\x1f]|\/$/.test(name) || name.split("/").some(p => p === ".." ? !parts.pop() : p && p !== "." && !parts.push(p)) || isHidden(near = parts.join("/"))) return [null, part];
 	bare = name.replace(/^[./]*\//, ""); beside = !wiki || name[0] === "." || isImagePath(name);
 	path = beside && [near, near + ".md"].find(p => (fileAt(p, list) || {}).type === "blob");
 	return path ? [path, part, 2] : (path = resolveLink(bare, list)) ? [path, part, 1] : [beside ? near : bare, part]; // 2: where it says, 1: found by its name
@@ -3365,12 +3364,10 @@ function dailyPath(path) {
 }
 /* In Edit, after the last words. */
 function writeOn() {
-	var text = editor.getValue();
 	if (readOnly) return;
 	previewView(false);
-	showSpot({ at: text.length, y: thirdDown(), text: text });
-	caret(text.length); editor.focus();
-	if (!editor.charCoords) editor.scrollIntoView(null);
+	caret(editor.getValue().length); editor.focus();
+	editor.scrollIntoView(null);
 }
 async function todayNote() {
 	var sequence = ++openSeq, epoch = pinEpoch, date = new Date(), notice, settings, path, held = readOnly || canDrag() ? null : make("input", "held");

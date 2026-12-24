@@ -49,8 +49,8 @@ and sign-in helper they run. Only use a copy whose owner you trust. To run your 
   in the browser, so a reload, a closed tab or a phone closing the app in
   the background loses nothing.
 - **Opens at once.** A copy of your notes stays on the device: they open and
-  can be searched without waiting, and read without a signal. It goes when you
-  sign out.
+  can be searched without waiting, and read without a signal, when Padgit itself
+  opens too. It goes when you sign out.
 - **One tap on a phone.** Home, Search, New note and Today are at the foot of the
   screen. Today opens ready to type, and Home shows what others, an agent say,
   changed since you last looked.

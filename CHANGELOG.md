@@ -18,6 +18,7 @@ in the [development ledger](docs/dev/MVP.md)).
 - A note that was moved or renamed on GitHub while you had it open stays open under its new name.
 - Search, Tags and Linked from look through every note on the device instead of the first 300, and ask GitHub for newer versions first.
 - The note you have open keeps up with GitHub: when you come back to the page, or press Refresh, a version an agent or another device wrote shows without opening the note again.
+- **Padgit opens without a signal**, with the notes on the device, once it has been opened there with the copy on. A small file beside the page (`sw.js`) keeps the page and its libraries, and nothing of yours; a new version still arrives at the next launch.
 - Lists carry on as you type: Enter starts the next bullet, number or tick box, and ends the list on an empty one. Tab and Shift+Tab, or **Indent** and **Outdent** in the formatting bar, move an item with everything under it (quotes and code too, to the letter), and numbers go on counting.
 - Type `[[` (or press **Link to a note**) and choose the note from a list; the link has the note's name, and its folders only where two notes share one.
 - **Search takes you to the match.** Each result shows the line your words are in, and choosing it opens the note there. Words are found in any order, with or without their accents; words between quotes stay together. The best matches come first, and **Ctrl/Cmd+K** ends with a search through the notes as well.
@@ -194,7 +195,7 @@ in the [development ledger](docs/dev/MVP.md)).
 
 ### Known limitations
 
-- A connection is needed to load and commit notes; there is no offline sync.
+- A connection is needed to load notes that are not on the device and to commit; there is no offline sync.
   A failed save keeps a browser draft. A note changed on GitHub and here in
   the same lines (or a restored draft based on an older version) is a
   conflict: **Save as copy** keeps yours as a new note beside theirs, while

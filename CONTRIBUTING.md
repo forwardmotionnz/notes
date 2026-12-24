@@ -14,8 +14,10 @@ that a change is quick to review and easy to accept.
 
 ## Design rules
 
-1. **No build step, one app file.** `index.html` is the application. The
-   broker is the only other code that runs, and it only swaps tokens.
+1. **No build step, one app file.** `index.html` is the application. Two small
+   files run beside it: the broker, which only swaps tokens, and `sw.js`, which
+   only keeps the app's own page and libraries on the device so that it opens
+   without a signal. The app must work without `sw.js`.
 2. **The repository is the model.** Paths are paths, filenames are titles. No
    IDs, no required frontmatter, no special link syntax. Everything the app
    does maps to an obvious git operation.

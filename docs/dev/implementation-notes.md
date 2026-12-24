@@ -1934,3 +1934,12 @@ The address names the open note and no other. When that note goes (deleted, or a
    when a note of the same name is open here. A note that is not on GitHub and has no draft here is not opened: an empty page under its
    name looked as if the words in it were lost. A new note nothing was written in leaves nothing behind, not even its tab, which would
    open without its template.
+
+## N357
+
+`sw.js` lets Padgit itself open without a signal. Started where a copy of the notes is opened, so never for a visitor, the demo, *Forget me*
+   or with the copy off. The site is always asked first, and a page kept here shows only if it does not answer (or not in three
+   seconds): so no release is ever waited for, nor can an old page stay behind by mistake. If the file is not there, or storage is
+   refused, nothing changes. A service worker answers only what it says it will
+   (https://developer.mozilla.org/en-US/docs/Web/API/FetchEvent/respondWith); requests to GitHub and the broker, with their tokens,
+   are none of it.

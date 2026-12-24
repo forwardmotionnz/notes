@@ -323,8 +323,8 @@ answer. Padgit goes on trying by itself. What you write then stays on this
 device as an unsaved draft. The note you have open saves itself when the
 signal is back, together with changes made to other lines meanwhile; any other
 shows *(unsaved)* on its tab until you open it and save. Ticking a task in
-Preview, pictures, History and Recently deleted need a connection, and so does
-opening Padgit itself.
+Preview, pictures, History and Recently deleted need a connection. Padgit itself
+opens without one, once it has been opened on the device with the copy on.
 
 The first time, Padgit downloads each note once, in the background, and after
 that only the ones that changed: at most 400 a minute, however many tabs are
@@ -438,8 +438,9 @@ to settings.
 It is a web page, so any browser works: home, work, phone. Sign in once per
 browser. On a phone, open the URL and choose *Add to Home Screen*.
 The home-screen shortcut is named **Padgit**, uses the paper icon and opens
-the app in its own window. It still needs a connection to GitHub to load
-and commit notes.
+the app in its own window. Without a connection it opens with the
+[copy of your notes](#a-copy-of-your-notes-on-this-device) on the device; saving to
+GitHub needs one.
 On iPhone or iPad, sign in again in the home-screen app. Save any browser
 drafts first; they stay in the browser. When GitHub opens in a browser to
 choose repositories, return to the Padgit home-screen app afterwards.

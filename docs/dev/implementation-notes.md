@@ -163,7 +163,7 @@ Forget this tab's tokens. Storage is only cleared if it still holds the
 		 readFile(path)             -> { text, sha }      sha is null if absent
 		 writeFile(path, text, sha) -> { sha }            the new sha
 		 describe()                 -> "owner/repo@branch"
-		 isEmptyRepo()              -> true while the repository has no commits
+		 repoEmpty                  -> true while the repository has no commits
 		 repoAccess()               -> "" if writable, else why not
 		 moveFile(from, to, sha, mode) -> one commit moving a file, or nothing
 		 deleteFile(path, sha)      -> one commit deleting that version, or nothing
@@ -354,7 +354,8 @@ Strictly inside: a tap just after a link at the end of a line is
 
 As Obsidian does: by file name (or the end of the path, if the link has
  folders), any case, ".md" implied, and the shortest path wins. Dot-folders
- (.trash, .obsidian) are not notes.
+ (.trash, .obsidian) are not notes. A list of files keeps them by their names
+ once it is asked, so that many links do not mean many walks through it.
 
 ## N53
 
@@ -723,7 +724,9 @@ No branch exists yet in an empty repository; left out, GitHub uses the
 ## N116
 
 No answer at all: the move may have landed. It did if the
- new path now holds this version and the old one is gone.
+ new path now holds this version and the old one is gone. (Where the note's
+ own links changed with it, it is another version: then that the new path is
+ taken is enough, since it was free a moment ago.)
 
 ## N117
 
@@ -973,7 +976,7 @@ the next save compares with what this wrote
 
 ## N174
 
-Where each line of `o` is in `x` (LCS), or -1; null if too large.
+Where each line of `o` is in `x` (LCS), or -1. Too large to compare: null, or, when `most` says how large that is, the unchanged top and bottom only.
 
 ## N175
 
@@ -1797,6 +1800,48 @@ Preview drawn anew with another text: what was being read, a third of the way do
 A photo that arrives above what is being read would push it down: the page is scrolled by as much. Browsers do this by themselves, Safari
    does not; it is turned off for the others (`overflow-anchor`), or it would be done twice. While the page still stands where the app
    put it, the place is found again instead (N293): a note may not have been long enough yet to be scrolled that far.
+
+## N338
+
+Where a link written in a note leads: the file, the heading or block in it, and whether the file is there; if it is not, what its path
+   would be; null if that is no place in the repository. A wikilink names a note anywhere (N52). An address in a Markdown link, one that
+   begins with ./ or ../, and a picture's are looked for from the note's own folder first, then by name, as Obsidian does. "Is it there"
+   is 2 where the file is just where the link says and 1 where it was found by its name: a rename needs the difference (N342).
+   `ELSEWHERE`: an address with a scheme, or another site's.
+
+## N339
+
+Shows these words of the open note, a third of the way down. In Preview they get the focus, for a screen reader, and a colour that fades;
+   a callout folded over them is opened. In Edit the cursor goes there.
+
+## N340
+
+A heading is found by its letters and digits alone: Obsidian leaves the punctuation out of a link, GitHub turns spaces into hyphens and
+   numbers the ones that repeat (#tasks-1). [[Note#One#Two]]: Two, after One. A block is the line that ends in ^its-name.
+
+## N341
+
+The links in a note's text: where each address begins and ends, what it says, and whether it is a wikilink, a picture's or in the
+   properties. The app's own Markdown parser decides what is a link: each address that might be one gets a mark (a word that is in no
+   note), the marked text is parsed, and only the marks that come out as an address count. So a link in code, in a comment (%% or
+   <!-- -->) or after a backslash is left alone, as Preview leaves it. The mark ends in a letter, so that no digit of the text joins its
+   number. Found once each, in the order of the text.
+
+## N342
+
+A note's text after a note moved. A link that led to it leads to it still; in the moved note itself, whose place is another now, every
+   link still leads where it did. A link that does so as it stands is left alone. The rest is as it was written: the words shown, the
+   heading or block, ".md" or not, a bare name (while that is enough to find the note; else its path), a path, a "./", <angle brackets>
+   or %20. What cannot be written in such a link (a "]" or "#" in the new name, a quote mark inside a quoted property) leaves the link as
+   it was, and is counted for the message. `next` is the list as it will be: a new name may take a link from another note, or
+   give it one.
+
+## N343
+
+Every note that changes when one moves, for the same commit: the list is GitHub's at that commit, not the one on screen, and a text is
+   used only if it has the hash that list gives. The notes on this device cost nothing; of the others at most 300 are fetched, and the
+   message says how many were not looked at. A file that points to another (mode 120000) is not a text. If GitHub says the
+   branch moved on meanwhile, all of it is done again on the new commit.
 
 ## N344
 

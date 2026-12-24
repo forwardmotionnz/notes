@@ -55,8 +55,10 @@ and sign-in helper they run. Only use a copy whose owner you trust. To run your 
   different lines are merged; otherwise you keep both versions.
 - **Checklists in any note.** Tick, edit, move and remove tasks in Preview,
   with Undo for removal. Pin notes to find them on every device.
-- **Daily notes**, Markdown **preview** with images from the repository,
-  **wikilinks**, rename, move and delete.
+- **Daily notes**, and Markdown **preview** with images from the repository.
+- **Links between notes** work as in Obsidian, and follow when you rename or
+  move a note: they are changed in the same commit. A deleted note can be
+  brought back.
 - **Works with Obsidian vaults** as they are: hidden folders, attachments,
   frontmatter and line endings are left alone.
 - **Phones**: add it to the home screen; the editor stays above the keyboard.

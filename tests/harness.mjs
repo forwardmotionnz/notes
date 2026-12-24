@@ -128,12 +128,13 @@ export function fakeGitHub(opts = {}) {
   gh.expireAll = () => { for (const v of gh.access.values()) v.expired = true; };
   // Blob shas map back to their content, so a tree entry can name one.
   gh.blobs = {}; gh.blobRaw = {};
-  gh.sha = p => {
-    const s = 'sha' + createHash('sha1').update(gh.files[p] ?? '').digest('hex').slice(0, 12);
-    gh.blobs[s] = gh.files[p];
-    gh.blobRaw[s] = !!gh.raw[p];
+  gh.shaOf = (text, raw) => {
+    const s = 'sha' + createHash('sha1').update(text ?? '').digest('hex').slice(0, 12);
+    gh.blobs[s] = text;
+    gh.blobRaw[s] = !!raw;
     return s;
   };
+  gh.sha = p => gh.shaOf(gh.files[p], gh.raw[p]);
   // The branch head: every change to the files is a new commit. Tests that
   // edit gh.files directly to play "someone else" call gh.touch().
   gh.version = 1;
@@ -465,7 +466,10 @@ export async function context(gh, opts = {}) {
     // reference, force false = fast-forward only, else 422)
     // https://docs.github.com/en/rest/git/commits  (get / create a commit)
     // https://docs.github.com/en/rest/git/trees#create-a-tree  (base_tree;
-    // an entry whose sha is null deletes that path)
+    // an entry whose sha is null deletes that path, "Returns an error if you try to
+    // delete a file that does not exist"; content instead of sha: "GitHub will write
+    // this blob out and use that SHA for this entry", "Using both tree.sha and content
+    // will return an error". Checked against github/rest-api-description, git/create-tree)
     const gitRef = p.match(/^\/repos\/[^/]+\/[^/]+\/git\/(ref|refs)\/heads\/(.+)$/);
     if (gitRef && req.method() === 'GET' && gitRef[1] === 'ref') {
       if (gitRef[2] !== branchOf(full)) return json({ message: 'Not Found' }, 404);
@@ -491,13 +495,15 @@ export async function context(gh, opts = {}) {
     if (/^\/repos\/[^/]+\/[^/]+\/git\/trees$/.test(p) && req.method() === 'POST') {
       const b = JSON.parse(req.postData() || '{}');
       const changes = {};
-      for (const e of b.tree || []) {
-        if (e.sha !== null && !(e.sha in gh.blobs)) return json({ message: 'tree.sha ' + e.sha + ' is not a valid blob' }, 422);
-        changes[e.path] = e.sha;
-      }
       // A new tree is the base tree with these entries changed, as in git.
       const base = gh.snapshots['c' + String(b.base_tree || '').slice(1)];
       if (!base) return json({ message: 'base_tree is not a valid tree' }, 422);
+      for (const e of b.tree || []) {
+        if ('content' in e && 'sha' in e) return json({ message: 'tree.sha and tree.content cannot both be given' }, 422);
+        if ('content' in e) { changes[e.path] = gh.shaOf(e.content); continue; }
+        if (e.sha === null ? !(e.path in base) : !(e.sha in gh.blobs)) return json({ message: 'tree.sha ' + e.sha + ' is not a valid blob' }, 422);
+        changes[e.path] = e.sha;
+      }
       const next = { ...base };
       for (const [path, blob] of Object.entries(changes)) {
         if (blob === null) delete next[path]; else next[path] = gh.blobs[blob];
@@ -507,13 +513,16 @@ export async function context(gh, opts = {}) {
       return json({ sha }, 201);
     }
     const treeRef = (p.match(/\/git\/trees\/(.+)$/) || [])[1];
-    if (!gh.empty && treeRef && treeRef !== branchOf(full)) return json({ message: 'Not Found', status: '404' }, 404);
+    // "The SHA1 value or ref (branch or tag) name of the tree": a commit's own tree
+    // lists the files as they were at that commit.
+    const listed = treeRef === branchOf(full) ? gh.files : gh.snapshots['c' + String(treeRef).slice(1)];
+    if (!gh.empty && treeRef && !listed) return json({ message: 'Not Found', status: '404' }, 404);
     if (gh.empty && /\/git\/trees\//.test(p)) {
       return json({ message: 'Git Repository is empty.', status: '409' }, 409);
     }
     if (/\/git\/trees\//.test(p)) {
       const dirs = new Set();
-      Object.keys(gh.files).forEach(k => {
+      Object.keys(listed).forEach(k => {
         const s = k.split('/');
         for (let i = 1; i < s.length; i++) dirs.add(s.slice(0, i).join('/'));
       });
@@ -521,13 +530,13 @@ export async function context(gh, opts = {}) {
       // "If truncated is true in the response then the number of items in
       // the tree array exceeded our maximum limit."
       // https://docs.github.com/en/rest/git/trees#get-a-tree
-      const shown = Object.keys(gh.files).filter(k => !(gh.truncate || []).includes(k));
+      const shown = Object.keys(listed).filter(k => !(gh.truncate || []).includes(k));
       return json({ truncated: !!(gh.truncate && gh.truncate.length), tree: [
         ...[...dirs].map(d => ({ path: d, type: 'tree' })),
         // Tree entries carry the blob's size in bytes:
         // https://docs.github.com/en/rest/git/trees#get-a-tree
-        ...shown.map(k => ({ path: k, mode: (gh.modes || {})[k] || '100644', type: 'blob', sha: gh.sha(k),
-          size: Buffer.byteLength(gh.files[k], gh.raw[k] ? 'latin1' : 'utf-8') })),
+        ...shown.map(k => ({ path: k, mode: (gh.modes || {})[k] || '100644', type: 'blob', sha: gh.shaOf(listed[k], gh.raw[k]),
+          size: Buffer.byteLength(listed[k], gh.raw[k] ? 'latin1' : 'utf-8') })),
       ]});
     }
     // Get a blob: GET /repos/{owner}/{repo}/git/blobs/{file_sha}. "The content in the

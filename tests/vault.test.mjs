@@ -87,8 +87,10 @@ async function ready(pins) {
     ta.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
   });
   await p.waitForTimeout(400);
-  t.check('a link to a PNG does not open it either', (await p.textContent('#crumb .name')) === 'embeds.md' &&
-    (await H.status(p)).includes('not a text file'), await H.status(p));
+  // Since N63 a link to an image opens the same viewer as the tree does, instead of saying that it is not a text file.
+  t.check('a link to a PNG opens it in the viewer too, never as text', (await p.textContent('#crumb .name')) === 'embeds.md' &&
+    await p.locator('#image-view').isVisible() && !/PNG|\uFFFD/.test(await H.editorValue(p)), await H.status(p));
+  await p.click('#iv-close');
   await p.evaluate(() => {
     const ui = JSON.parse(localStorage.getItem('notes.ui.v1') || '{}');
     ui.last = 'attachments/Pasted image 20260822112523.png';

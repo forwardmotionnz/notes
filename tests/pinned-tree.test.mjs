@@ -122,7 +122,7 @@ for (const width of [1280,390]) {
  // Fresh review of N58: until the list was read again after a rename, or after a new note's first save, a pinned note's shortcut went.
  const gh=H.fakeGitHub({files:{'Plan.md':'---\npinned: true\n---\n# Plan\n','Home.md':'# Home\n'}}),ctx=await H.context(gh),p=await H.page(ctx);p.setDefaultTimeout(6000);
  await H.signIn(p);await p.waitForFunction(()=>treeState==='ok'&&!pinScanning);const names=()=>p.$$eval('#pin-tabs button',b=>b.map(x=>x.textContent.trim()));
- await p.evaluate(()=>openFile('Plan.md'));await p.waitForFunction(()=>current?.path==='Plan.md');await p.route('**/git/trees/**',r=>r.abort());
+ await p.evaluate(()=>openFile('Plan.md'));await p.waitForFunction(()=>current?.path==='Plan.md');await p.route('**/git/trees/main*',r=>r.abort());   // the list; since N64 a rename itself reads the tree of the commit it stands on
  await p.evaluate(()=>moveCurrent(current,'Trip plan.md'));await p.waitForFunction(()=>current?.path==='Trip plan.md'&&!moving);await H.settle(p,400);
  t.check('a renamed note keeps its shortcut while the list cannot be read',(await names()).join()==='Trip plan.md'&&!!gh.files['Trip plan.md'],JSON.stringify(await names()));
  await p.evaluate(()=>startNote('Fresh.md','---\npinned: true\n---\n# Fresh\n'));await H.setEditor(p,'---\npinned: true\n---\n# Fresh\n\nWords.\n');await p.click('#btn-save');await p.waitForFunction(()=>!saving&&!dirty());await H.settle(p,400);

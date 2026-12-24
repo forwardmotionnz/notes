@@ -174,6 +174,16 @@ invalid settings show an explanation and leave the current note alone.
   it never overwrites another file (a name that is taken is refused before
   anything is sent). A new note you have not saved yet can be renamed or
   moved too; that only changes where it will be saved, so nothing is sent
+- **Links follow a rename or move**, in the same commit. Links to the note
+  in your other notes, and in their properties, lead to its new name or place,
+  and the links in the note itself still lead where they did. Only the address
+  changes: the words shown, the heading after `#` and the way you wrote it stay.
+  The message says how many notes that touched. Not changed: links written
+  as HTML, links in files that are not Markdown notes (an Obsidian Canvas, for
+  example), and wikilinks when the new name has a character that cannot stand in
+  one (`[`, `]`, `|`, `#`, `^`, `\` or a backtick); the message counts those. It looks through every note in the
+  [copy on this device](#a-copy-of-your-notes-on-this-device) and up to 300 that
+  are not in it, and says how many were left out
 - With a mouse, you can also drag a note in Files onto a folder to move it
   there, or onto the **Files** heading to move it to the top level. It is
   the same single commit as Rename or move, and is refused the same way (a
@@ -319,7 +329,7 @@ icon; other editors see an ordinary quote. `==Highlights==` are marked, and
 footnotes (`[^1]` in the text, `[^1]: the note` on a line of its own) show as small
 numbers: choose one to go to its footnote, and the footnote's own to go back. Simple properties (frontmatter) appear as chips above
 the note, such as *Pinned* and its tags; anything more complex appears as its
-text; checklists are editable and wikilinks open
+text; checklists are editable and [links](#using-it-with-an-existing-obsidian-vault) open
 notes. Repository PNG, JPEG, GIF and WebP images appear in Markdown image
 references and Obsidian `![[image.png]]` embeds. Relative paths resolve from the
 note's folder; `/` starts at the repository root. Up to 20 images, each no larger
@@ -437,12 +447,20 @@ Obsidian would not understand, so both can work on the same repository.
   of the open note. Images up to 10 MB are shown; larger ones are not
   downloaded, and the viewer links to GitHub instead. Other attachments, such as PDFs, stay unopenable.
 - `[[wikilinks]]`, `#tags` and frontmatter are left exactly as they are.
-- A wikilink opens the note it names: `Ctrl`+click (`Cmd`+click on a Mac),
-  or tap it on a phone. `[[Note]]`, `[[Note|shown text]]`,
-  `[[folder/Note]]` and `[[Note#Heading]]` all work (the heading is not
-  scrolled to). As in Obsidian, the name is matched against file names in
+- A link opens the note it names: press it in Preview, or, for a wikilink in
+  Edit, `Ctrl`+click it (`Cmd`+click on a Mac) or tap it on a phone. `[[Note]]`,
+  `[[Note|shown text]]`, `[[folder/Note]]` and Markdown links such as
+  `[text](<../Old plans/Q4.md>)` all work, and so do mail and telephone addresses.
+  `[[Note#Heading]]`, `[[#Heading]]` in the same note, `[[Note#^block]]` and
+  `[text](<Q4 plan.md#week-2>)` go to that place in the note. A note embedded with
+  `![[Note]]` shows as a link to it. A link to a picture shows the picture, and
+  one to any other file opens it on GitHub, in a tab of its own.
+- As in Obsidian, the name in a wikilink is matched against file names in
   any case, `.md` is implied, and if two notes share a name the one with
-  the shortest path wins. A link to a note that does not exist yet asks
+  the shortest path wins. A Markdown link starts from the note's own folder
+  (`/` from the top of the repository); if no file is there, its name is looked
+  for in the same way. A link to a note that does not exist is grey, with a
+  dashed line; choosing it asks
   whether to create it (at the top of the repository, or in the link's
   folder, spelt as the folder already is), always as a `.md` note, so
   `[[Release 1.2]]` makes `Release 1.2.md`. Nothing is written until you
@@ -476,8 +494,8 @@ get current positions. If the Markdown library is unavailable, a notice explains
 why the outline cannot load; editing still works.
 
 Expand **Linked from** under a Markdown note to see notes that link to it.
-Wikilinks use the same resolution as opening a link; Markdown paths resolve
-relative to their source note. Reference-style links work too. Code, comments,
+Links count when they [lead to it](#using-it-with-an-existing-obsidian-vault),
+reference-style ones and wikilinks in properties too. Code, comments,
 image embeds and external links do not count. Drafts take precedence over
 saved text. Choose a result to open its source.
 On a small screen, Linked from collapses when the keyboard needs the space.

@@ -81,7 +81,7 @@ await c.close();
   t.check('the note is otherwise untouched', gh.files['joined.md'] === files['joined.md'].replace('- [ ] job', '- [x] job'));
   await H.preview(p, 'quote.md');
   t.check('a task in a quote beside a reference can be ticked', await p.locator('#pin-list blockquote input:enabled').count() === 1);
-  const same = await p.evaluate(() => [noteHeadings(editor.getValue()).length, document.querySelectorAll('#pin-list [data-note-heading]').length]);
+  const same = await p.evaluate(() => [noteHeadings(editor.getValue()).length, document.querySelectorAll('#pin-list :is(h1,h2,h3,h4,h5,h6)').length]);
   t.check('the outline and Preview count the same headings', same[0] === same[1] && same[1] === 1, same.join(' and '));
   t.check('a note linked only from a footnote counts as linked', await p.evaluate(text => linkedNotes(text, 'linked.md').has('Target.md'), files['linked.md']));
 

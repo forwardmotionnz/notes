@@ -1899,3 +1899,38 @@ The words of a search, as they are compared: in any case, with or without the ac
 
 The arrow keys lead from the find box through the list (folders, notes, the lines found, the offer to search) and back; Enter opens. The
    list is made anew whenever something in it changes: the row at the same place then has the focus.
+
+## N352
+
+The bar at the foot of a phone. On an iPhone the keyboard takes its room from the visual viewport alone
+   (https://developer.mozilla.org/en-US/docs/Web/API/Visual_Viewport_API), so it is known by its height: 130 pixels less than the most
+   there was while a field had the cursor, which is more than the browser's own bars ever take. The height counts the zoom, as pinching
+   makes the viewport smaller too. Not with a mouse: there a lower window is only a lower window. The bar is for a narrow, tall screen;
+   on its side a phone has no height to spare.
+
+## N353
+
+iOS brings up its keyboard only for a field that gets the cursor while the tap is being handled, and Today may have to ask GitHub first.
+   So a field nobody sees takes the cursor at once, and hands it on to the editor with whatever was typed meanwhile. It stands inside the
+   screen, or Safari would scroll the page to it. Not with a mouse, where the keys are always there, nor where nothing can be written.
+
+## N354
+
+Today looks on this device first: settings, template or daily note that the list of files does not have are not asked for, so it opens
+   without waiting, and without a signal. Before a note is begun for the day the list is brought up to date, and GitHub is asked for that
+   very file, as another device or an agent may have begun it. Without a signal the list decides; if the day was begun elsewhere all the
+   same, saving asks (N177), and both are kept.
+
+## N355
+
+One list for Recent and for Home: what others changed since it was last opened here comes first, as twenty opened notes used to push it
+   out. It is drawn with what is known at once, and again when GitHub has answered or the list of files changed. What a commit changed is
+   asked once: a commit never changes. At Home, with nothing to show, the line on how to begin stands instead.
+
+## N356
+
+The address names the open note and no other. When that note goes (deleted, or another repository chosen) its name goes too, or the next
+   reload would open it again. But only if it is that note's: a link to a note in another repository stays until that one is chosen, also
+   when a note of the same name is open here. A note that is not on GitHub and has no draft here is not opened: an empty page under its
+   name looked as if the words in it were lost. A new note nothing was written in leaves nothing behind, not even its tab, which would
+   open without its template.

@@ -126,8 +126,9 @@ const pwned = p => p.evaluate(() => window.__pwned || 0);
   delete gh.files[`${SVG}-missing.md`];   // deleted elsewhere since the list was read
   await p.evaluate(() => resetNoteReads());   // not on the device (N62): GitHub is the only place it can come from
   await pinTab(3);
-  t.check('an empty hostile pin is named as text', (await p.textContent('#crumb')).includes(`${SVG}-missing.md`),
-    await p.textContent('#crumb'));
+  // N66: no longer opened as an empty note under its name; the message names it.
+  t.check('a hostile pin that is gone is named as text', (await H.status(p)).includes(`${SVG}-missing.md is not in this repository`) && await p.locator('#status svg').count() === 0 && await pwned(p) === 0,
+    await H.status(p));
   await p.route('https://api.github.com/**/contents/**', r => r.request().url().includes('broken')
     ? r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: IFR }) })
     : r.fallback());

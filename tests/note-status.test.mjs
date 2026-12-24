@@ -27,7 +27,8 @@ if(exists){
  t.check('conflict remains visible',await q.textContent('#note-save-status')==='Not saved: conflict');
  await q.evaluate(()=>openFile('b.md'));t.check('new note does not inherit conflict or save time',await q.textContent('#note-save-status')==='Saved'&&await q.textContent('#note-save-time')==='');
  await q.click('#btn-preview');t.check('summary remains in Preview',await q.locator('#note-summary').isVisible());
- await q.evaluate(()=>openFile('missing.md'));
+ // N66: only one with a draft opens (here a new note emptied again); a name GitHub does not have is said to be missing.
+ await q.evaluate(()=>{localStorage.setItem(draftKey('missing.md'),JSON.stringify({text:'',sha:null}));return openFile('missing.md');});
  t.check('absent empty note is never called Saved',await q.textContent('#note-save-status')==='New note: not saved');
  t.check('and the header does not call it Saved either',!await q.evaluate(()=>{const b=document.getElementById('btn-save');return [b,...b.children].some(e=>getComputedStyle(e).visibility!=='hidden'&&e.getClientRects().length&&(e===b||/Saved/.test(e.textContent)||e.className==='dot'));}),await q.evaluate(()=>document.getElementById('btn-save').innerText));
  await H.setEditor(q,'first words');

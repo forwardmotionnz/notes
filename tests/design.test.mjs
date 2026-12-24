@@ -33,7 +33,7 @@ for (const width of [1280, 390]) {
   await p.keyboard.press('Escape');
   t.check(`${width}: Escape closes it and returns focus`, await p.locator('#note-menu').isHidden() &&
     await p.evaluate(() => document.activeElement.id === 'btn-more') && await p.getAttribute('#btn-more', 'aria-expanded') === 'false');
-  await p.click('#btn-more'); await p.mouse.click(5, 790);
+  await p.click('#btn-more'); await p.mouse.click(5, width === 390 ? 700 : 790);   // 700: the bar is below it (N66)
   t.check(`${width}: a click elsewhere closes it`, await p.locator('#note-menu').isHidden());
   await H.noteAction(p, '#btn-tags');
   t.check(`${width}: Tags shows the tag bar and is marked`, await p.locator('#tag-input').isVisible() && await p.getAttribute('#btn-tags', 'aria-checked') === 'true');

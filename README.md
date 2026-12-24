@@ -29,8 +29,8 @@ notes, no account needed, nothing saved.
    [No notes repository yet?](docs/guide.md#no-notes-repository-yet) Follow the two steps
    in Padgit to create one and let the app use it.
 3. Back in Padgit, choose your repository if asked, then press **Save** to
-   close settings. On a phone, open **☰ Files** first. Choose **+** *New note*
-   in the file list, give your note a name such as `Hello` and pick a folder
+   close settings. Choose **New note** (at the foot of the screen on a phone, the
+   **+** in the file list on a computer), give your note a name such as `Hello` and pick a folder
    if you like, write a few words and press **Save** at the top.
    Your note is now a plain file in your repository; you can edit it in
    Obsidian or on GitHub too.
@@ -51,6 +51,9 @@ and sign-in helper they run. Only use a copy whose owner you trust. To run your 
 - **Opens at once.** A copy of your notes stays on the device: they open and
   can be searched without waiting, and read without a signal. It goes when you
   sign out.
+- **One tap on a phone.** Home, Search, New note and Today are at the foot of the
+  screen. Today opens ready to type, and Home shows what others, an agent say,
+  changed since you last looked.
 - **Never overwrites anyone.** If a note changed elsewhere, changes to
   different lines are merged; otherwise you keep both versions.
 - **Checklists in any note.** Tick, edit, move and remove tasks in Preview,

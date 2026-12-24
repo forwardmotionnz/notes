@@ -292,7 +292,7 @@ async function device(gh, opts = {}) {
   const p = await H.page(ctx);
   await H.signIn(p);
   await p.waitForFunction(() => treeState === 'ok' && !pinScanning, null, { timeout: 30000 });
-  t.check('offline: the scan stops instead of trying every note', tries > 0 && tries <= 4, `${tries} tries`);
+  t.check('offline: the scan stops instead of trying every note', tries > 0 && tries <= 8, `${tries} tries`);   // four at a time; so does the home screen for its twenty (N66)
   offline = false;
   await p.click('#btn-refresh');
   await p.waitForFunction(() => treeState === 'ok' && !pinScanning, null, { timeout: 30000 });
@@ -313,7 +313,7 @@ async function device(gh, opts = {}) {
   await p.waitForFunction(() => /\d+ of 520/.test(document.getElementById('pin-help').textContent), null, { timeout: 30000 }).catch(() => {});
   const first = p.reads.filter(r => r.startsWith('n/')).length;
   t.check('large repository: stops while GitHub still answers 1,000 requests this hour', first > 350 && first < 400 && gh.allowance >= 990 && gh.allowance < 1000, `${first} read, ${gh.allowance} left`);
-  t.check('large repository: says the search is partial', new RegExp(`${first} of 520`).test(await p.textContent('#pin-help')), await p.textContent('#pin-help'));
+  const looked = +/(\d+) of 520/.exec(await p.textContent('#pin-help'))?.[1]; t.check('large repository: says the search is partial', looked <= first && looked >= first - 20, `${first} read, ${await p.textContent('#pin-help')}`);   // the home screen reads its twenty itself (N66)
   gh.allowance = 5000;
   await p.evaluate(() => { localStorage.removeItem('notes.pace'); }); // a minute later
   await p.reload();
@@ -332,7 +332,7 @@ async function device(gh, opts = {}) {
   await H.signIn(p);
   for (let i = 0; i < 200 && at.length < 400; i++) await p.waitForTimeout(100);
   await p.waitForTimeout(2500);
-  t.check('large repository: no more than 400 in a minute', at.length === 400, `${at.length} reads`);
+  t.check('large repository: no more than 400 in a minute, and the twenty of the home screen', at.length >= 400 && at.length <= 420, `${at.length} reads`);
   await p.evaluate(() => { const had = JSON.parse(localStorage.getItem('notes.pace')); had.at -= 61000; localStorage.setItem('notes.pace', JSON.stringify(had)); }); // a minute later
   await p.waitForFunction(() => treeState === 'ok' && files.length && !pinScanning, null, { timeout: 60000 });
   t.check('large repository: the rest in the next one, by itself', at.length === 540, `${at.length} reads`);

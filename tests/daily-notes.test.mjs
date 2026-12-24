@@ -59,8 +59,10 @@ for (const config of ['{bad',JSON.stringify({folder:'../outside'}),JSON.stringif
   t.check('bad configuration or missing template leaves editor alone',await p.evaluate(()=>!current));
   await ctx.close();
 }
+// N66: the list of files says whether there is a settings file; one that is there is read, so the scenes below have one.
+const settings={'.obsidian/daily-notes.json':'{}'};
 {
-  const {p,ctx}=await setup();
+  const {p,ctx}=await setup(settings);
   let release; const gate=new Promise(r=>release=r);
   let entered; const requested=new Promise(r=>entered=r);
   await p.route('**/contents/.obsidian/daily-notes.json?*',async route=>{entered();await gate;await route.fallback();});
@@ -85,7 +87,7 @@ for (const config of ['{bad',JSON.stringify({folder:'../outside'}),JSON.stringif
   await ctx.close();
 }
 {
-  const {p,ctx}=await setup();
+  const {p,ctx}=await setup(settings);
   await p.route('**/contents/.obsidian/daily-notes.json?*',route=>route.abort());
   await today(p);
   t.check('offline config read leaves no invented daily note',await p.evaluate(()=>!current));
@@ -97,7 +99,7 @@ for (const config of ['{bad',JSON.stringify({folder:'../outside'}),JSON.stringif
   await ctx.close();
 }
 {
-  const {p,ctx}=await setup();
+  const {p,ctx}=await setup(settings);
   let release,entered; const gate=new Promise(r=>release=r), requested=new Promise(r=>entered=r);
   await p.route('**/contents/.obsidian/daily-notes.json?*',async route=>{entered();await gate;await route.fallback();});
   const opening=p.evaluate(()=>todayNote()); await requested;

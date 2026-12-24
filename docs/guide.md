@@ -76,8 +76,9 @@ the choice in this browser and keeps it after sign-out. Phone text stays at
 least 16 pixels to avoid focus zoom.
 
 Opening a note updates the address. Bookmark or copy it to return after
-sign-in; choose the same repository and branch in Settings. Browser Back and
-Forward (or Alt+← and Alt+→) and phone back gestures move between notes.
+sign-in; choose the same repository and branch in Settings. If the note has been
+renamed or deleted since, Padgit says so. Browser Back and Forward (or Alt+← and
+Alt+→) and phone back gestures move between notes, and back to the home screen.
 Leaving still saves edits or keeps their draft. Filenames are in the address
 fragment (not sent to the static host), and may remain in browser history.
 
@@ -98,6 +99,21 @@ save in this open note shows its time. Word count counts whitespace-separated
 parts of the Markdown source, including frontmatter and Markdown markers.
 If browser storage is full or blocked, the line says the local copy is
 unavailable; save or copy your text before closing the page.
+
+## The home screen, and the bar on a phone
+
+On a phone, **Home**, **Search**, **New note** and **Today** are at the foot of
+the screen, one tap away. The bar makes room for the keyboard while you type. A
+computer, or a phone on its side, has the same things beside Files.
+
+**Home** is what you see when no note is open: your pinned notes; the notes others
+changed since you last looked (an agent, say), with their first words, when and by
+whom; and the ones you used last. Choose one to open it. Going Home saves what you
+typed, and open notes keep their tabs. On a computer it shows before the first note
+is opened and after the last tab is closed.
+
+**Today** and a new note open ready to type, after the last words. You can start
+typing while Today is still being fetched: the words go into it.
 
 ## No notes repository yet
 
@@ -121,7 +137,10 @@ elsewhere creates a differently named one, the app follows it and says so.
 
 ## Writing, saving and organising
 
-**Today** (the calendar beside the find box) opens your daily note using your device's local date.
+**Today** (at the foot of the screen on a phone, the calendar beside the find box
+on a computer) opens your daily note, by your device's own date, with the cursor
+after the last words. Without a signal it opens the copy on the device, or begins
+the day's note, which is saved when the signal is back.
 Without Obsidian settings it uses `Daily/YYYY-MM-DD.md`. If your vault has
 `.obsidian/daily-notes.json`, Padgit reads its folder, format and template
 without changing that file. An empty folder means the repository root.
@@ -153,8 +172,8 @@ invalid settings show an explanation and leave the current note alone.
   list, one at a time, and tapping it again closes it.
   While you scroll a long folder, the folders it is in stay at the top of
   the list, so you can always see where a note is
-- **New note** (the **+** beside the find box) asks for a name and a folder: it starts in the folder of the
-  note you have open, lists every folder in the repository, and offers **New
+- **New note** (at the foot of the screen on a phone, and the **+** beside the
+  find box) asks for a name and a folder: it starts in the folder of the note you have open, lists every folder in the repository, and offers **New
   folder…** for one that does not exist yet (it is made when the note is first
   saved). The line underneath shows exactly where the note will go; if a note
   with that name is already there, it offers to open it instead. Each folder
@@ -529,18 +548,19 @@ Simple YAML tag lists and scalar tags are supported. Complex or ambiguous
 frontmatter must be edited in the source; the tag controls explain this without
 rewriting it. No tag index is written into your repository or browser storage.
 
-Open the **Recent** tab above Files for recently opened notes and repository changes,
-with the first heading, a short preview and a time. Local drafts take precedence.
-The list reads history only when expanded: up to 10 commits, the first 100 files
-in each commit and 20 notes. It is a bounded view, not a complete activity log.
-Close and reopen it to refresh. Missing history or previews are labelled.
+The **Recent** tab above Files, and the [home screen](#the-home-screen-and-the-bar-on-a-phone),
+list recently opened notes and repository changes, with the first heading, a short
+preview and a time. Notes others changed since you last opened them come first. Local
+drafts take precedence. History is read only where the list shows: up to 10 commits,
+the first 100 files in each commit and 20 notes. It is a bounded view, not a complete
+activity log. It keeps up with the file list. Missing history or previews are labelled.
 
 Open notes have tabs above the editor and Preview. Reopening a note selects
 its tab, and shows the note where you left it, also after Back or opening
 Padgit again. Use **×** to close a tab; unsaved text stays in its draft. The last
 12 open tabs are remembered for this browser's current repository and branch.
-On phones, expand **Open notes** to choose or close one. Closing the last tab
-leaves the editor empty; it does not delete a file.
+On phones, swipe them sideways. Closing a tab does not delete a file; closing the
+last one leads to the home screen.
 
 ## Adding images
 

@@ -23,7 +23,7 @@ const toggle = async p => { await p.click('#btn-preview'); await H.still(p); awa
 const caret = p => p.evaluate(() => { const c = editor.getCursor(), l = editor.getLine(c.line); return { line: c.line, ch: c.ch, len: l.length, text: l, end: editor.indexFromPos(c) === editor.getValue().length, shown: (() => { const r = editor.cursorCoords(c, 'window'), b = document.querySelector('.CodeMirror-scroll').getBoundingClientRect(); return r.top >= b.top - 1 && r.bottom <= b.bottom + 1; })() }; });
 const near = (a, b, by) => a !== null && b !== null && Math.abs(a - b) <= by;
 
-for (const [name, opts] of [['computer', {}], ['phone', { viewport: { width: 390, height: 760 }, touch: true }]]) {
+for (const [name, opts] of [['computer', {}], ['phone', { viewport: { width: 390, height: 811 }, touch: true }]]) {   // 811: 760 for the note as before, and the bar (N66)
   const gh = H.fakeGitHub({ files: { ...FILES } }), c = await H.context(gh, opts), modes = await H.realEditor(c), p = await H.page(c); p.setDefaultTimeout(6000);
   await H.signIn(p); await modes(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning);
 
@@ -420,7 +420,7 @@ for (const [name, opts] of [['computer', {}], ['phone', { viewport: { width: 390
   // The end of the note put back in place, its photos still on their way, and a callout folded open there.
   const c = await H.context(gh, { viewport: { width: 390, height: 760 }, touch: true }), gates = {}; let open = true; await c.route(/\/contents\/pic\d+\.png/, async r => { const n = +/pic(\d+)/.exec(r.request().url())[1]; if (!open) await new Promise(d => { gates[n] = d; }); return r.fallback(); });
   const p = await H.page(c); p.setDefaultTimeout(6000); await H.signIn(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); await p.evaluate(() => { ui.spots = { [draftKey('Trip.md')]: 1e6 }; ui.tabs = ui.tabs; }); open = false;
-  await p.evaluate(() => openFile('Other.md')); await p.waitForFunction(() => current?.path === 'Other.md'); await H.preview(p, 'Trip.md'); await p.evaluate(() => { const t = editor.getValue(); showSpot({ at: t.length + .5, y: 600, text: t }); }); await H.settle(p, 100);
+  await p.evaluate(() => openFile('Other.md')); await p.waitForFunction(() => current?.path === 'Other.md'); await H.preview(p, 'Trip.md'); await p.evaluate(() => { const t = editor.getValue(); showSpot({ at: t.length + .5, y: 500, text: t }); }); await H.settle(p, 100);   // 500 of the 544 there are above the bar (N66)
   await p.click('#preview summary'); await H.settle(p, 100); const was = await at(p, 'bus and boat'); for (let i = 0; i < 40 && !gates[0]; i++) await p.waitForTimeout(25); gates[0]?.(); await p.waitForFunction(() => document.querySelectorAll('#pin-list img').length > 0); await H.settle(p, 200); const now = await at(p, 'bus and boat');
   t.check('a callout folded open while photos load stays under the finger', was !== null && near(was, now, 2), `${was} then ${now}`); await c.close();
 }

@@ -50,7 +50,7 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   const { gh, c, p } = await device({ 'a.md': '# Alpha\n\nfirst words\n', 'sub/b.md': '---\npinned: true\n---\n# Beta\n\nneedle here\n', 'c.txt': 'plain text',
     '.secret/x.md': 'hidden words', 'big.md': 'x'.repeat(1024 * 1024 + 1), 'pic.png': 'png' });
   let k = await kept(p); const got = await texts(p) || [];
-  t.check('the text of every Markdown note is on the device', got.length === 2 && got.includes(gh.files['a.md']) && got.includes(gh.files['sub/b.md']), JSON.stringify(got).slice(0, 200));
+  t.check('the text of every Markdown note is on the device, and of a text file whose first words the home screen shows; nothing else', got.length === 3 && ['a.md', 'sub/b.md', 'c.txt'].every(f => got.includes(gh.files[f])), JSON.stringify(got).slice(0, 200));
   t.check('each under its version, which names its content', !!k && k[gh.sha('a.md')] === gh.files['a.md']);
   t.check('and the list of files', !!k?.list && JSON.stringify(k.list).includes('sub/b.md'));
   await p.evaluate(() => openFile('a.md')); await open(p, 'a.md');

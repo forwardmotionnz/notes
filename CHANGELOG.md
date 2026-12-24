@@ -10,6 +10,9 @@ owner reported the real-phone and real-GitHub checks completed on 2026-09-27 (th
 in the [development ledger](docs/dev/MVP.md)).
 
 ### Added
+- **On a phone, Home, Search, New note and Today are one tap away**, in a bar at the foot of the screen that makes room for the keyboard while you type.
+- **Home**: what you see when no note is open. Your pinned notes, what others (an agent, say) changed since you last looked, with the first words, when and by whom, and the notes you used last. Browser Back leads there from the first note, and closing the last tab does too.
+- **Today** and a new note open ready to type, after the last words. Today does not wait for GitHub when the note is on the device, takes what you type while it is still being fetched, and can begin the day without a signal; the note is saved when the signal is back.
 - A copy of your notes on this device. The app opens at your last note, and every other note opens, at once; without a signal they can be read and searched. GitHub is still asked each time: a newer version takes the place of the one shown, in the same place on the page, and never over words you have not saved. The copy goes when you sign out, and **Settings → Keep a copy of my notes on this device** turns it off.
 - When the signal comes back Padgit notices by itself, saves what you wrote meanwhile and puts it together with changes made elsewhere. A note left with words that are not saved yet says *(unsaved)* on its tab.
 - A note that was moved or renamed on GitHub while you had it open stays open under its new name.
@@ -139,6 +142,12 @@ in the [development ledger](docs/dev/MVP.md)).
   result.
 
 ### Fixed
+- An address whose note was renamed or deleted (a bookmark, Back, a reload after deleting the open note) says so. It used to open an empty page under the note's name, as if the words in it were lost.
+- **Recent** shows the notes others changed first. Once twenty notes had been opened on a device, changes to any other were missing from it.
+- A new note left without a word written no longer keeps a tab, which opened as an empty page without its template. **Discard** on a new note closes it.
+- Messages stay long enough to be read, and *Opening…* or *Saving…* stay while it goes on.
+- Without a signal, a search and the lists look through what is on the device at once; they used to try every other note one by one.
+- Choosing another repository with a note open no longer says that a link belongs elsewhere.
 - A box ticked, or a task edited, removed or brought back with **Undo**, while the note had changed on GitHub (an agent at work, another device) goes into the newer version, as a save does. It used to be refused, the box sprang back, and the words of an edited task seemed gone. Only when the same line was changed there are you asked to look, with your words in the note, not saved yet.
 - Changes to lines next to each other, one here and one on another device, are put together: two people ticking boxes one below the other in a shared list no longer meet a conflict.
 - What you are reading in **Preview** stays where it is on the screen when the note changes around it: a tick, the star, **Clear done**, a version from GitHub or from **History**, photos that arrive late on an iPhone. A callout you folded open stays open when you tick a box in it.

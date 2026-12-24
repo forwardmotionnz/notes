@@ -101,7 +101,7 @@ for (const [w, h, touch] of [[1280, 800, false], [390, 844, true]]) {
   const ctx = await H.context(gh, { noCdn: true }); const p = await H.page(ctx); await H.signIn(p); p.setDefaultTimeout(5000);
   await p.waitForFunction(() => /repository is empty/i.test(document.getElementById('tree').textContent));
   t.check('an empty repository points to + (New note) beside the find box', /\+ \(New note\), beside the find box/.test(await p.textContent('#tree')), await p.textContent('#tree'));
-  t.check('the empty note area says the same', /\+ \(New note\) beside the find box/.test(await p.textContent('#placeholder')));
+  t.check('the empty note area says the same', /\+ \(New note\), beside the find box/.test(await p.textContent('#placeholder')));
   await ctx.close();
 }
 await H.stop();

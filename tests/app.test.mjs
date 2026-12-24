@@ -409,8 +409,9 @@ const editTask = async (p, from, to) => {
   await p.waitForFunction(() => treeState === 'ok');
   t.check('a pin whose note does not exist is not listed', await listed() === 0);
   await p.evaluate(() => openFile('scratch.md'));   // as a link to it does
-  await p.waitForFunction(() => current?.path === 'scratch.md');
-  t.check('missing pin opens as an empty note', (await H.editorValue(p)) === '' && !('scratch.md' in gh.files), await p.textContent('#crumb'));
+  // N66 (it changes N37, where it opened as an empty note, as if its words were lost).
+  t.check('a note that is not there is not opened as an empty one: it says so', /^scratch\.md is not in this repository/.test(await H.status(p)) && await p.evaluate(() => !current) && !('scratch.md' in gh.files), await H.status(p));
+  await p.evaluate(() => startNote('scratch.md', ''));
   await H.saveNote(p, 'scratch.md', '- [ ] first\n');
   await H.settle(p, 400);
   t.check('saving creates the file', gh.files['scratch.md'] === '- [ ] first\n');

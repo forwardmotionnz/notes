@@ -8,7 +8,7 @@ const Q4 = `---\ntags: [work]\n---\n# Quarter four\n\nIntro.\n\n${words(20)}\n##
 const LINKS = {   // what is written: where it leads, the heading or line it goes to
   '[rel](Plans/Q4.md)': ['Area/Plans/Q4.md'], '[noext](Plans/Q4)': ['Area/Plans/Q4.md'], '[dot](./Plans/Q4.md)': ['Area/Plans/Q4.md'], '[titled](Plans/Q4.md "Quarter four")': ['Area/Plans/Q4.md'],
   '[angle](<Plans/My plan (old).md>)': ['Area/Plans/My plan (old).md'], '[escaped](Plans/My%20plan%20%28old%29.md)': ['Area/Plans/My plan (old).md'],
-  '[root](/Top.md)': ['Top.md'], '[up](../Top.md)': ['Top.md'], '[byname](Deep.md)': ['Other/Deep.md'], '[percent](100%.md)': ['Area/100%.md'], '[refer][r]': ['Top.md'], '<a href="../Top.md">html</a>': ['Top.md'],
+  '[root](/Top.md)': ['Top.md'], '[topmost](/Twin.md)': ['Twin.md'], '[dots](./Deep.md)': ['Other/Deep.md'], '[up](../Top.md)': ['Top.md'], '[byname](Deep.md)': ['Other/Deep.md'], '[percent](100%.md)': ['Area/100%.md'], '[refer][r]': ['Top.md'], '<a href="../Top.md">html</a>': ['Top.md'],
   '[[../Top|wikiup]]': ['Top.md'], '[[Q4|wiki]]': ['Area/Plans/Q4.md'], '[[./Twin|beside]]': ['Area/Twin.md'], '[[Twin|the shortest]]': ['Twin.md'], '[twin](Twin.md)': ['Area/Twin.md'],
   '[[Q4#Week 2|to week]]': ['Area/Plans/Q4.md', 'Week 2'], '[[q4#week 3#tasks|to later tasks]]': ['Area/Plans/Q4.md', 'Tasks', 1], '[slug](Plans/Q4.md#week-2)': ['Area/Plans/Q4.md', 'Week 2'],
   '[slug two](Plans/Q4.md#tasks-1)': ['Area/Plans/Q4.md', 'Tasks', 1], '[spaced](Plans/Q4.md#Week%203)': ['Area/Plans/Q4.md', 'Week 3'], '[accents](Plans/Q4.md#résumé--whats-next)': ["Area/Plans/Q4.md", "Résumé & what's next?"],
@@ -70,17 +70,29 @@ for (const phone of [false, true]) {
 }
 
 { // Notes that do not exist.
-  const { gh, c, p, show, link, follow, at } = await open({ 'Area/New.md': '[[Not yet]] [[Q4]] [gone](Plans/Gone.md) [rel](Plans/Q4.md) [away](../../secret.md) [folder](Plans/) [[../../out|out]]\n' });
+  const { gh, c, p, show, link, follow, at } = await open({ '.github/agents.md': '# Not shown\n', 'Area/New.md': '[[Not yet]] [[Q4]] [gone](Plans/Gone.md) [rel](Plans/Q4.md) [away](../../secret.md) [folder](Plans/) [[../../out|out]] [hidden](/.github/agents.md) [plans](Plans) [photo](Plans/none.png)\n' });
   await show('Area/New.md'); const missing = () => p.$$eval('#pin-list a.missing', l => l.map(a => a.textContent)); t.check('links to notes that do not exist look different', (await missing()).slice(0, 2).join() === 'Not yet,gone' && !(await missing()).includes('Q4') && !(await missing()).includes('rel'), String(await missing()));
   const look = await p.evaluate(() => [...document.querySelectorAll('#pin-list a')].slice(0, 2).map(a => { const s = getComputedStyle(a); return [s.color, s.textDecorationStyle, a.title]; })); t.check('to the eye and in words', look[0][0] !== look[1][0] && look[0][1] !== look[1][1] && /not in this repository/i.test(look[0][2]) && !look[1][2], JSON.stringify(look));
   await link('gone').click(); await H.settle(p, 100); t.check('pressing one asks whether to create it, and no means no', p.asked.length === 1 && /“Gone/.test(p.asked[0]) && await at() === 'Area/New.md', JSON.stringify(p.asked));
-  for (const n of ['away', 'folder', 'out']) { await link(n).click(); await H.settle(p, 60); t.check(`${n}: not a place for a note: nothing is asked`, p.asked.length === 1 && /not a place/i.test(await H.status(p)), await H.status(p)); }
+  for (const n of ['away', 'folder', 'out', 'hidden']) { await link(n).click(); await H.settle(p, 60); t.check(`${n}: not a place for a note: nothing is asked`, p.asked.length === 1 && /not a place/i.test(await H.status(p)), await H.status(p)); }
+  await link('photo').click(); await H.settle(p, 60); t.check('a picture that is not there: no note is offered in its place', p.asked.length === 1 && /none\.png is not in this repository/.test(await H.status(p)), JSON.stringify([p.asked, await H.status(p)]));
+  await link('plans').click(); await H.settle(p, 60); t.check('the name of a folder is no note', p.asked.length === 2 && /“Plans”/.test(p.asked[1]) && await at() === 'Area/New.md', JSON.stringify([p.asked, await at()]));
   p.answer = true; t.check('yes makes it where the link says, from the note\'s own folder', await follow('gone', 'Area/Plans/Gone.md'), await at()); await H.setEditor(p, '# Gone\n\nHere now.\n'); await p.evaluate(() => { current.touched = true; saveCurrent(); }); await p.waitForFunction(() => !saving && !dirty()); t.check('and saves there', 'Area/Plans/Gone.md' in gh.files);
   await show('Area/New.md'); t.check('the link to it is an ordinary one from then on', (await missing()).join().startsWith('Not yet') && !(await missing()).includes('gone'), String(await missing()));
   gh.files['Not yet.md'] = '# Now\n'; gh.touch('agent'); await p.evaluate(() => refreshTree()); await p.waitForFunction(() => treeState === 'ok' && !!fileAt('Not yet.md')); await H.settle(p, 100);
   t.check('also when an agent has made it meanwhile, without opening the note again', !(await missing()).includes('Not yet') && await at() === 'Area/New.md', String(await missing()));
   delete gh.files['Area/Plans/Q4.md']; gh.touch('agent'); await p.evaluate(() => refreshTree()); await p.waitForFunction(() => !fileAt('Area/Plans/Q4.md')); await H.settle(p, 100); t.check('and when one has gone', (await missing()).includes('Q4') && (await missing()).includes('rel'), String(await missing()));
   t.check('missing: no page errors', p.errors.length === 0, p.errors.join(' | ')); await c.close();
+}
+
+{ // Another note opened before the one a link leads to is there: that one's heading is not looked for in this one.
+  const { c, p, show, link, at } = await open(); await show('Area/Home.md'); await p.evaluate(() => { noteReadCache.clear(); Cache.prototype.match = () => Promise.resolve(); }); let go; const gate = new Promise(r => { go = r; }); await c.route(/\/contents\/Area\/Plans\/Q4\.md/, async r => { await gate; return r.fallback().catch(() => {}); });
+  await link('to week').click(); await p.evaluate(() => openFile('Top.md')); await p.waitForFunction(() => current?.path === 'Top.md' && !openingPath); go(); await H.settle(p, 500); t.check('a link followed, and another note opened before it is there: nothing is looked for in that one', await at() === 'Top.md' && !/heading/i.test(await H.status(p)) && p.errors.length === 0, JSON.stringify([await at(), await H.status(p), p.errors])); await c.close();
+}
+
+{ // Only part of the list, as GitHub gives it for a very large repository: what is not in it may be there all the same. https://docs.github.com/en/rest/git/trees
+  const gh = H.fakeGitHub({ files: files({ 'Area/New.md': '[[Not yet]] [[Q4]]\n' }) }), c = await H.context(gh), p = await H.page(c); gh.truncate = ['Area/Plans/Q4.md']; await H.signIn(p); await p.waitForFunction(() => treeState === 'ok' && files.truncated); await H.preview(p, 'Area/New.md');
+  t.check('with part of the list, no link is called missing', await p.locator('#pin-list a').count() === 2 && await p.locator('#pin-list a.missing').count() === 0); await c.close();
 }
 
 { // Before the list of notes is there, nothing is called missing.
@@ -90,11 +102,11 @@ for (const phone of [false, true]) {
 }
 
 { // Embedded notes, pictures and other files.
-  const { c, p, show, link, follow, place, at } = await open({ 'Area/pic.png': PIC, 'Area/files/Report.pdf': '%PDF', 'Area/Mix.md': '![[Q4]]\n\n![[Q4#Week 2]]\n\n![[Q4|as named]]\n\n![[pic.png]]\n\n![[Nowhere]]\n\n[[pic.png|see it]] [[Report.pdf|wiki file]] [file](files/Report.pdf) ![[Report.pdf]]\n' });
+  const { c, p, show, link, follow, place, at } = await open({ 'Area/pic.png': PIC, 'pic.png': PIC, 'Area/files/Report.pdf': '%PDF', 'Area/Mix.md': '![[Q4]]\n\n![[Q4#Week 2]]\n\n![[Q4|as named]]\n\n![[pic.png]]\n\n![[Nowhere]]\n\n[[pic.png|see it]] [[Report.pdf|wiki file]] [file](files/Report.pdf) ![[Report.pdf]]\n' });
   await show('Area/Mix.md'); await p.locator('#pin-list img').waitFor(); t.check('a note embedded shows as a link to it', await link('Q4').count() === 1 && await link('Q4 > Week 2').count() === 1 && await link('as named').count() === 1, await p.textContent('#pin-list'));
   t.check('a picture embedded still shows', await p.locator('#pin-list img').count() === 1); t.check('one that does not exist is a missing link', await p.locator('#pin-list a.missing').allTextContents().then(l => l.join()) === 'Nowhere');
   await follow('Q4 > Week 2', 'Area/Plans/Q4.md'); await H.settle(p, 60); t.check('and leads to its heading', (await place()).words === 'Week 2'); await show('Area/Mix.md');
-  await link('see it').click(); await p.waitForFunction(() => document.getElementById('image-view').open); t.check('a link to a picture shows it', (await p.textContent('#iv-title')) === 'pic.png' && await at() === 'Area/Mix.md'); await p.evaluate(() => document.getElementById('image-view').close());
+  await p.evaluate(() => { const was = openImage; window.openImage = path => { window.shown = path; return was(path); }; }); await link('see it').click(); await p.waitForFunction(() => document.getElementById('image-view').open); t.check('a link to a picture shows it', (await p.textContent('#iv-title')) === 'pic.png' && await at() === 'Area/Mix.md'); t.check('the one beside the note, not its namesake at the top', await p.evaluate(() => window.shown) === 'Area/pic.png', await p.evaluate(() => window.shown)); await p.evaluate(() => document.getElementById('image-view').close());
   await c.route('https://github.com/**', r => r.fulfill({ contentType: 'text/html', body: 'GitHub' })); for (const n of ['wiki file', 'file', 'Report.pdf']) { const [tab] = await Promise.all([c.waitForEvent('page', { timeout: 2000 }).catch(() => null), link(n).click()]); if (tab) await tab.waitForLoadState().catch(() => {}); t.check(`${n}: a file the app cannot show opens on GitHub, in its own tab`, !!tab && /^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[^/]+\/Area\/files\/Report\.pdf$/.test(tab.url()) && await tab.evaluate(() => !window.opener) && await at() === 'Area/Mix.md', tab ? tab.url() : 'no tab'); if (tab) await tab.close(); }
   t.check('files: no page errors', p.errors.length === 0, p.errors.join(' | ')); await c.close();
 }

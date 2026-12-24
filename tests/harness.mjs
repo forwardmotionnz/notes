@@ -540,13 +540,15 @@ export async function context(gh, opts = {}) {
       // the tree array exceeded our maximum limit."
       // https://docs.github.com/en/rest/git/trees#get-a-tree
       const shown = Object.keys(listed).filter(k => !(gh.truncate || []).includes(k));
+      // In the order git keeps them, a folder as its name and a slash: https://git-scm.com/docs/git-fsck (treeNotSorted).
+      const inOrder = (a, b) => Buffer.compare(...[a, b].map(e => Buffer.from(e.path + (e.type === 'tree' ? '/' : ''))));
       return json({ truncated: !!(gh.truncate && gh.truncate.length), tree: [
         ...[...dirs].map(d => ({ path: d, type: 'tree' })),
         // Tree entries carry the blob's size in bytes:
         // https://docs.github.com/en/rest/git/trees#get-a-tree
         ...shown.map(k => ({ path: k, mode: (gh.modes || {})[k] || '100644', type: 'blob', sha: gh.shaOf(listed[k], gh.raw[k]),
           size: Buffer.byteLength(listed[k], gh.raw[k] ? 'latin1' : 'utf-8') })),
-      ]});
+      ].sort(inOrder) });
     }
     // Get a blob: GET /repos/{owner}/{repo}/git/blobs/{file_sha}. "The content in the
     // response will always be Base64 encoded", blobs up to 100 MB; fields sha, url,
@@ -589,10 +591,14 @@ export async function context(gh, opts = {}) {
           if (status) changed.push({ sha: status === 'removed' ? null : blob(c.files[f]), filename: f, status, additions: 0, deletions: 0, changes: 0,
             blob_url: '', raw_url: '', contents_url: '' });
         }
-        // A file removed and one added with the same content is a move: GitHub detects it as
-        // "renamed" with previous_filename (diff-entry schema).
+        // A file removed and one added with much the same content is a move: "renamed", with previous_filename
+        // (diff-entry schema). git's own measure: "The default similarity index is 50%"
+        // (https://git-scm.com/docs/git-diff, -M), counted in lines, or in pieces of 64 bytes of a longer one.
+        const pieces = s => { const out = new Map(); for (const x of s.match(/[^\n]{0,63}\n|[^\n]{1,64}/g) || []) out.set(x, (out.get(x) || 0) + x.length); return out; };
+        const alike = (a, b) => { const x = pieces(a), y = pieces(b); let same = 0; for (const [k, n] of x) same += Math.min(n, y.get(k) || 0); return same >= Math.max(a.length, b.length) / 2; };
         for (const gone of changed.filter(f => f.status === 'removed')) {
-          const moved = changed.find(f => f.status === 'added' && c.files[f.filename] === before[gone.filename]);
+          const same = f => f.status === 'added' && c.files[f.filename] === before[gone.filename], near = f => f.status === 'added' && alike(before[gone.filename], c.files[f.filename]);
+          const moved = changed.find(same) || changed.find(near);
           if (moved) { moved.status = 'renamed'; moved.previous_filename = gone.filename; changed.splice(changed.indexOf(gone), 1); }
         }
         // "pagination link headers for the remaining files, up to a limit of 3000": page and per_page apply to files.

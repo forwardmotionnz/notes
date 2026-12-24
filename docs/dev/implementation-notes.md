@@ -1824,8 +1824,9 @@ A heading is found by its letters and digits alone: Obsidian leaves the punctuat
 The links in a note's text: where each address begins and ends, what it says, and whether it is a wikilink, a picture's or in the
    properties. The app's own Markdown parser decides what is a link: each address that might be one gets a mark (a word that is in no
    note), the marked text is parsed, and only the marks that come out as an address count. So a link in code, in a comment (%% or
-   <!-- -->) or after a backslash is left alone, as Preview leaves it. The mark ends in a letter, so that no digit of the text joins its
-   number. Found once each, in the order of the text.
+   <!-- -->) or after a backslash is left alone, as Preview leaves it. A %% that is never closed ("100%% sure") begins no comment, and
+   wikilinks between HTML tags are links, as in Preview; in `[[1]](Old.md)` the address is the round one. The mark ends in a letter, so
+   that no digit of the text joins its number. Found once each, in the order of the text.
 
 ## N342
 
@@ -1838,7 +1839,7 @@ A note's text after a note moved. A link that led to it leads to it still; in th
 
 ## N343
 
-Every note that changes when one moves, for the same commit: the list is GitHub's at that commit, not the one on screen, and a text is
+Every note that changes when one moves, for the same commit, and what does the same to a text that is not saved yet (the open note's): the list is GitHub's at that commit, not the one on screen, and a text is
    used only if it has the hash that list gives. The notes on this device cost nothing; of the others at most 300 are fetched, and the
    message says how many were not looked at. A file that points to another (mode 120000) is not a text. If GitHub says the
    branch moved on meanwhile, all of it is done again on the new commit.
@@ -1863,8 +1864,8 @@ At most 400 notes a minute are downloaded to fill the copy, over all tabs, visit
 
 ## N346
 
-A new list and the open note: a newer version is fetched (N326); a note that is gone closes, unless its version is now in the list under
-   a name that was not there before: then it was moved, and stays open there. Not while a task's words are being written: the field
+A new list and the open note: a newer version is fetched (N326); a note that is gone closes, unless it was moved (N358): then it stays
+   open in its new place, with the words not saved yet. If GitHub cannot say where it went, nothing changes: the next look asks again. Not while a task's words are being written: the field
    would go, and the words with it. A list that says nothing new is not drawn again.
 
 ## N347
@@ -1943,3 +1944,236 @@ The address names the open note and no other. When that note goes (deleted, or a
    refused, nothing changes. A service worker answers only what it says it will
    (https://developer.mozilla.org/en-US/docs/Web/API/FetchEvent/respondWith); requests to GitHub and the broker, with their tokens,
    are none of it.
+
+## N358
+
+Where a note went that is no longer at its path: its new path, or "" if it was deleted. The last commit that touched the old path says so:
+   GitHub names a file's old place there (`previous_filename`) while at least half of the text is the same, as git does
+   (https://git-scm.com/docs/git-diff, -M), and a move made here says it in its message, however much its links changed. The text's hash
+   alone does not tell: a move changes the note's own links. If the new place is not in the list either, the same is asked of that one.
+   A commit that neither moves nor removes the note is an answer from before it went: that is an error, not a deletion. The same look
+   leads an old address, a tab or unsaved words of a moved note to its new place, and keeps moved notes out of Recently deleted.
+
+## N359
+
+only when open: off-screen, its shadow fell on the note's left edge
+
+## N360
+
+while finding, the room is for what is found: with a keyboard up, a phone had three lines for it
+
+## N361
+
+The arrow of what folds: to the side when shut, down when open
+
+## N362
+
+beyond what fits in half the list: scrolls like any row
+
+## N363
+
+block: a flex button centres its text and shows no ellipsis
+
+## N364
+
+Errors are easy to miss in a status line: they stand out.
+
+## N365
+
+room for a finger, without reaching the text or the next row
+
+## N366
+
+N58: on paper, the whole note without the app around it
+
+## N367
+
+N46: most people new to Padgit have no GitHub account yet.
+
+## N368
+
+In the form, so first run shows only its two steps (B2).
+
+## N369
+
+Numbered comments refer to docs/dev/implementation-notes.md.
+
+## N370
+
+other keys may lie there from before the choice was changed
+
+## N371
+
+Back from GitHub: what this tab wrote down before it left, once
+
+## N372
+
+Repositories as GitHub describes them, made into the choices in settings; failed: how many accounts could not be asked
+
+## N373
+
+texts in memory come without a pause: let the page answer
+
+## N374
+
+By its first bytes, whatever its name says; "" when it is not a picture that can be shown
+
+## N375
+
+One commit that writes one file, its content in Base64; answers with the sha of what it wrote
+
+## N376
+
+As the editor holds it: lines end in \n, and a note that is only properties has a line to type on under them.
+
+## N377
+
+full: nothing more is fetched for it, and no old list stays
+
+## N378
+
+no signal: only what is on this device, without trying each
+
+## N379
+
+As the editor has it: no byte-order mark, and every line ending "\n"
+
+## N380
+
+Whether that is still being found out; says so if it is.
+
+## N381
+
+The line with the most of the words: before the properties, and the first of its like.
+
+## N382
+
+Matches the words in a line written out in full (NFD), accents and all.
+
+## N383
+
+The notes called that first, then those with the words in one line.
+
+## N384
+
+A note that was found, and the line its words are in: choosing either opens it there.
+
+## N385
+
+To the line the words of a search are in: looked for again, as the note may have changed since.
+
+## N386
+
+with nothing selected, "delete" would take the letter before
+
+## N387
+
+not what a link can hold: the words stay, the link goes after them
+
+## N388
+
+in the plain editor, Tab moves on from an item that cannot move
+
+## N389
+
+finished, and not read yet: no need to let go of the keyboard
+
+## N390
+
+front: lines of properties still to come; -1 before the first line
+
+## N391
+
+The library knows tick boxes, but not in a quote or a callout.
+
+## N392
+
+The library's own editing area has no name or role for a screen reader.
+
+## N393
+
+The cursor as a place in the text; given a place, puts it there.
+
+## N394
+
+Puts a note in the editor; replace: Back does not lead to the one before.
+
+## N395
+
+With no note open: the pinned notes, what others changed, and the notes of late.
+
+## N396
+
+Nothing typed is lost by leaving: it is saved, or kept in this browser.
+
+## N397
+
+the same note again (Discard, keep my copy): leave Files as it is
+
+## N398
+
+Before each line and in its place: what this side has there. [] adds nothing, but nobody else may add there.
+
+## N399
+
+A list of paths kept for this repository alone, and its paths again.
+
+## N400
+
+not there: deleted by this change, or not yet made (or moved here)
+
+## N401
+
+what Preview shows: the note, its text, and what else it depends on
+
+## N402
+
+A footnote ends where a paragraph would, or at the next footnote.
+
+## N403
+
+A number goes to its footnote, and the footnote's goes back.
+
+## N404
+
+A link to a note that is not there looks different; seen to again whenever the list of files changes.
+
+## N405
+
+N38: the text edits in place; the rest waits in the task's ⋯ menu.
+
+## N406
+
+A menu closes when focus leaves it; the arrow keys go round in it, and Escape goes back to its button.
+
+## N407
+
+What was read from the repository is no longer listed.
+
+## N408
+
+Redraws the open note's preview after a checklist write.
+
+## N409
+
+Its text for the open note, unless something in it is not saved.
+
+## N410
+
+words: from here on they are changes like any others in the note
+
+## N411
+
+Who is signed in: as GitHub says, and as Settings shows.
+
+## N412
+
+N41: saved .md notes only (Today adds a lower-case .md)
+
+## N413
+
+A commit's files come a page at a time (GitHub lists up to 3000).
+
+## N414
+
+No sha: GitHub creates the file, and refuses if one is there now.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dRfy31zXoyWT9iCRuWa/QIHtTVEoTnyDBFNyCtBhjGY=' 'sha256-RCW9lHNgJhr4Z4Jx5JAbrxEXW+90QhFcacgWAom8/ag=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dRfy31zXoyWT9iCRuWa/QIHtTVEoTnyDBFNyCtBhjGY=' 'sha256-KXyT3c+SvTtAm5iY8gAExgUZGzHAtalPCWwS3+Z2xcc=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -115,7 +115,7 @@ a.step.primary{background:var(--accent);border-color:var(--accent);color:var(--b
 .who-sub{font-size:12px;color:var(--fg-soft)}
 @media (max-width:820px){input,textarea,select{font-size:16px}
 #sidebar{position:absolute;z-index:20;top:0;bottom:0;left:0;width:min(80vw,300px);transform:translateX(-102%);transition:transform .18s ease}
-body.tree-open #sidebar{transform:none;box-shadow:0 0 40px rgba(0,0,0,.25)}   /* only when open: off-screen, its shadow fell on the note's left edge */
+body.tree-open #sidebar{transform:none;box-shadow:0 0 40px rgba(0,0,0,.25)}   /* N359 */
 #sidebar-resize{display:none}
 body.side-hidden #sidebar{display:flex}
 #scrim{position:absolute;inset:0;z-index:15;background:rgba(0,0,0,.35);display:none}
@@ -145,7 +145,7 @@ input[data-task]{width:auto}
 #preview>*{max-width:760px;margin-inline:auto}
 #note-content{position:relative;flex:1;min-height:0;display:flex}
 #side-sections>*{flex-shrink:0}
-#sidebar:has(#filter:not(:placeholder-shown)) #side-sections{display:none!important}   /* while finding, the room is for what is found: with a keyboard up, a phone had three lines for it */
+#sidebar:has(#filter:not(:placeholder-shown)) #side-sections{display:none!important}   /* N360 */
 /* N221 */
 #side-sections{display:flex;flex-direction:column;min-height:44px;max-height:45vh;overflow:auto;
   /* N222 */
@@ -236,7 +236,7 @@ button.search-more:hover{background:var(--bg-sunk);color:var(--accent)}
 #side-sections summary{display:none}
 #side-tabs{display:flex;flex-wrap:wrap;gap:2px;margin:4px 0 2px}
 #side-tabs button{gap:5px;min-height:28px;padding:3px 8px;border-radius:6px}
-/* The arrow of what folds: to the side when shut, down when open */
+/* N361 */
 #side-tabs button::before,summary.callout-title::after{content:"";width:5px;height:5px;margin:0 2px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .12s}
 #side-tabs button[aria-expanded="true"]::before,details.callout[open] summary.callout-title::after{transform:rotate(45deg)}
 .recent button{display:block;margin-top:5px;overflow-wrap:anywhere}
@@ -253,7 +253,7 @@ button.hit{display:block;width:100%;min-height:0;padding:0 8px 7px 28px;border:0
 #tree .row.dir{position:sticky;top:calc(var(--d,0) * var(--rowh));z-index:calc(20 - var(--d,0));min-height:var(--rowh);background:var(--bg-soft)}
 #tree .row.dir:hover{background:var(--bg-hover)}
 #tree .row.dir.drop{background:var(--accent-soft)}
-#tree .row.dir.unheld{position:static}   /* beyond what fits in half the list: scrolls like any row */
+#tree .row.dir.unheld{position:static}   /* N362 */
 .row svg{color:var(--fg-soft)}
 .row:hover{background:var(--bg-hover)}
 /* What is open or chosen, everywhere */
@@ -284,7 +284,7 @@ body.read-only .row-add{display:none}
 #note-tabs span.on button:first-child{color:var(--fg);font-weight:500}
 /* N228 */
 #note-tabs span.on{max-width:min(480px,calc(100% - 24px))}
-#note-tabs span button:first-child{display:block;text-align:left}   /* block: a flex button centres its text and shows no ellipsis */
+#note-tabs span button:first-child{display:block;text-align:left}   /* N363 */
 #note-tabs span button+button{flex:none;width:24px;border-radius:6px;opacity:.7;--icon:14px}
 #note-tabs span button+button:hover{opacity:1;background:var(--bg-hover)}
 #format-toolbar{flex:none;display:flex;align-items:center;gap:2px;width:800px;max-width:100%;min-height:44px;padding:4px 16px;align-self:center;overflow-x:auto;border-bottom:1px solid var(--line)}
@@ -299,7 +299,7 @@ body.read-only .row-add{display:none}
 #iv-github{font-size:13px}
 .iv-grow{flex:1}
 #image-view .dlg-foot button+button{margin-left:6px}
-/* Errors are easy to miss in a status line: they stand out. */
+/* N364 */
 #status.err{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;color:var(--danger);background:var(--bg-sunk);background:color-mix(in srgb,var(--danger) 12%,var(--bg));white-space:normal;max-width:min(520px,60vw);animation:err-in .25s ease-out}
 #status.err::before{content:"!";display:inline-grid;place-items:center;width:16px;height:16px;flex:none;border-radius:50%;background:var(--danger);color:var(--bg);font-size:11px;font-weight:700}
 @keyframes err-in{from{transform:translateY(-3px);opacity:.3}to{transform:none;opacity:1}}
@@ -368,7 +368,7 @@ mark{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:rgba(2
 .task{position:relative;display:flex;align-items:flex-start;gap:10px;margin:0 -8px 2px;padding:4px 8px;border-radius:var(--radius);color:var(--fg)}
 .task:hover,.task:focus-within{background:var(--bg-hover)}
 .task label{position:relative;flex:none;display:flex;margin:0;padding:.28em 0 0;cursor:pointer}
-.task label::after{content:"";position:absolute;inset:-5px -8px -9px -12px}   /* room for a finger, without reaching the text or the next row */
+.task label::after{content:"";position:absolute;inset:-5px -8px -9px -12px}   /* N365 */
 .task input[type=checkbox]{position:relative;z-index:1;width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
 .task-text{flex:1;min-width:0;cursor:text}
 .task.done .task-text{color:var(--fg-soft);text-decoration:line-through}
@@ -407,7 +407,7 @@ summary.callout-title::after{width:6px;height:6px;margin-right:0}
 .callout-body>:first-child{margin-top:6px}
 .callout-body>:last-child{margin-bottom:0}
 .callout-body:empty{display:none}
-/* N58: on paper, the whole note without the app around it */
+/* N366 */
 #print-text{display:none}
 @media print{
 html,body,#shell,main,#note-workspace,#note-content,#preview{display:block;height:auto;overflow:visible}
@@ -590,7 +590,7 @@ try { applyTheme(localStorage.getItem("notes.theme")); } catch {}
 				Sign in with GitHub
 			</button>
 			<a id="f-demo" href="?demo">Look around first</a>
-			<!-- N46: most people new to Padgit have no GitHub account yet. -->
+			<!-- N367 -->
 			<p id="signup-line" class="hint">No GitHub account? <a id="signup" href="https://github.com/signup" target="_blank" rel="noopener">Make one, free</a>, then come back here to sign in.</p>
 			<!-- N234 -->
 			<details id="how"><summary>How it works</summary>
@@ -667,7 +667,7 @@ try { applyTheme(localStorage.getItem("notes.theme")); } catch {}
 				<input type="checkbox" id="f-copy">
 				<span>Keep a copy of my notes on this device<em>They open at once, and can be read and searched without a signal. Signing out deletes the copy. <span id="copy-count"></span></em></span>
 			</label>
-			<!-- In the form, so first run shows only its two steps (B2). -->
+			<!-- N368 -->
 			<label><span>Theme</span>
 				<select id="f-theme" aria-describedby="theme-hint">
 					<option value="auto">Same as this device</option>
@@ -748,7 +748,7 @@ $("how").ontoggle = function () { var img = this.querySelector("img"); if (this.
 function filledIn() {
 	return ["clientId", "appSlug", "broker"].every(k => DEPLOYMENT[k] && !/REPLACE_ME/.test(DEPLOYMENT[k]));
 }
-/* Numbered comments refer to docs/dev/implementation-notes.md. */
+/* N369 */
 // N1
 function brokerAllowed() {
 	var target;
@@ -806,7 +806,7 @@ ui.open = pathMap(ui.open);
 function load(key, fallback) {
 	var raw = null;
 	try { raw = sessionStorage.getItem(key); } catch {}
-	if (raw && key === CFG_KEY) sessionOnly = true; // other keys may lie there from before the choice was changed
+	if (raw && key === CFG_KEY) sessionOnly = true; /* N370 */
 	if (!raw) { try { raw = localStorage.getItem(key); } catch {} }
 	try {
 		return raw ? Object.assign({}, fallback, JSON.parse(raw)) : fallback;
@@ -929,7 +929,7 @@ function signIn(remember) {
 			location.assign("https://github.com/login/oauth/authorize?" + q);
 		});
 }
-// Back from GitHub: what this tab wrote down before it left, once
+/* N371 */
 function takePending() {
 	var pending = null;
 	try { pending = JSON.parse(sessionStorage.getItem(AUTH_KEY) || "null"); } catch {}
@@ -1192,7 +1192,7 @@ function listRepos() {
 					return [];
 				}))).then(lists => choicesOf(lists.flat(), failed));
 }
-// Repositories as GitHub describes them, made into the choices in settings; failed: how many accounts could not be asked
+/* N372 */
 function choicesOf(repos, failed) {
 	return Object.assign(repos.map(r => ({ owner: r.owner.login, repo: r.name, branch: r.default_branch || "main", full: r.full_name, private: !!r.private }))
 		.sort((a, b) => a.full.localeCompare(b.full)), { failed });
@@ -1204,7 +1204,7 @@ function fewAtATime(items, n, fn) {
 		while (next < items.length) {
 			var i = next++;
 			results[i] = await fn(items[i]);
-			if (Date.now() - since > 40) { await (rest = rest || wait(0)); rest = 0; since = Date.now(); } // texts in memory come without a pause: let the page answer
+			if (Date.now() - since > 40) { await (rest = rest || wait(0)); rest = 0; since = Date.now(); } /* N373 */
 		}
 	}
 	return Promise.all(items.slice(0, n).map(worker)).then(() => results);
@@ -1270,7 +1270,10 @@ async function demoRequest(path, options) {
 }
 function repoPath() { return "/repos/" + enc(cfg.owner) + "/" + enc(cfg.repo); }
 // N146
-function encodePath(p) { return p.split("/").map(encodeURIComponent).join("/"); }
+function encodePath(p) {
+	if (DOTS.test(p)) throw Error(p + " is not a place a note can be."); // a browser would climb out of the repository's address
+	return p.split("/").map(encodeURIComponent).join("/");
+}
 function contents(path) { return repoPath() + "/contents/" + encodePath(path); }
 // N30
 var repoEmpty = false;
@@ -1345,7 +1348,7 @@ function readImage(path) {
 		return "data:image/" + type + ";base64," + b64;
 	});
 }
-// By its first bytes, whatever its name says; "" when it is not a picture that can be shown
+/* N374 */
 function pictureType(bytes) {
 	return bytes.startsWith("\x89PNG\r\n\x1a\n") ? "png" : bytes.startsWith("\xff\xd8\xff") ? "jpeg" : /^GIF8[79]a/.test(bytes) ? "gif" : /^RIFF[^]{4}WEBP/.test(bytes) ? "webp" : "";
 }
@@ -1372,7 +1375,7 @@ async function recentChanges(live) {
 	});
 	return list.flatMap(c => (changedIn[c.sha] || []).map(f => ({ ...f, at: Date.parse(c.commit?.committer?.date), who: whoOf(c) })));
 }
-// One commit that writes one file, its content in Base64; answers with the sha of what it wrote
+/* N375 */
 function putFile(path, message, content, sha) {
 	// N115
 	var body = { message, content, branch: repoEmpty ? undefined : cfg.branch };
@@ -1413,7 +1416,7 @@ async function moveFile(from, to, sha, mode) {
 		var [old, taken, commit] = await Promise.all([there(from, head), there(to, head), request(git + "/commits/" + head)]);
 		if (!old || old.sha !== sha) throw Error(nameOf(from) + " has changed on GitHub since it was opened; open it again, then rename it.");
 		if (taken) throw Error(to + " already exists.");
-		var base = shaOf((commit || {}).tree), [changes, said] = await linkChanges(from, to, await listTree(base), head), own = changes.some(c => c.path === to);
+		var base = shaOf((commit || {}).tree), [changes, said, relink] = await linkChanges(from, to, await listTree(base), head), own = changes.some(c => c.path === to);
 		try {
 			var made = await post("/commits", { message: "Rename " + from + " to " + to, parents: [head], tree: await post("/trees", { base_tree: base, tree: changes.concat(
 				own ? [] : { path: to, mode: mode, type: "blob", sha: sha }, { path: from, mode: mode, type: "blob", sha: null }) }) });
@@ -1430,11 +1433,13 @@ async function moveFile(from, to, sha, mode) {
 	followMove(from, to);
 	if (moveChannel) moveChannel.postMessage({ kind: "moved", repo: describe(), from: from, to: to });
 	changes.forEach(c => {
+		delete pinCache[c.path];
 		if (!isOpen(c.path)) return;
 		takeTyped();
-		var r = noteOf({ text: c.content, sha: current.sha }), text = dirty() ? merge3(current.saved, editor.getValue(), r.text) : r.text;
-		if (isText(text)) { onGitHub(current, r); replaceText(text, true); }
+		onGitHub(current, noteOf({ text: c.content, sha: current.sha }));
+		replaceText(relink(editor.getValue(), c.path === to ? from : c.path)); // words not saved yet stay
 	});
+	renderPins();
 	return said;
 }
 // N343
@@ -1449,7 +1454,7 @@ async function linkChanges(from, to, list, head) {
 		now = relinked(text, f.path, from, to, list, next, told);
 		if (now !== text) changes.push({ path: f.path === from ? to : f.path, mode: f.mode, type: "blob", content: now });
 	});
-	return [changes, (changes.length ? " Links updated in " + many(changes.length, "note") + "." : "") + (told.stuck ? " " + many(told.stuck, "link") + " could not be updated." : "") + (unread ? " " + many(unread, "note") + " could not be checked for links." : "")];
+	return [changes, (changes.length ? " Links updated in " + many(changes.length, "note") + "." : "") + (told.stuck ? " " + many(told.stuck, "link") + " could not be updated." : "") + (unread ? " " + many(unread, "note") + " could not be checked for links." : ""), (text, path) => relinked(text, path, from, to, list, next, {})];
 }
 function many(n, what) { return n + " " + what + (n === 1 ? "" : "s"); }
 function describe() { return cfg.owner + "/" + cfg.repo + "@" + cfg.branch; }
@@ -1489,7 +1494,7 @@ function splitLines(body) {
 	}
 	return out;
 }
-/* As the editor holds it: lines end in \n, and a note that is only properties has a line to type on under them. */
+/* N376 */
 function typable(body) {
 	body = body.replace(/\r\n?/g, "\n");
 	return /[-.]$/.test(body) && frontOf(body)?.[0] === body ? body + "\n" : body;
@@ -1528,7 +1533,7 @@ function toCopy(key, value) {
 		var names = copied;
 		if (key !== "list" && names.has(key)) return;
 		names.add(key);
-		return box.put(key, new Response(JSON.stringify(value))).catch(() => { names.delete(key); copyOn = false; if (mayCopy()) return caches.open(COPY).then(box => box.delete(key)); }); // full: nothing more is fetched for it, and no old list stays
+		return box.put(key, new Response(JSON.stringify(value))).catch(() => { names.delete(key); copyOn = false; if (mayCopy()) return caches.open(COPY).then(box => box.delete(key)); }); /* N377 */
 	});
 }
 function fromCopy(key) { return copyDo(async box => { var hit = await box.match(key); return hit && hit.json(); }); }
@@ -1594,7 +1599,7 @@ async function eachNote(paths, live, see, lost) {
 		if (!live()) return;
 		try {
 			var text = typed(path) ?? (off ? await textOf(fileAt(path)?.sha) : (await sharedRead(path, live)).text);
-			if (text === undefined) throw off; // no signal: only what is on this device, without trying each
+			if (text === undefined) throw off; /* N378 */
 			if (live()) see(path, typed(path) ?? text); // typed meanwhile
 		} catch (e) {
 			if (e.signedOut) throw e;
@@ -1649,7 +1654,7 @@ function inFolder(folder, name) { return folder ? folder + "/" + name : name; }
 function foldersOf(path) { return path.split("/").slice(0, -1).map((_, i, all) => all.slice(0, i + 1).join("/")); } // "a/b/c.md": a, a/b
 // No part empty, hidden or strange
 function pathOk(path) { return isText(path) && !isHidden(path) && !/[\\\x00-\x1f]/.test(path) && path.split("/").every(Boolean); }
-// As the editor has it: no byte-order mark, and every line ending "\n"
+/* N379 */
 function plainText(raw) { return raw.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"); }
 function isText(x) { return typeof x === "string"; }
 function isObject(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
@@ -1702,7 +1707,7 @@ var pinNext = pathMap(); // path -> job waiting for the one before
 var pinBusy = pathMap(); // N153
 var pinReloading = pathMap(), pinEpoch = 0; // N154
 var accessSeq = 0, accessPending = false;
-/* Whether that is still being found out; says so if it is. */
+/* N380 */
 function stillChecking() {
 	if (accessPending) flash("Checking whether this repository can be changed...", true);
 	return accessPending;
@@ -1737,7 +1742,7 @@ function refreshTree(quiet) {
 		treeState = "loading";
 		if (!files.length) renderTree();
 	}
-	return listing = listTree().then(list => {
+	return listing = listTree().then(async list => {
 		if (sequence !== treeSeq || epoch !== pinEpoch || !configured()) return;
 		if (list.movedTo) {
 			// N155
@@ -1752,15 +1757,19 @@ function refreshTree(quiet) {
 		}
 		list.forEach(f => { if (wroteSince(f.path, began) || behind(f.path, f.sha)) f.sha = written[f.path].sha; });
 		// N346
-		var doc = current, now = doc && list.find(f => f.path === doc.path), same = treeState === "ok" && JSON.stringify(list) === JSON.stringify(files);
-		if (doc && doc.sha && !doc.leaving && !moving && !beingSaved(doc.path)) {
-			if (now) { if (now.sha !== doc.sha && !doc.asking && !dirty()) freshen(doc, readNote(doc.path)); }
-			else if (!list.truncated && !wroteSince(doc.path, began - 3e4) && !$("pin-list").querySelector(".task-edit")) { // not from under words being written
-				var to = list.find(f => f.sha === doc.sha && !fileAt(f.path));
-				if (to) { loadNote = nameOf(doc.path) + " was moved on GitHub: it is now " + to.path + "."; followMove(doc.path, to.path); }
-				else followDelete(doc.path, "or moved on GitHub");
+		var doc = current, same = treeState === "ok" && JSON.stringify(list) === JSON.stringify(files), to;
+		function here() { return fileAt(doc.path, list); }
+		function idle() { return doc?.sha && current === doc && !doc.leaving && !moving && !beingSaved(doc.path); }
+		function gone() { return idle() && !here() && !list.truncated && !wroteSince(doc.path, began - 3e4) && !$("pin-list").querySelector(".task-edit"); } // not from under words being written
+		if (gone()) {
+			to = list.find(f => f.sha === doc.sha && !fileAt(f.path))?.path || await newPlace(doc.path, list).catch(() => null);
+			if (sequence !== treeSeq || epoch !== pinEpoch) return;
+			if (gone()) {
+				if (to) { doc.news = loadNote = nameOf(doc.path) + " was moved on GitHub: it is now " + to + "."; followMove(doc.path, to); doc.conflict = false; }
+				else if (to === "") followDelete(doc.path, "or moved on GitHub");
 			}
 		}
+		if (idle() && here() && here().sha !== doc.sha && !doc.asking && !dirty()) freshen(doc, readNote(doc.path));
 		files = list;
 		listedAt = began;
 		treeState = "ok";
@@ -1769,7 +1778,7 @@ function refreshTree(quiet) {
 		reached();
 		if (list.truncated && !quiet) flash("Repository is large; the file list is partial.", true);
 		if (loadNote || $("status").textContent === "Loading...") flash(loadNote);
-		if (current && current.saveError === "offline") saveCurrent(true);
+		if (to || current?.saveError === "offline") saveCurrent(true);
 		loadNote = "";
 	}).catch(err => {
 		if (sequence !== treeSeq || epoch !== pinEpoch) return;
@@ -1838,7 +1847,7 @@ var searchSeq = 0, searchRunning = false, searchResult = null;
 function folded(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2018\u2019\u02bc]/g, "'").toLowerCase(); }
 function wordsOf(typed) { return (folded(typed).match(/["\u201c\u201d][^"\u201c\u201d]+["\u201c\u201d]?|\S+/g) || []).map(w => w.replace(/^["\u201c\u201d](.+?)["\u201c\u201d]?$/, "$1")); }
 function holds(text, words) { text = folded(text); return words.every(w => text.includes(w)); }
-/* The line with the most of the words: before the properties, and the first of its like. */
+/* N381 */
 function bestLine(text, words) {
 	var best = { n: 0 }, at = 0, body = text.length - noteBody(text).length;
 	text.split("\n").forEach(line => {
@@ -1849,7 +1858,7 @@ function bestLine(text, words) {
 	});
 	return best;
 }
-/* Matches the words in a line written out in full (NFD), accents and all. */
+/* N382 */
 function wordsIn(words) { return RegExp("(" + words.map(w => [...w].map(c => c === "'" ? "['\u2018\u2019\u02bc]" : c.replace(/[\\^$.*+?()[\]{}|/]/, "\\$&") + "[\u0300-\u036f]*").join("")).join("|") + ")", "iu"); }
 function cancelSearch() {
 	searchSeq++; searchRunning = false; searchResult = null;
@@ -1877,7 +1886,7 @@ async function searchContents() {
 	catch (e) { if (seq === searchSeq) { cancelSearch(); fail(e); } return; }
 	if (!live()) return;
 	searchRunning = false;
-	// The notes called that first, then those with the words in one line.
+	/* N383 */
 	var matches = Object.keys(found).map(p => [holds(nameOf(p), words) ? 0 : found[p].n === words.length ? 1 : 2, p]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1));
 	searchResult = { hits: matches.slice(0, 300).map(m => [m[1], found[m[1]]]), scope: scope, term: term };
 	renderTree();
@@ -1900,7 +1909,7 @@ function searchOffer(host) {
 	b.onclick = searchContents;
 	host.append(b);
 }
-/* A note that was found, and the line its words are in: choosing either opens it there. */
+/* N384 */
 function hitRows(path, hit, words) {
 	var row = fileRow(path, path, 0), b = make("button", "plain hit"), say = make("span"), re = wordsIn(words);
 	if (!hit.line) return [row];
@@ -1911,7 +1920,7 @@ function hitRows(path, hit, words) {
 	b.onclick = row.onclick = () => { shutFiles(); Promise.resolve(isOpen(path) || openFile(path)).then(() => { if (isOpen(path)) goWords(words); }); };
 	return [row, b];
 }
-/* To the line the words of a search are in: looked for again, as the note may have changed since. */
+/* N385 */
 function goWords(words) {
 	var hit = bestLine(editor.getValue(), words), full;
 	if (!hit.line) return;
@@ -2124,7 +2133,7 @@ function moveNote(from, to) {
 	if (why) return flash("Not moved: " + why, true);
 	// N251
 	notesMoving[from] = true;
-	flash("Moving...");
+	flash("Moving...", false, 6e5);
 	readFile(from).then(r => {
 		if (!r.sha) throw Error(from + " is no longer on GitHub.");
 		return moveFile(from, to, r.sha, f.mode);
@@ -2276,7 +2285,7 @@ function putText(a, b, text, start, end) {
 		ta.setSelectionRange(a,b);
 		// N47
 		var inserted = false;
-		try { inserted = a === b && !text || document.activeElement === ta && document.execCommand(text ? "insertText" : "delete", false, text); } catch {} // with nothing selected, "delete" would take the letter before
+		try { inserted = a === b && !text || document.activeElement === ta && document.execCommand(text ? "insertText" : "delete", false, text); } catch {} /* N386 */
 		if (!inserted) ta.setRangeText(text,a,b,"end");
 		ta.setSelectionRange(start,end); ta.dispatchEvent(new Event("input", {bubbles:true}));
 	} else {
@@ -2297,7 +2306,7 @@ function formatNote(kind) {
 	function put(out, from = 0, length = out.length) { putText(a, b, out, a + from, a + from + length); }
 	if (/dent$/.test(kind)) { if (!moveItems(kind === "outdent")) flash("Nothing to move: Indent puts a list item under the one above it, and Outdent brings it back out."); return; }
 	if (kind === "note") {
-		if (/[\[\]|#\n]/.test(words)) { a = b; words = ""; } // not what a link can hold: the words stay, the link goes after them
+		if (/[\[\]|#\n]/.test(words)) { a = b; words = ""; } /* N387 */
 		put("[[" + words + "]]", 2 + words.length, 0);
 		if (!findNotes("").some(path => path !== current.path)) flash("There is no other note yet. Write a name: opening the link makes that note.");
 		return;
@@ -2444,7 +2453,7 @@ function listKey(tab, back) {
 	if (!canWrite() || !editor.caret && editor.listSelections().length > 1) return false;
 	var [all, ends, row, last] = listAt(), l = all[row], head = l.item || 0, cut = l.words.length - ends[0][1], tail, next;
 	if (l.code || !head && !l.pre) return false;
-	if (tab) return !!head && (moveItems(back) || !editor.caret); // in the plain editor, Tab moves on from an item that cannot move
+	if (tab) return !!head && (moveItems(back) || !editor.caret); /* N388 */
 	if (cut < head) return false;
 	if (ends[0].join() === ends[1].join() && !l.words.slice(head).trim()) { // nothing in it: out a level, or the list ends
 		if (moveItems(true, true)) return true;
@@ -2551,7 +2560,7 @@ function linkKey(key) {
 function takeTyped() {
 	var i = editor && editor.display && editor.display.input;
 	if (!i) return;
-	if (i.composing && i.composing.done) i.composing = null; // finished, and not read yet: no need to let go of the keyboard
+	if (i.composing && i.composing.done) i.composing = null; /* N389 */
 	i.ensurePolled();
 	if (i.readDOMTimeout != null) i.updateFromDOM();
 }
@@ -2580,14 +2589,14 @@ on(document, "keydown", e=>{
 if (window.CodeMirror) CodeMirror.defineMode("note", config => {
 	var md = CodeMirror.getMode(config, { name: "markdown", taskLists: true, strikethrough: true });
 	return {
-		startState: () => ({ md: CodeMirror.startState(md), front: -1 }), // front: lines of properties still to come; -1 before the first line
+		startState: () => ({ md: CodeMirror.startState(md), front: -1 }), /* N390 */
 		copyState: s => ({ md: CodeMirror.copyState(md, s.md), front: s.front }),
 		token: (stream, s) => {
 			if (s.front < 0) {
 				s.front = 0;
 				if (stream.string === "---") for (var i = 1, line; i < 100 && (line = stream.lookAhead(i)) != null; i++) if (line === "---" || line === "...") { s.front = i + 1; break; }
 			}
-			// The library knows tick boxes, but not in a quote or a callout.
+			/* N391 */
 			if (!s.front && /^\s*>[>\s]*([-*+]|\d+[.)])\s+$/.test(stream.string.slice(0, stream.pos)) && stream.match(/^\[[ xX]\](?=\s)/)) return "meta";
 			if (!s.front) return md.token(stream, s.md);
 			s.front--; stream.skipToEnd(); return "meta";
@@ -2623,7 +2632,7 @@ function ensureEditor() {
 			editor.scrollIntoView(null); editor.focus();
 			if (!plain) { e.preventDefault(); editor.getInputField().dispatchEvent(new KeyboardEvent("keydown", e)); }
 		});
-		// The library's own editing area has no name or role for a screen reader.
+		/* N392 */
 		[["role", "textbox"], ["aria-multiline", "true"], ["aria-label", "Note text"]].forEach(([k, v]) => { editor.getInputField().setAttribute(k, v); });
 	} else {
 		editor = textareaEditor(host);
@@ -2664,7 +2673,7 @@ function followLinks(el) {
 		openLink(ref, true);
 	}, true);
 }
-/* The cursor as a place in the text; given a place, puts it there. */
+/* N393 */
 function caret(to) {
 	var ta = editor.caret && editBox;
 	if (to != null) { if (ta) ta.setSelectionRange(to, to); else editor.setCursor(editor.posFromIndex(to)); }
@@ -2682,27 +2691,28 @@ function linkAt(text, at) {
 	return "";
 }
 // N52
+function bare(s) { return s.normalize().toLowerCase(); }
 function resolveLink(target, list) {
 	list = list || files;
 	if (!list.named) {
-		list.named = pathMap(); // its files by their names in lower case
-		list.forEach(f => { var name = nameOf(f.path).toLowerCase(); if (f.type === "blob" && !isHidden(f.path)) (list.named[name] = list.named[name] || []).push(f.path); });
+		list.named = pathMap(); // its files by their bare names
+		list.forEach(f => { var name = bare(nameOf(f.path)); if (f.type === "blob" && !isHidden(f.path)) (list.named[name] = list.named[name] || []).push(f.path); });
 	}
-	var want = target.toLowerCase();
-	return [want, want + ".md"].flatMap(w => (list.named[nameOf(w)] || []).filter(p => ("/" + p.toLowerCase()).endsWith("/" + w))).sort((a, b) => depth(a) - depth(b) || a.length - b.length)[0] || null;
+	var want = bare(target);
+	return [want, want + ".md"].flatMap(w => (list.named[nameOf(w)] || []).filter(p => ("/" + bare(p)).endsWith("/" + w))).sort((a, b) => depth(a) - depth(b) || a.length - b.length || (a < b ? -1 : 1))[0] || null;
 }
 // N338
-var ELSEWHERE = /^([\w+.-]+:|\/\/)/;
+var ELSEWHERE = /^([\w+.-]+:|\/\/)/, DOTS = /(^|\/)\.\.?(\/|$)/;
 function linkTo(ref, source, wiki, list) {
-	var [, name, part] = (wiki ? /^([^#^]*)#?([^]*)/ : /^([^#?]*)(?:\?[^#]*)?#?([^]*)/).exec(ref), parts, near, bare, beside, path;
-	if (!wiki) try { name = decodeURIComponent(name); part = decodeURIComponent(part); } catch {}
+	var [, name, part] = (wiki ? /^([^#^]*)#?([^]*)/ : /^([^#?]*)(?:\?[^#]*)?#?([^]*)/).exec(ref), parts, near, last, beside, path;
+	if (!wiki) try { [name, part] = [name, part].map(s => decodeURIComponent(s.replace(/%(?![\da-f]{2})/gi, "%25"))); } catch {}
 	name = name.trim();
 	if (!name) return [source, part, true];
 	parts = name[0] === "/" ? [] : source.split("/").slice(0, -1);
 	if (/[\\\x00-\x1f]|\/$/.test(name) || name.split("/").some(p => p === ".." ? !parts.pop() : p && p !== "." && !parts.push(p)) || isHidden(near = parts.join("/"))) return [null, part];
-	bare = name.replace(/^[./]*\//, ""); beside = !wiki || name[0] === "." || isImagePath(name);
+	last = name.replace(/^[./]*\//, ""); beside = !wiki || DOTS.test(name) || isImagePath(name);
 	path = beside && [near, near + ".md"].find(p => (fileAt(p, list) || {}).type === "blob");
-	return path ? [path, part, 2] : (path = resolveLink(bare, list)) ? [path, part, 1] : [beside ? near : bare, part]; // 2: where it says, 1: found by its name
+	return path ? [path, part, 2] : (path = resolveLink(last, list)) ? [path, part, 1] : [beside ? near : last, part]; // 2: where it says, 1: found by its name
 }
 // its page on GitHub
 function onWeb(path) { return "https://github.com/" + enc(cfg.owner) + "/" + enc(cfg.repo) + "/blob/" + encodePath(cfg.branch) + "/" + encodePath(path); }
@@ -2776,7 +2786,7 @@ function setCrumb(path, tag) {
 	$("crumb").replaceChildren(make("span", "dir", path.replace(/[^/]+$/, "")), make("span", "name", nameOf(path)), pin); // text: a file name is never markup
 	if (tag) $("crumb").append(make("span", "tag", tag));
 }
-/* Puts a note in the editor; replace: Back does not lead to the one before. */
+/* N394 */
 function showNote(note, text, tag, replace) {
 	ensureEditor();
 	current = note;
@@ -2794,6 +2804,7 @@ function showNote(note, text, tag, replace) {
 }
 /* No note is open any more. */
 function shutNote() {
+	previewView(false);
 	current = null;
 	hideUndo();
 	renderPinTabs();
@@ -2804,7 +2815,7 @@ function shutNote() {
 	tell("crumb", describe());
 	showHome();
 }
-/* With no note open: the pinned notes, what others changed, and the notes of late. */
+/* N395 */
 function showHome() {
 	$("placeholder").hidden = false;
 	if (!location.hash) recordNavigation("", true); // so that Back leads here from the first note
@@ -2820,7 +2831,7 @@ function goHome(back) {
 	renderTabs(); renderTree(); saveUi();
 	recordNavigation("", back);
 }
-/* Nothing typed is lost by leaving: it is saved, or kept in this browser. */
+/* N396 */
 function keptFirst() {
 	syncDraft();
 	if (!dirty() || readDraft(current.path)?.text === editor.getValue()) return true;
@@ -2854,8 +2865,13 @@ function openFile(path, discarding, navigating) {
 	var net = latest(), sha = fileAt(path)?.sha;
 	var copy = discarding || pinBusy[path] || beingSaved(path) ? net
 		: textOf(sha).then(text => text === undefined ? net : ({ ...noteOf({ text, sha }), copy: true }));
-	return Promise.race([net.catch(() => copy), copy]).then(r => {
+	return Promise.race([net.catch(() => copy), copy]).then(async r => {
 		if (!r || !stillHere()) return;
+		if (!r.sha && !discarding && readDraft(path)?.sha !== null) { // N358
+			var to = await newPlace(path, files).catch(() => "");
+			if (!stillHere()) return;
+			if (to) { followMove(path, to); if (navigating) recordNavigation(to, true); return openFile(to, false, navigating); }
+		}
 		if (!r.sha && (discarding || !readDraft(path))) { // N356
 			if (!discarding) throw Error(nameOf(path) + " is not in this repository: it may have been renamed or deleted.");
 			Object.assign(left, { saved: editor.getValue(), template: true, touched: false });
@@ -2877,7 +2893,7 @@ function openFile(path, discarding, navigating) {
 		if (!draft && /\S/.test(r.text) && isNote(path) && window.marked && window.DOMPurify && DOMPurify.isSupported) previewView(true);
 		goSpot({ at: spot, y: thirdDown(), text: editor.getValue() });
 		renderPinTabs();
-		if (!left || left.path !== path) revealInTree(path); // the same note again (Discard, keep my copy): leave Files as it is
+		if (!left || left.path !== path) revealInTree(path); /* N397 */
 		renderTree();
 		if (!draft) flash("");
 		else if (current.stale) flash("Restored your unsaved changes. " + alsoChanged(path), true);
@@ -2921,7 +2937,7 @@ function freshen(doc, read) {
 		notePinned(doc.path, r.text);
 		rememberNote(doc.path);
 		saveUi();
-		flash(same ? "" : "This note has changed on GitHub: here is the new version.");
+		flash(doc.news || (same ? "" : "This note has changed on GitHub: here is the new version.")); doc.news = "";
 	}, e => {
 		if (current !== doc || doc.leaving) return;
 		if (e.refused) { // grown too large, say
@@ -3187,7 +3203,7 @@ function keptLines(o, x, most) {
 function merge3(base, mine, theirs) {
 	var o = base.split("\n"), n = o.length, a = side(mine), b = side(theirs), out = "", i, j;
 	if (!a || !b) return null;
-	/* Before each line and in its place: what this side has there. [] adds nothing, but nobody else may add there. */
+	/* N398 */
 	function side(text) {
 		var x = text.split("\n"), m = keptLines(o, x), s = [], p = 0, at = 0;
 		for (var i = 0; m && i <= n; i++) {
@@ -3245,7 +3261,7 @@ function folderList() {
 }
 // N257
 function folderPathOk(p) { return pathOk(p) && p.length < 300 && !/(^|\/)\s|\s(\/|$)/.test(p); }
-/* A list of paths kept for this repository alone, and its paths again. */
+/* N399 */
 function scoped(paths) { return { scope: recentScope(), paths: paths }; }
 function keptPaths(list) { return list?.scope === recentScope() && Array.isArray(list.paths) ? list.paths : []; }
 function emptyFolders() {
@@ -3465,7 +3481,7 @@ async function showHistory() {
 	function live() { return seq === historySeq && current === doc && doc.path === path && $("history").open; }
 	async function at(sha) {
 		var r = await request(contents(path) + "?ref=" + enc(sha), { allow404: true });
-		if (!r) return null; // not there: deleted by this change, or not yet made (or moved here)
+		if (!r) return null; /* N400 */
 		if (r.encoding === "none" && r.sha) r = await readBlob(r.sha);
 		if (r?.encoding !== "base64" || !isText(r.content)) throw incompleteReply();
 		return plainText(fromBase64(r.content));
@@ -3566,6 +3582,7 @@ function moveCurrent(doc, to) {
 	if (!doc.sha) {
 		// N263
 		if (saving || inflight) return flash("Not moved: wait for its first save to finish.", true);
+		if (window.marked) replaceText(relinked(editor.getValue(), from, from, to, files, files, {}));
 		followMove(from, to);
 		setCrumb(to, "(new)");
 		syncDraft();
@@ -3575,7 +3592,7 @@ function moveCurrent(doc, to) {
 	}
 	var why = renameProblem(from, to);
 	if (why) return flash("Not renamed: " + why, true);
-	flash("Renaming...");
+	flash("Renaming...", false, 6e5);
 	if (dirty()) saveCurrent();
 	Promise.resolve(beingSaved(from)).then(() => {
 		if (current !== doc || dirty()) throw Error("save your changes first.");
@@ -3722,7 +3739,7 @@ function renderPinTabs() {
 		$(id).append(b);
 	}); });
 }
-var previewSeq = 0, drawn = []; // what Preview shows: the note, its text, and what else it depends on
+var previewSeq = 0, drawn = []; /* N401 */
 function imagePath(ref, note, wiki) {
 	if (ELSEWHERE.test(ref)) throw Error("External images are not loaded");
 	var path = linkTo(ref, note, wiki)[0];
@@ -3782,7 +3799,7 @@ function parserFor(text) {
 		tokenizer: s => { var m = /^\[\^([^\]\s]+)\]/.exec(s); if (m && footnotes.has(m[1])) return { type: "footref", raw: m[0], id: m[1] }; },
 		renderer: t => number("r", t.id)
 	}, {
-		/* A footnote ends where a paragraph would, or at the next footnote. */
+		/* N402 */
 		name: "footnote", level: "block", start: s => { var m = footnotes.size && /^[^\n]*\n(?:[^\n\S]*\S[^\n]*\n){0,40}?(?=\[\^[^\]\s]+\]:)/.exec(s); return m ? m[0].length : -1; },
 		tokenizer(s) {
 			var m = /^\[\^([^\]\s]+)\]:[ \t]*/.exec(s); if (!m || !footnotes.has(m[1])) return;
@@ -3794,7 +3811,7 @@ function parserFor(text) {
 	footnotes = new Set(Array.from(text.matchAll(/^\[\^([^\]\s<>"'&]+)\]:/gm), m => m[1])); // ids that cannot hold markup
 	return noteParser;
 }
-/* A number goes to its footnote, and the footnote's goes back. */
+/* N403 */
 function bindFootnotes(root) {
 	var all = [...root.querySelectorAll("sup[data-note-foot]")];
 	all.forEach(el => {
@@ -3872,7 +3889,7 @@ function previewView(show, force) {
 		var walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT), nodes = [], node;
 		while ((node = walker.nextNode())) if (!node.parentElement || !node.parentElement.closest("pre,code,a,[data-loading]")) nodes.push(node);
 		nodes.forEach(node => {
-			var re = /!?\[\[([^\]\n]+)\]\]/g, match, at = 0, parts = document.createDocumentFragment();
+			var re = /!?\[\[([^[\]\n]+)\]\]/g, match, at = 0, parts = document.createDocumentFragment();
 			while ((match = re.exec(node.textContent))) {
 				parts.append(node.textContent.slice(at, match.index));
 				var bits = match[1].split("|");
@@ -3897,7 +3914,7 @@ function previewView(show, force) {
 		if (focused) { var target = [...host.querySelectorAll("[aria-label]")].find(el => el.getAttribute("aria-label") === focusName); (target || $("preview")).focus({preventScroll:true}); }
 	} catch { host.textContent = "Preview unavailable for this note. Switch to Edit (the pencil) to keep writing."; }
 }
-/* A link to a note that is not there looks different; seen to again whenever the list of files changes. */
+/* N404 */
 function showMissing() {
 	$("pin-list").querySelectorAll("a").forEach(a => {
 		if (!a.leads) return;
@@ -4233,7 +4250,7 @@ function bindChecklist(source, path, marker, count, field) {
 			if (from.index < at) at = task.end - block.length;
 			lines.splice(at, 0, ...block); write(keepNumbers(lines, list));
 		}; handle.ondragend = () => { checklistDrag = null; };
-		/* N38: the text edits in place; the rest waits in the task's ⋯ menu. */
+		/* N405 */
 		var menu = make("div", "menu task-menu"), more = button("Task actions: " + task.text, "", e => { e.stopPropagation(); taskMenu(menu, menu.hidden); }, "task-more", "more");
 		more.ariaHasPopup = "menu"; more.ariaExpanded = "false";
 		menu.setAttribute("role", "menu"); menu.hidden = true;
@@ -4267,7 +4284,7 @@ function taskMenu(menu, open) {
 	menu.hidden = !open; menu.previousElementSibling.ariaExpanded = open;
 	if (open) menu.firstChild.focus();
 }
-/* A menu closes when focus leaves it; the arrow keys go round in it, and Escape goes back to its button. */
+/* N406 */
 function bindMenu(menu, button, shut) {
 	on(menu, "focusout", e => { var to = e.relatedTarget; if (to && to !== button && !menu.contains(to)) shut(); });
 	on(menu, "keydown", e => {
@@ -4343,21 +4360,25 @@ $("btn-outline").onclick=showOutline;
 function noteBody(text) { text = plainText(text); var front = frontOf(text); return front ? text.slice(front[0].length) : text; }
 // N341
 function linksIn(raw) {
-	var all = [], found = [], comment = false, mark = "PADGITLINK" + randomString(12).replace(/[_-]/g, "x") + "N", body, first;
+	var all = [], found = [], held = [], comment = false, mark = "PADGITLINK" + randomString(12).replace(/[_-]/g, "x") + "N", body, first;
 	function put(at, ref, wiki) { return mark + (all.push({ at: at, end: at + ref.length, ref: ref, wiki: wiki, embed: raw[at - 3] === "!" }) - 1) + "Z"; }
-	body = noteBody(raw.replace(/\\[^]|\[\[([^[\]\n]+)\]\]|(?:\]\(|^[ \t>]*\[(?!\^)[^\]\n]+\]:)\s*(?:<([^<>\n]+)|((?!\[)(?:[^\s()\\<]|\\.|\((?:[^\s()\\]|\\.)*\))+))/gm, (whole, wiki, angle, bare, at) => {
+	body = noteBody(raw.replace(/\\[^]|\[\[([^[\]\n]+)\]\](?!\([^\s()]+\))|(?:\]\(|^(?:[ \t>*+-]|\d+[.)])*\[(?!\^)[^\]\n]+\]:)\s*(?:<([^<>\n]+)|((?!\[)(?:[^\s()\\<]|\\.|\((?:[^\s()\\]|\\.)*\))+))/gm, (whole, wiki, angle, bare, at) => {
 		var ref = angle || bare;
 		return wiki ? put(at + 2, wiki.split("|")[0].replace(/\\$/, ""), true) : !ref || ELSEWHERE.test(ref) ? whole : whole + put(at + whole.length - ref.length, ref);
 	}));
 	first = parseInt(body.split(mark)[1]);
 	all.forEach((l, i) => { if (l.wiki && !(i >= first)) { l.front = true; found[i] = l; } }); // in the properties
 	(function walk(t) {
-		if (!t || typeof t !== "object" || /^(code|codespan|html)$/.test(t.type)) return;
-		var [ref, n] = (t.href || "").split(mark);
-		if (!comment && /^\d+Z$/.test(n)) Object.assign(found[parseInt(n)] = all[parseInt(n)], { ref: ref, embed: t.type === "image" });
-		if (t.type === "text" && !t.tokens) t.text.split("%%").forEach((part, i) => { if (i) comment = !comment; if (!comment) part.split(mark).slice(1).forEach(s => { s = parseInt(s); if (all[s].wiki) found[s] = all[s]; }); });
+		if (!t || typeof t !== "object" || /^code/.test(t.type) || t.escaped) return;
+		var [ref, n] = (t.href || "").split(mark), text = t.type === "html" ? t.raw.replace(/<!--[^]*?(-->|$)|<(pre|code|script|style)\b[^]*?<\/\2>|<[^>]*>/gi, "") : t.type === "text" && !t.tokens && t.text;
+		if (/^\d+Z$/.test(n)) Object.assign((comment ? held : found)[parseInt(n)] = all[parseInt(n)], { ref: ref.replace(/&amp;/g, "&"), embed: t.type === "image" });
+		if (text) text.split("%%").forEach((part, i) => {
+			if (i) { comment = !comment; held = []; }
+			part.split(mark).slice(1).forEach(s => { s = parseInt(s); if (all[s].wiki) (comment ? held : found)[s] = all[s]; });
+		});
 		if (t.type !== "image") Object.values(t).forEach(walk);
 	})(parserFor(body).lexer(body));
+	Object.assign(found, held); // a %% that is never closed begins no comment
 	return found.flat();
 }
 function linkedNotes(text, source) { return new Set(linksIn(text).filter(l => !l.embed).map(l => linkTo(l.ref, source, l.wiki)).filter(to => to[2]).map(to => to[0])); }
@@ -4464,7 +4485,7 @@ async function loadTags(){
 	try{var failed=await eachNote(notes,live,(path,text)=>{tagIndex[path]=noteTags(text).tags;});if(live()){renderNoteTags();renderTags();tell("tags-status", skipped||failed?"Incomplete: "+skipped+" notes beyond limit, "+failed+" unavailable.":"Tags in the loaded Markdown notes. Reopen to refresh.");}}
 	catch(e){if(seq===tagSeq&&scope===recentScope()){ tell("tags-status", "Tags unavailable.");fail(e);}}
 }
-/* What was read from the repository is no longer listed. */
+/* N407 */
 function clearLists(told) {
 	$("outline").close(); empty("outline-list");
 	resetNoteReads(told);
@@ -4574,7 +4595,7 @@ function togglePin() {
 	renderPinTabs();
 	renderPins();
 }
-/* Redraws the open note's preview after a checklist write. */
+/* N408 */
 function renderPins() {
 	if (configured() && current && inPreview()) previewView(true);
 }
@@ -4657,7 +4678,7 @@ function undoRemove() {
 }
 var pinActive = pathMap(), pinSent = pathMap(), MERGED = "Merged with the changes made on GitHub, and saved.";
 function onGitHub(doc, r) { doc.sha = r.sha; doc.saved = r.text; doc.base = r.base; }
-/* Its text for the open note, unless something in it is not saved. */
+/* N409 */
 function takeOpen(path, r) { if (isOpen(path) && !dirty()) { onGitHub(current, r); replaceText(r.text); } }
 function sendPin(path) {
 	var job = pinNext[path];
@@ -4710,7 +4731,7 @@ function sendPin(path) {
 		delete pinCache[path]; // drop bad state and reload from the server
 		if (kept && isOpen(path) && isText(was) && isText(text = merge3(was, editor.getValue(), kept.text))) {
 			failed.forEach(f => { f(); });
-			replaceText(text, true); // words: from here on they are changes like any others in the note
+			replaceText(text, true); /* N410 */
 			current.touched = true;
 			renderPins();
 			return saveCurrent();
@@ -4772,7 +4793,7 @@ async function signInWithToken() {
 }
 $("f-pat-go").onclick = signInWithToken;
 function repoHint() { return cfg.pat ? "Repositories your token can read are listed; it can only save to the ones you gave it, with Contents: Read and write." : "Only repositories the app is installed on are listed."; }
-/* Who is signed in: as GitHub says, and as Settings shows. */
+/* N411 */
 function setUser(u) { cfg.login = u?.login || ""; cfg.avatar = u?.avatar_url || ""; saveCfg(); }
 function showUser() {
 	tell("who-login", cfg.login && "@" + cfg.login);
@@ -5051,7 +5072,7 @@ function noteMenu(open) {
 	if ($("note-menu").hidden === open) $("note-menu").hidden = !open; // unchanged: no mutation for the observer below
 	$("btn-more").ariaExpanded = open;
 	$("btn-history").hidden = !open || $("btn-delete").hidden; /* N43: saved notes (read-only too: History only reads) */
-	$("btn-daily").hidden = !open || readOnly || $("btn-delete").hidden || !/\.md$/.test(current.path); /* N41: saved .md notes only (Today adds a lower-case .md) */
+	$("btn-daily").hidden = !open || readOnly || $("btn-delete").hidden || !/\.md$/.test(current.path); /* N412 */
 	if (open) dailyLabel();
 	if (open) { var first = $("note-menu").querySelector("[role^=menuitem]:not([hidden])"); if (first) first.focus(); }
 }
@@ -5265,7 +5286,16 @@ async function lastCommits(most, path) {
 	if (!Array.isArray(commits) || !commits.every(c => c && deletedSha.test(c.sha))) throw incompleteReply();
 	return commits;
 }
-/* A commit's files come a page at a time (GitHub lists up to 3000). */
+// N358
+async function newPlace(path, list) {
+	var [last] = await lastCommits(1, path), changed = last ? await commitFiles(last.sha, () => true) : [], to = movedBy(last, changed, path);
+	if (last && !to && !changed.some(f => f.filename === path && f.status === "removed")) throw incompleteReply(); // an answer from before it went
+	return to && !fileAt(to, list) ? newPlace(to, list) : to;
+}
+function movedBy(commit, changed, path) {
+	return (changed.find(f => f.previous_filename === path) || changed.find(f => commit.commit?.message === "Rename " + path + " to " + f.filename))?.filename || "";
+}
+/* N413 */
 async function commitFiles(sha,live){
 	var out=[];
 	for(var page=1;page<=30&&live();page++){
@@ -5289,7 +5319,7 @@ async function loadDeleted(){
 				details[i].forEach(f=>{
 					[f.filename,f.previous_filename].forEach((p,j)=>{
 						if(!isText(p)||seen[p])return;seen[p]=1;
-						if(!j&&f.status==="removed"&&isNote(p)&&!isHidden(p)&&!fileAt(p))found.push({path:p,at:Date.parse(c.commit?.committer?.date)});
+						if(!j&&f.status==="removed"&&isNote(p)&&!isHidden(p)&&!fileAt(p)&&!movedBy(c,details[i],p))found.push({path:p,at:Date.parse(c.commit?.committer?.date)});
 					});
 				});
 			});
@@ -5325,7 +5355,7 @@ async function restoreNote(item,row,b){
 		if(old?.encoding!=="base64"||!isText(old.content))throw incompleteReply();
 		if(scope!==recentScope()||readOnly)return;
 		item.sent=old.content.replace(/\s/g,"");
-		/* No sha: GitHub creates the file, and refuses if one is there now. */
+		/* N414 */
 		await request(base,{method:"PUT",body:{message:"Restore "+path,content:item.sent,branch:cfg.branch}});
 	}catch(e){
 		if(!((e.status===409||e.status===422)&&await ours())){b.disabled=false;if(e.status===409||e.status===422)taken();else fail(e);return;}

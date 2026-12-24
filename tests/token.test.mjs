@@ -87,13 +87,23 @@ async function useToken(p,token=TOKEN,forget=false) {
 {
   // A wrong token typed in one tab must not touch the sign-in another tab saved.
   const {p:a,ctx,gh}=await setup();
-  const b=await H.page(ctx); b.setDefaultTimeout(5000); await b.waitForSelector('#f-signin:not([disabled])');
+  // Since N344 a page that waits at the sign-in goes on by itself when another tab signs in; here it has not heard of it yet.
+  await ctx.addInitScript(()=>{ addEventListener('storage',e=>{ if (window.asleep) e.stopImmediatePropagation(); },true); });
+  const b=await H.page(ctx); b.setDefaultTimeout(5000); await b.waitForSelector('#f-signin:not([disabled])'); await b.evaluate(()=>{ window.asleep=true; });
   await useToken(a); await a.waitForFunction(()=>typeof configured==='function'&&configured()&&treeState==='ok'&&files.length);
   await useToken(b,'github_pat_11WRONGWRONGWRONG_wrongwrongwrongwrongwrongwrongwrongwrongwrongwrongwrong');
   await b.waitForFunction(()=>!document.getElementById('pat-error').hidden); await H.settle(a,400);
   t.check('a wrong token in one tab leaves the saved sign-in alone',await b.evaluate(()=>/github_pat_11ABC/.test(localStorage.getItem('notes.config.v2')||'')));
   t.check('and the other tab stays signed in',await a.evaluate(()=>signedIn()&&document.getElementById('view-signin').hidden));
+  await b.evaluate(()=>{ window.asleep=false; }); await a.evaluate(()=>{ cfg.pins.push('x.md'); saveCfg(); }); await b.waitForFunction(()=>typeof configured==='function'&&configured()&&treeState==='ok'&&files.length,null,{timeout:5000}).catch(()=>{});
+  t.check('a page that waits at the sign-in goes on by itself once another tab has signed in',await b.evaluate(()=>signedIn()&&!document.getElementById('settings').open));
   await ctx.close();
+}
+{ // The sign-in has run out while the page was open: a token pasted into the dialog that comes up then is as good as any.
+  const {gh,ctx,p}=await setup(); await H.signIn(p); await p.waitForFunction(()=>treeState==='ok'&&!pinScanning);
+  gh.expireAll(); for (const r of gh.refresh.values()) r.used=true; await p.evaluate(()=>{ cfg.expires=Date.now()-1000; refreshTree(); }); await p.waitForFunction(()=>!signedIn()&&document.getElementById('settings').open); await H.settle(p,300);
+  await useToken(p); await p.waitForFunction(()=>typeof configured==='function'&&configured()&&treeState==='ok'&&files.length,null,{timeout:5000}).catch(()=>{});
+  t.check('a token signs in after the sign-in has run out in the open page',await p.evaluate(()=>typeof cfg==='object'&&signedIn()&&cfg.pat&&!document.getElementById('settings').open),await p.evaluate(()=>document.getElementById('pat-error')?.textContent)); await ctx.close();
 }
 await H.stop();
 t.finish();

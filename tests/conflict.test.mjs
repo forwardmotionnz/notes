@@ -180,23 +180,23 @@ const drafts = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.sta
   await ctx.close();
 }
 
-/* ===== a draft restored over an older version is merged only if that version is here ===== */
-for (const here of [false, true]) {
+/* ===== a draft restored over an older version is merged only if that version is to be had ===== */
+for (const where of ['device', 'GitHub', 'nowhere']) {
   // Where the version it started from is not known (only its sha), merging
   // against GitHub's text instead would quietly undo their change. N62: with
-  // the copy on the device it is known, so the two are put together.
+  // the copy on the device it is known; N347: GitHub is asked for it by its sha.
   const { gh, ctx, p } = await ready({ 'inbox.md': BASE, 'other.md': 'x\n' });
   const key = await p.evaluate(() => draftKey(current.path));
   const sha = await p.evaluate(() => current.sha);
   await H.clickRow(p, 'other.md');
   const theirs = 'ONE (theirs)\ntwo\nthree\nfour\nfive\n';
   elsewhere(gh, theirs);
-  await p.evaluate(([k, sha]) => localStorage.setItem(k, JSON.stringify({ text: 'one\ntwo\nthree\nfour\nFIVE (mine)\n', sha, at: Date.now() })), [key, sha]);
-  if (!here) await p.evaluate(() => resetNoteReads());
+  await p.evaluate(([k, sha]) => localStorage.setItem(k, JSON.stringify({ text: 'one\ntwo\nthree\nfour\nFIVE (mine)\n', sha, at: Date.now() })), [key, where === 'nowhere' ? 'sha000000000000' : sha]);
+  if (where !== 'device') await p.evaluate(() => resetNoteReads());
   await H.clickRow(p, 'inbox.md');
   await save(p);
-  if (here) {
-    t.check('draft over a version kept on the device: both changes kept', gh.files['inbox.md'] === 'ONE (theirs)\ntwo\nthree\nfour\nFIVE (mine)\n', JSON.stringify(gh.files['inbox.md']));
+  if (where !== 'nowhere') {
+    t.check(`draft over a version that the ${where === 'device' ? 'copy on the device' : where} still has: both changes kept`, gh.files['inbox.md'] === 'ONE (theirs)\ntwo\nthree\nfour\nFIVE (mine)\n', JSON.stringify(gh.files['inbox.md']));
     await ctx.close(); continue;
   }
   t.check('stale draft: theirs not overwritten', gh.files['inbox.md'] === theirs, JSON.stringify(gh.files['inbox.md']));
@@ -204,7 +204,7 @@ for (const here of [false, true]) {
   await ctx.close();
 }
 
-/* ===== changed again while merging: one merge, then keep both ===== */
+/* ===== changed again while merging: a few merges (one until N347), then keep both ===== */
 {
   const { gh, ctx, p } = await ready();
   let puts = 0;
@@ -214,8 +214,8 @@ for (const here of [false, true]) {
   });
   await H.setEditor(p, 'one (mine)\ntwo\nthree\nfour\nfive\n');
   await save(p);
-  t.check('changing under us: tries once more, then stops', puts === 2, String(puts));
-  t.check('changing under us: theirs kept', /four \(2\)/.test(gh.files['inbox.md']));
+  t.check('changing under us: tries four times more, then stops', puts === 5, String(puts));
+  t.check('changing under us: theirs kept', /four \(5\)/.test(gh.files['inbox.md']));
   t.check('changing under us: mine kept, keeping both offered', /one \(mine\)/.test(await H.editorValue(p)) && await p.isVisible('#btn-copy'));
   await ctx.close();
 }

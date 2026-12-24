@@ -22,7 +22,7 @@ try { m = JSON.parse(readFileSync(file('manifest.webmanifest'), 'utf-8')); } cat
 t.check('its name is Padgit, short enough for a home screen', m.name === 'Padgit' && m.short_name === 'Padgit');
 t.check('it opens in a window of its own', m.display === 'standalone');
 t.check('its colours are the app\'s', /^#[0-9a-f]{6}$/i.test(m.theme_color) && /^#[0-9a-f]{6}$/i.test(m.background_color) &&
-  page.includes('--accent: ' + m.theme_color), JSON.stringify([m.theme_color, m.background_color]));
+  page.includes('--accent:' + m.theme_color), JSON.stringify([m.theme_color, m.background_color]));
 const icons = m.icons || [];
 const has = (size, purpose) => icons.some(i => i.sizes === size && i.type === 'image/png' &&
   (i.purpose || 'any').split(' ').includes(purpose));
@@ -57,7 +57,7 @@ for (const i of tabIcons) {
 }
 t.check('the browser bar takes the app\'s colour, light and dark',
   new RegExp(`<meta name="theme-color" content="${m.theme_color}" media="\\(prefers-color-scheme: light\\)">`).test(head) &&
-  /<meta name="theme-color" content="#151816" media="\(prefers-color-scheme: dark\)">/.test(head) && page.includes('--bg: #151816'));
+  /<meta name="theme-color" content="#151816" media="\(prefers-color-scheme: dark\)">/.test(head) && page.includes('--bg:#151816'));
 t.check('the first-run steps do not assume a browser tab (a home-screen app has none)',
   (page.match(/come back to this tab/g) || []).length === 0 && (page.match(/this tab or the Padgit app/g) || []).length === 2);
 const policy = (head.match(/Content-Security-Policy" content="(default-src[^"]+)"/) || [])[1] || '';

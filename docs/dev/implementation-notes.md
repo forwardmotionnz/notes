@@ -443,7 +443,7 @@ Start an ordinary write before leaving the file can change settings;
 
 Committed after the file was left. The draft on disk is either what
  was just saved (done with) or text typed after it, which now sits
- on top of this commit rather than the one before.
+ on top of this commit rather than the one before (and follows it: N348).
 
 ## N68
 
@@ -524,7 +524,7 @@ Undo puts the lines back by position, so it keeps the text they were
 ## N80
 
 Positions hold only in the text the lines left (ticks and tasks added
- at the end aside); otherwise a line could land in the wrong place.
+ at the end aside); otherwise a line could land in the wrong place: see N349.
 
 ## N81
 
@@ -895,7 +895,8 @@ bumped on changing repository; older replies ignored
 
 ## N155
 
-Follow the repository to its default branch, as if chosen in settings.
+Follow the repository to its default branch, as if chosen in settings. Words not saved yet, and the open note, come along: nobody could
+   choose the old branch again to get them back.
 
 ## N156
 
@@ -976,8 +977,13 @@ Where each line of `o` is in `x` (LCS), or -1; null if too large.
 
 ## N175
 
-Three-way line merge: what one side changed, or null if both did. Lines next to each other are different lines: where each side has as
-   many as before, and none was changed by both, all the changes go in (two people ticking boxes one below the other).
+Three-way line merge: what one side changed, or null if both changed the same place in different ways. A text of n lines has 2n + 1
+   places: in front of each line, each line itself, and the end. side() says what one version has in each place, and was() what the
+   version both started from has there (nothing, or the line). Where a side put as many lines as it took out, they are taken for the
+   same lines, changed (two people ticking boxes one below the other). Where it put more or fewer, nobody can say which line became
+   which: all of them stand in the first place, and the other places of that stretch are closed to the other side ([], which adds
+   nothing but equals nothing).
+   Tried on more than two million random texts against a judge that knows what each side did: nothing lost, doubled, made up or out of order.
 
 ## N176
 
@@ -1077,7 +1083,12 @@ The open note follows every commit, lest a later failure leave it behind.
 
 ## N200
 
-What was waiting was built on this commit: not sent on a guess.
+What was waiting was built on this commit: not sent on a guess. Words
+ among it (`kept`) are not dropped: in the open note they become changes
+ like any others, put together with what was typed there since, saved or
+ not, and with the usual ways out of a conflict; for a note that is not
+ open they stay in its draft. `failed` runs once the note is shown
+ again, so what it puts back (an Undo bar, say) stands on what is there.
 
 ## N201
 
@@ -1586,29 +1597,34 @@ What a line begins with once its quote marks are off: its indent, then, for a li
 ## N306
 
 Which lines are code: what stands after an opening fence, its closing one included. A fence may open on the line of a list item
-   (1. ```bash). It ends at a bare one at least as long, or with the quote or the item it is in: a fence taken for the wrong kind would
-   turn code and text around for the rest of the note.
+   (1. ```bash), but not further in than a list allows, and a line with a mark after the three (```a```) opens nothing. It ends at a bare
+   one at least as long, or with the quote or the item it is in: a fence taken for the wrong kind would turn code and text around for the
+   rest of the note.
 
 ## N307
 
 The lines of the note, read as many quotes deep as the cursor is, and the two ends of the selection, each as [lines down to it, letters
    after it on its line]. Of a line: its white space and the column its words stand in (-1: out of the quote), the item it is in (`up`)
    and, of an item, the one before it in its list, the column where its words begin (`inner`) and how far its number is from the one
-   before (`step`). A line right under an item belongs to it however little it stands in; after a blank line it must stand under its words.
+   before (`step`). A line of plain words right under an item belongs to it however little it stands in; after a blank line, and for a
+   heading, a quote, a rule or a fence (BLOCK), it must stand under its words. A line of code goes with the line its fence opened on
+   (`fence`; `opens`: the line under this one is code).
 
 ## N308
 
 Writes the note anew after items were moved (`to`: their new white space) or added, as one edit of what differs. What is in an item stays
    where it was under the item's words, also when the number before them grows; the rest of its white space is kept to the letter, as
-   tabs in code must stay tabs. `less`: white space without its first so many columns. A number that followed on from the one before
-   it still does; moved and new ones (`fresh`) count on from the one before them, or repeat it in a list of nothing but 1s; any other
-   number is left as the person wrote it.
+   tabs in code must stay tabs. A line of code moves by exactly as much as the one its fence opened on, and words at the margin stay there.
+   `less`: white space without its first so many columns. A number that followed on from the one before it still does; moved and new ones
+   (`fresh`) count on from the one before them, or repeat it in a list of nothing but 1s; any other number is left as the person wrote it,
+   its leading noughts too.
 
 ## N309
 
 Moves the list items in the selection, with all that is under them, under the item above, or out to the level of the item they are
-   under. False if there is nowhere to go. `inner`: only out of another item. What stands after them in the item they leave (`late`) is
-   under the last of them from then on: that is how the text reads.
+   under. False if there is nowhere to go. `inner`: only out of another item. What stands after them in the item they leave (`late`: the
+   column of its words) is under the last of them from then on: that is how the text reads. Code by its indent alone stays as far in as
+   it was. Text between two lists ends the selection: the second is another list.
 
 ## N310
 
@@ -1617,7 +1633,8 @@ Beside the items already under it; or else where its words begin, as any less is
 
 ## N311
 
-Enter, Tab and Shift+Tab in a list or a quote. False when the key is to do what it always does.
+Enter, Tab and Shift+Tab in a list or a quote. False when the key is to do what it always does: with several cursors, too. Enter on the
+   line a fence opens on (1. ```bash) gives a line of code, under the item's words, not another item.
 
 ## N312
 
@@ -1684,9 +1701,11 @@ The copy of the notes on this device: the text of the repository's Markdown note
 Everything done with the copy goes through copyDo: it asks whether there may be one, before and after waiting for the browser, and
    answers nothing when anything fails, so that the note comes from GitHub instead. Storage that does not answer in three seconds is
    given up for as long as the page is open. When a write fails (storage full), what is there is still read, but nothing more is
-   fetched to be kept (copyOn): the notes would be downloaded for nothing on every visit.
+   fetched to be kept (copyOn): the notes would be downloaded for nothing on every visit. The list goes then, through a box opened
+   anew (the one at hand may have broken off): an old one would show the version before the last save as the current note.
 
-   dropCopy forgets the box first and deletes it after: a write already on its way goes into a box nobody can open again.
+   dropCopy forgets the box first and deletes it after: a write already on its way goes into a box nobody can open again. A tab that
+   hears of another repository from another tab only forgets its box: the copy there may be the new repository's already.
 
 ## N324
 
@@ -1702,27 +1721,33 @@ One way to look through many notes, for Search, Tags, Linked from and Recent: th
 ## N326
 
 The open note, when GitHub has another version than the one shown: it takes its place, at the same place on the page. Never over
-   words not saved yet (the save puts the two together; if they are the very words GitHub now has, they are simply saved), nor after a save, a tick or a move meanwhile: the answer may be older. Undo
-   does not bring the version before back (N68). A note that is gone is closed when the list says so too, not on one refusal: a
-   repository that cannot be reached answers the same. One that has grown too large, or is no longer text, cannot stay open to be
-   saved over what is there: it is closed, or its unsaved words are kept as a new note.
+   words not saved yet (the save puts the two together, N347; if they are the very words GitHub now has, they are simply saved), nor
+   after a save, a tick or a move meanwhile: the answer may be older (N329). Undo does not bring the version before back (N68). A note
+   that is gone is closed when the list says so too, not on one refusal: a repository that cannot be reached answers the same. One that
+   has grown too large, or is no longer text, cannot stay open to be saved over what is there: it is closed, or its unsaved words are
+   kept as a new note.
+   Only this note's own save counts, not another note's: its answer may come in the middle of one.
+   After four seconds without an answer the status line says that this is the copy, and says so again when GitHub cannot be reached;
+   reached() takes it back. Every ten seconds it is tried again: browsers do not always say that the signal is back.
 
 ## N327
 
 GitHub answers a limited number of requests an hour, and 900 of one kind a minute; every answer says how many are left this hour
-   (x-ratelimit-remaining). Filling the copy goes at full speed for 500 notes, then at about six a second, and stops while fewer
-   than 1,000 are left, so that opening and saving never have to wait for it. It carries on at the next list.
+   (x-ratelimit-remaining). Filling the copy stops while fewer than 1,000 are left, and keeps a pace (N345), so that opening and saving
+   never have to wait for it. It carries on at the next list.
 
 ## N328
 
 The list again, if it is more than 20 seconds old: on coming back to the page or the signal, and before looking through notes, as
-   the copy finds what the list knows. Quiet: nothing is said unless something changed, and a failure changes nothing. Whoever asks
-   waits two seconds for it at most.
+   the copy finds what the list knows. Also after a failure, and one that is on its way is waited for: two seconds at most. Quiet:
+   nothing is said unless something changed or there is no signal, and never over a message that is still to be read.
 
 ## N329
 
-Saves made here: an answer that set out before one is older than it, whatever it says. And a note made or moved here in the last
-   half minute is not called deleted because GitHub's list does not have it yet.
+Saves made here, or in another tab (which says so: each tab writes its own list to the device): an answer that set out before one is
+   older than it, whatever it says. And a note made or moved here in the last half minute is not called deleted because GitHub's list
+   does not have it yet, nor is the version that a save has just replaced believed again when GitHub still shows it (`behind`). After
+   that it is news: somebody may have put it back.
 
 ## N330
 
@@ -1743,7 +1768,9 @@ The list kept on the device shows until GitHub answers, with the last note, and 
 
 The editor draws only the lines around what shows, and the browser's own cursor goes when its line does: the next letter then lands at the
    start of the first line still drawn, in front of the "---", say. So a note under 50,000 characters is drawn whole (at 100 KB that
-   takes a slow phone 0.4 s to open and 0.07 s for each letter), and in a longer one the editor lets go of the keys when the line goes.
+   takes a slow phone 0.4 s to open and 0.07 s for each letter), and in a longer one the editor lets go of the keys when the line goes
+   (`away`). The next key, if nothing else has the focus and the same note is still in Edit, brings the cursor back into view and does
+   there what it always does: the browser itself puts in a letter, copies, cuts and pastes; the editor's own keys are sent on to it.
 
 ## N334
 
@@ -1753,9 +1780,11 @@ Nothing is written to this browser once signed out, here or in another tab: a pa
 
 ## N335
 
-A tick, a task's new words, a removal or an Undo that meets a newer version on GitHub goes into it, line by line as a save does (N175),
-   with what waits behind it. When both changed the same line, the version on GitHub is shown, with a reason, and words that were typed
-   are kept as a draft. `was` is GitHub's text at the version the cache stands on.
+A tick, a task's new words, a removal, an Undo or a star behind one of them that meets a newer version on GitHub goes into it, line by
+   line as a save does (N175), with what waits behind it. When both changed the same line, the version on GitHub is shown, with a reason;
+   words that were typed stand in the note as changes not saved yet, with the usual ways out of a conflict, or in the draft of a note that
+   is not open. `was` is GitHub's text at the version the cache stands on. A refusal by the repository's own rules is no newer version:
+   it is said at once, not tried again.
 
 ## N336
 
@@ -1768,3 +1797,47 @@ Preview drawn anew with another text: what was being read, a third of the way do
 A photo that arrives above what is being read would push it down: the page is scrolled by as much. Browsers do this by themselves, Safari
    does not; it is turned off for the others (`overflow-anchor`), or it would be done twice. While the page still stands where the app
    put it, the place is found again instead (N293): a note may not have been long enough yet to be scrolled that far.
+
+## N344
+
+A page belongs to the sign-in it was made with (`kept`: the sign-in has been seen in this browser's storage). If that is gone, or is
+   someone else's, the page starts again: showing the sign-in over it would leave the first person's notes in the page, readable and,
+   from a phone's memory, sent with the second person's token. Looked for when the storage changes, when the browser brings the page back
+   (Back, or a tab that slept) and before each request: a tab that slept hears nothing of a Sign out in another, and its first request
+   would renew its sign-in and write it back. A page that waits at the sign-in goes on when another tab has signed in. The address keeps
+   the open note unless someone signed out by choice (`over`: then the names go first, in signOut) or someone else is in. Browsers that
+   keep nothing at all never had the sign-in there, and are not signed out for it. Nothing is ever taken out of the storage on hearsay:
+   the news may be older than the sign-in that stands there now.
+
+## N345
+
+At most 400 notes a minute are downloaded to fill the copy, over all tabs, visits and new lists together: GitHub allows 900 reads a
+   minute, and refuses saves too once they are spent (https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api).
+   The count is in the browser's storage. What a tab finds on the device costs nothing, so tabs take the notes in a different order
+   and help each other.
+
+## N346
+
+A new list and the open note: a newer version is fetched (N326); a note that is gone closes, unless its version is now in the list under
+   a name that was not there before: then it was moved, and stays open there. Not while a task's words are being written: the field
+   would go, and the words with it. A list that says nothing new is not drawn again.
+
+## N347
+
+GitHub has a newer version than the one being saved: the two are put together (N175) and saved again, up to four times, as an agent at
+   work may write again meanwhile. That takes the version both started from. Words found again in this browser may stand on an older one
+   than the note shows (`stale`): it is read by its number, as Git keeps every version of a file
+   (https://docs.github.com/en/rest/git/blobs#get-a-blob); from then on it is a note like any other. If it cannot be had, the app asks.
+   When the very same words are there already, there is nothing left to save.
+
+## N348
+
+A note that was left while it was being saved, or whose save then met a newer version: its last words go on by the way ticks take, which
+   can write a note that is not open (N335). They used to wait in this browser until the note was opened again. Only what this tab typed
+   (N124); the draft stays until they are there.
+
+## N349
+
+Where removed lines go back. They are still there, or again: nothing to do. Tasks were added at the end of the list since: in their
+   places. Else line by line (N175), or null where the list has changed too much. After a failure,
+   which may be only a lost answer, what GitHub has says whether Undo is offered again.

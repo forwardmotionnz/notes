@@ -43,6 +43,8 @@ const undoShown = p => p.isVisible('#pin-undo');
   t.check('no confirmation asked', p.asked.length === 0, JSON.stringify(p.asked));
   t.check('the list no longer shows it', !(await tasks(p)).includes('ring the panelbeater'));
   t.check('an Undo is offered', await undoShown(p));
+  const [bar, pane, last] = await p.evaluate(() => [document.getElementById('pin-undo'), document.getElementById('preview'), document.getElementById('pin-list').lastElementChild].map(el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }));
+  t.check('at the foot of the window, off the words of a short note', bar.bottom <= pane.bottom && bar.bottom > pane.bottom - 30 && bar.top > last.bottom, JSON.stringify({ bar, pane, last }));
   t.check('saying what went', (await p.textContent('#pin-undo')).includes('ring the panelbeater'),
     await p.textContent('#pin-undo'));
   await p.click('#pin-undo button');
@@ -187,7 +189,23 @@ const undoShown = p => p.isVisible('#pin-undo');
   t.check('lines added above since: the offer goes', !(await undoShown(p)));
   await ctx.close();
 }
-for (const [what, change] of [['the line below it changed since', s => s.replace('swap the spare', 'swap the spare wheel')], ['everything around it gone', () => 'Nothing left.\n']]) {
+{
+  // The line below it changed since: that is another line, so its place is known (N175), and the change stays.
+  const { gh, ctx, p } = await ready();
+  await removeBtn(p, 0).click();
+  await H.settle(p, 1500);
+  await H.setEditor(p, gh.files['todo.md'].replace('swap the spare', 'swap the spare wheel'));
+  await H.settle(p, 60);
+  await p.click('#btn-save');
+  await H.settle(p, 1500);
+  await H.preview(p);
+  await p.click('#pin-undo button');
+  await H.settle(p, 1500);
+  t.check('the line below it changed since: put back above it, and the change stays', gh.files['todo.md'] === TODO.replace('swap the spare', 'swap the spare wheel'), JSON.stringify(gh.files['todo.md']));
+  await ctx.close();
+}
+const ONE = s => s.replace('- [x] swap the spare\n  - [ ] indented, not done\n', 'both done\n'); // which of the two lines was next to it is lost
+for (const [what, change] of [['the lines below it made into one since', ONE], ['everything around it gone', () => 'Nothing left.\n']]) {
   // Its place cannot be told any more: Undo leaves the note alone.
   const { gh, ctx, p } = await ready();
   await removeBtn(p, 0).click();
@@ -266,19 +284,17 @@ for (const [what, change] of [['the line below it changed since', s => s.replace
   await ctx.close();
 }
 {
-  // The same, where its place cannot be told: the offer comes back after the refusal, and then says the list has moved on.
+  // The same, where its place cannot be told: it says at once that the list has moved on (until N349 the offer came back first, to say so when pressed).
   const { gh, ctx, p } = await ready();
   await removeBtn(p, 0).click();
   await H.settle(p, 1500);
-  gh.files['todo.md'] = gh.files['todo.md'].replace('swap the spare', 'swap the spare wheel');
+  gh.files['todo.md'] = ONE(gh.files['todo.md']);
   gh.touch();
   const theirs = gh.files['todo.md'];
   await p.click('#pin-undo button');
   await H.settle(p, 2000);
-  t.check('its place changed in another tab: the Undo comes back after the refusal', await undoShown(p));
-  if (await undoShown(p)) await p.click('#pin-undo button');
-  await H.settle(p, 1500);
-  t.check('its place changed in another tab: then says the list moved on', /not undone/i.test(await p.textContent('#status')),
+  t.check('its place changed in another tab: no Undo that cannot work is offered', !await undoShown(p));
+  t.check('its place changed in another tab: it says that the list has moved on', /^Not undone: the list has changed since\./.test(await p.textContent('#status')),
     await p.textContent('#status'));
   t.check('its place changed in another tab: their text kept', gh.files['todo.md'] === theirs);
   await ctx.close();

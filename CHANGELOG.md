@@ -11,6 +11,8 @@ in the [development ledger](docs/dev/MVP.md)).
 
 ### Added
 - A copy of your notes on this device. The app opens at your last note, and every other note opens, at once; without a signal they can be read and searched. GitHub is still asked each time: a newer version takes the place of the one shown, in the same place on the page, and never over words you have not saved. The copy goes when you sign out, and **Settings → Keep a copy of my notes on this device** turns it off.
+- When the signal comes back Padgit notices by itself, saves what you wrote meanwhile and puts it together with changes made elsewhere. A note left with words that are not saved yet says *(unsaved)* on its tab.
+- A note that was moved or renamed on GitHub while you had it open stays open under its new name.
 - Search, Tags and Linked from look through every note on the device instead of the first 300, and ask GitHub for newer versions first.
 - The note you have open keeps up with GitHub: when you come back to the page, or press Refresh, a version an agent or another device wrote shows without opening the note again.
 - Lists carry on as you type: Enter starts the next bullet, number or tick box, and ends the list on an empty one. Tab and Shift+Tab, or **Indent** and **Outdent** in the formatting bar, move an item with everything under it (quotes and code too, to the letter), and numbers go on counting.
@@ -133,11 +135,13 @@ in the [development ledger](docs/dev/MVP.md)).
   result.
 
 ### Fixed
-- A box ticked, or a task edited, removed or brought back with **Undo**, while the note had changed on GitHub (an agent at work, another device) goes into the newer version, as a save does. It used to be refused, the box sprang back, and the words of an edited task seemed gone. Only when the same line was changed there are you asked to look.
+- A box ticked, or a task edited, removed or brought back with **Undo**, while the note had changed on GitHub (an agent at work, another device) goes into the newer version, as a save does. It used to be refused, the box sprang back, and the words of an edited task seemed gone. Only when the same line was changed there are you asked to look, with your words in the note, not saved yet.
 - Changes to lines next to each other, one here and one on another device, are put together: two people ticking boxes one below the other in a shared list no longer meet a conflict.
 - What you are reading in **Preview** stays where it is on the screen when the note changes around it: a tick, the star, **Clear done**, a version from GitHub or from **History**, photos that arrive late on an iPhone. A callout you folded open stays open when you tick a box in it.
 - Words typed after scrolling away from the cursor go on where the cursor was. In a long note they could land at the top of what was on screen, in front of the note's properties at worst.
-- After **Sign out**, a page left open in another tab, or brought back with the browser's Back button, writes no note names or text to the browser again.
+- After **Sign out**, a page left open in another tab, or brought back with the browser's Back button, starts again at the sign-in screen. It used to keep the notes readable behind it, and to write their names and text to the browser again; on a shared computer it could even go on under the next person's sign-in. A page waiting at the sign-in goes on by itself once you have signed in in another tab.
+- The last words typed before going to another note reach GitHub too. Typed while a save was still on its way, or when the note had changed there meanwhile, they used to wait in this browser until the note was opened again.
+- Words found again after closing Padgit are put together with what changed on GitHub since, and you are asked only when the same line was changed in both.
 - On Android, the word being typed is no longer left out when a note is saved, left, starred or formatted before the keyboard has finished it.
 - A tag added in **Preview** while the plain editor is in use (the editor library blocked or offline) is no longer lost.
 - Opening a note while a search of the notes' text is still running no longer ends the search without a word: its results show when it is done.

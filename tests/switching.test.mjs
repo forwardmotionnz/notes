@@ -103,18 +103,20 @@ const tag = p => p.evaluate(() => document.querySelector('#crumb .tag')?.textCon
   t.check('in-flight switch asks nothing', p.asked.length === 0);
   const committed = gh.files['inbox.md'];
   const left = (await drafts(p)).length;
-  t.check('the later text is committed or kept as a draft',
-    committed === '# Inbox\n\none two' || (committed === '# Inbox\n\none' && left === 1),
+  // Until N348 it was kept as a draft; now it follows by itself.
+  t.check('the later text is committed too, and no draft is left',
+    committed === '# Inbox\n\none two' && left === 0,
     JSON.stringify(committed) + ' drafts=' + left);
   await p.unrouteAll({ behavior: 'ignoreErrors' });
   await H.clickRow(p, 'inbox.md');
   t.check('reopening shows the later text', (await H.editorValue(p)) === '# Inbox\n\none two');
   t.check('without a false warning about GitHub', !/changed on github/i.test(await H.status(p)),
     await H.status(p));
+  await type(p, '# Inbox\n\none two three');
   await p.click('#btn-save');
   await H.settle(p, 400);
-  t.check('and it saves cleanly on top of the earlier commit',
-    gh.files['inbox.md'] === '# Inbox\n\none two' && !/conflict/i.test(await H.status(p)), await H.status(p));
+  t.check('and it saves cleanly on top of the earlier commits',
+    gh.files['inbox.md'] === '# Inbox\n\none two three' && !/conflict/i.test(await H.status(p)), await H.status(p));
   await ctx.close();
 }
 
@@ -273,6 +275,40 @@ const tag = p => p.evaluate(() => document.querySelector('#crumb .tag')?.textCon
   await H.settle(p, 800);
   t.check('nothing from alpha is written into beta', !gh.commits.some(c => c.repo === 'roldaof/beta'),
     JSON.stringify(gh.commits.map(c => c.repo)));
+  await ctx.close();
+}
+
+/* ===== a refused save is being put together with the newer version when the repository changes: nothing goes into the other one ===== */
+{
+  const repos = [
+    { owner: { login: 'roldaof' }, name: 'alpha', full_name: 'roldaof/alpha', default_branch: 'main', private: true },
+    { owner: { login: 'roldaof' }, name: 'beta', full_name: 'roldaof/beta', default_branch: 'main', private: true },
+  ];
+  const { gh, ctx, p } = await ready({ repos });
+  await p.waitForSelector('#f-save:not([disabled])');
+  await p.selectOption('#f-repo', { label: 'roldaof/beta' });
+  await p.click('#f-save');
+  await H.settle(p, 500);
+  // The other one has words of its own for a note of that name, that could not be sent.
+  await H.clickRow(p, 'inbox.md'); await p.waitForFunction(() => current?.path === 'inbox.md');
+  await p.route('https://api.github.com/**/beta/contents/inbox.md*', r => r.request().method() === 'PUT' ? r.abort() : r.fallback());
+  await type(p, (await H.editorValue(p)) + '\nwords for beta'); await p.waitForTimeout(100); await p.evaluate(() => { leaveCurrent(); }); await H.settle(p, 500);
+  await p.evaluate(() => { const changed = pointAt('roldaof', 'alpha', 'main', []); saveCfg(); showPointed(changed); }); await H.settle(p, 500); await p.unroute('https://api.github.com/**/beta/contents/inbox.md*');
+  await H.clickRow(p, 'inbox.md');
+  await p.waitForFunction(() => current?.path === 'inbox.md');
+  const was = await H.editorValue(p); gh.files['inbox.md'] = 'From the agent.\n\n' + was; gh.touch('agent');
+  let release, asked = 0; const gate = new Promise(r => { release = r; });
+  await p.route('https://api.github.com/**/alpha/contents/inbox.md*', async r => { if (r.request().method() === 'PUT') return r.fallback(); asked++; await gate; return r.fallback(); });
+  await type(p, was + '\nwords for alpha');
+  await p.click('#btn-save');
+  for (let i = 0; i < 100 && !asked; i++) await p.waitForTimeout(20);
+  await p.evaluate(() => { pointAt('roldaof', 'beta', 'main', []); });
+  release();
+  await p.waitForFunction(() => !saving && !Object.keys(pinBusy).length);
+  await H.settle(p, 400);
+  t.check('a save put together with a newer version never lands in the repository switched to', asked > 0 && !gh.commits.some(c => c.repo === 'roldaof/beta'), JSON.stringify([asked, gh.commits.map(c => c.repo)]));
+  t.check('nor does it touch the words that wait there for a note of that name', (await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('notes.draft')).map(k => k + localStorage.getItem(k)))).some(d => d.includes('beta') && d.includes('words for beta')));
+  t.check('and its words are kept', (await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('notes.draft')).map(k => k + localStorage.getItem(k)))).some(d => d.includes('alpha') && d.includes('words for alpha')));
   await ctx.close();
 }
 

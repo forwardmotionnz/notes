@@ -241,7 +241,9 @@ async function type(p, text) {
   await H.settle(other, 300);
   await other.click('#f-forget');
   await H.settle(other, 700);
-  await type(p, 'typed after sign-out elsewhere');
+  // Since N344 the page starts again at the sign-in: there is nothing left to type into.
+  t.check('signed-out tab shows the sign-in, and no note to type in', await p.evaluate(() => !signedIn() && !current && document.getElementById('settings').open));
+  if (await p.locator('#cm-stub, .fallback-editor').count()) await type(p, 'typed after sign-out elsewhere');
   const d = await drafts(p);
   t.check('signed-out tab leaves no draft behind', d.local.length === 0 && d.session.length === 0,
     JSON.stringify(d));

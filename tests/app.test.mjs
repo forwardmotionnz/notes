@@ -254,7 +254,6 @@ const editTask = async (p, from, to) => {
     contentType: 'application/json', body: '{"message":"Server Error"}' })));
   await p.locator('#pin-list .task input').nth(0).click();
   await p.locator('#pin-list .task input').nth(1).click();
-  await editTask(p, 'three', 'four');
   release();
   await H.settle(p, 4000);
   t.check('failed commit: nothing sent after it', JSON.stringify(seen) === '[502]', JSON.stringify(seen));
@@ -263,7 +262,30 @@ const editTask = async (p, from, to) => {
     JSON.stringify(await boxes(p)));
   t.check('failed commit: the error is shown', (await p.getAttribute('#status', 'class')) === 'err',
     await p.textContent('#status'));
+  await ctx.close();
+}
+{
+  // Words waiting behind it are not taken back (N200): with the ticks, they become changes like any others in the open note, saved as those
+  // are. While GitHub goes on failing they stay in the note, and in this browser.
+  const { gh, ctx, p } = await ready(THREE());
+  await H.preview(p, 'todo.md');
+  let release, down = true;
+  const gate = new Promise(resolve => { release = resolve; });
+  const seen = await slowPuts(ctx, p, gate, () => down && (r => r.fulfill({ status: 502,
+    contentType: 'application/json', body: '{"message":"Server Error"}' })));
+  await p.locator('#pin-list .task input').nth(0).click();
+  await p.locator('#pin-list .task input').nth(1).click();
+  await editTask(p, 'three', 'four');
+  release();
+  await H.settle(p, 4000);
+  const ALL = '- [x] one\n- [x] two\n- [ ] four\n';
+  t.check('failed commit, words waiting: tried once more, not over and over', JSON.stringify(seen) === '[502,502]', JSON.stringify(seen));
+  t.check('failed commit, words waiting: the file is untouched', gh.files['todo.md'] === '- [ ] one\n- [ ] two\n- [ ] three\n');
+  t.check('failed commit, words waiting: the note holds them all, as changes not saved yet', await H.editorValue(p) === ALL && await p.evaluate(() => dirty()), JSON.stringify(await H.editorValue(p)));
+  t.check('failed commit, words waiting: the error is shown', (await p.getAttribute('#status', 'class')) === 'err', await p.textContent('#status'));
   t.check('failed commit: the waiting text edit is kept as a draft', (await p.evaluate(() => localStorage.getItem(draftKey('todo.md'))) || '').includes('four'));
+  down = false; await p.click('#btn-save'); await H.settle(p, 1500);
+  t.check('failed commit, words waiting: Save sends them once GitHub answers', gh.files['todo.md'] === ALL, JSON.stringify(gh.files['todo.md']));
   await ctx.close();
 }
 {

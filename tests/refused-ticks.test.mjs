@@ -127,17 +127,61 @@ const drafts = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.sta
   t.check('while they go in the draft holds both, on the newer version', kept.length === 1 && kept[0].text === both && kept[0].sha === gh.sha('Jobs.md'), JSON.stringify(kept));
   go(); await done(); await H.settle(p, 200); t.check('saved, no draft is left', gh.files['Jobs.md'] === both && (await drafts(p)).length === 0, JSON.stringify([gh.files['Jobs.md'], await drafts(p)])); await c.close();
 }
-{ // Not to be put together, or too large once they are: the words stay in the browser, and it says how to get them back.
-  for (const [what, theirs, reason] of [['changed there as well', s => s.replace('- [ ] three', '- [ ] three of theirs'), /in the same place/], ['too large together', s => s.replace('Intro', 'Intro' + ' more'.repeat(60)), /^Not saved/]]) {
-    const { gh, c, p, agent, done } = await open(); agent(theirs); if (/large/.test(what)) await p.evaluate(() => { MAX_BYTES = editor.getValue().length + 200; }); await typing(p, 'three', 'three words of mine'); await field(p).press('Enter'); await done(); await H.settle(p, 300);
-    t.check(`a task's new words, ${what}: not saved, and it says where they are`, gh.files['Jobs.md'] === theirs(LIST) && reason.test(await H.status(p)) && /Your words are kept: open the note again to get them back\.$/.test(await H.status(p)), JSON.stringify([gh.files['Jobs.md'].length, await H.status(p)]));
+{ // Not to be put together, or too large once they are: the words stay in the note as changes that are not saved yet, with the choices those have.
+  for (const [what, theirs, reason] of [['changed there as well', s => s.replace('- [ ] three', '- [ ] three of theirs'), /^Conflict: Jobs\.md changed on GitHub where you edited it\. Save yours as a copy/], ['too large together', s => s.replace('Intro', 'Intro' + ' more'.repeat(60)), /over 1 MB, too large to save here\. It is kept as a draft\.$/]]) {
+    const { gh, c, p, agent, done } = await open(undefined, { real: true }); agent(theirs); if (/large/.test(what)) await p.evaluate(() => { MAX_BYTES = editor.getValue().length + 200; }); await typing(p, 'three', 'three words of mine'); await field(p).press('Enter'); await done(); await H.settle(p, 300);
+    t.check(`a task's new words, ${what}: not saved, and it says so`, gh.files['Jobs.md'] === theirs(LIST) && reason.test(await H.status(p)), JSON.stringify([gh.files['Jobs.md'].length, await H.status(p)]));
+    t.check('they show in the note', (await p.textContent('#preview')).includes('three words of mine') && (!/there/.test(what) || await p.isVisible('#btn-copy') && await p.isVisible('#btn-discard')));
+    await H.edit(p); await p.evaluate(() => { AUTOSAVE_MS = 60000; editor.focus(); editor.setCursor(editor.lineCount(), 0); }); await p.waitForTimeout(60); await p.keyboard.type('x'); await H.settle(p, 200);
+    t.check('and writing on in Edit does not take them away', (await drafts(p)).some(d => d.text.includes('- [ ] three words of mine') && d.text.endsWith('x')), JSON.stringify(await drafts(p)));
     await p.evaluate(() => openFile('Other.md')); await p.waitForFunction(() => current?.path === 'Other.md'); await p.evaluate(() => openFile('Jobs.md')); await p.waitForFunction(() => current?.path === 'Jobs.md'); await H.settle(p, 200);
     t.check('and opened again, they are there', (await p.evaluate(() => editor.getValue())).includes('- [ ] three words of mine'), await H.status(p)); await c.close();
   }
 }
 { // Gone there: the box says what is.
   const { gh, c, p, box, done } = await open(); delete gh.files['Jobs.md']; gh.touch('agent'); await box('two').click(); await done(); await H.settle(p, 300);
-  t.check('the note was deleted there: it is not made again by a tick', !('Jobs.md' in gh.files) && (await H.status(p)) !== 'Saved', await H.status(p)); await c.close();
+  t.check('the note was deleted there: it is not made again by a tick', !('Jobs.md' in gh.files) && (await H.status(p)) !== 'Saved', await H.status(p));
+  t.check('and it says so', /Jobs\.md was deleted or moved on GitHub\./.test(await H.status(p)), await H.status(p)); await c.close();
+}
+{ // The same with a task's words: they are not thrown away with it.
+  const { gh, c, p, done } = await open(); delete gh.files['Jobs.md']; gh.touch('agent'); await typing(p, 'three', 'three words of mine'); await field(p).press('Enter'); await done(); await H.settle(p, 300);
+  t.check('the note was deleted there: a task\'s new words stay, not saved', !('Jobs.md' in gh.files) && (await p.evaluate(() => editor.getValue())).includes('- [ ] three words of mine') && (await drafts(p)).length === 1, JSON.stringify([await H.status(p), await drafts(p)])); await c.close();
+}
+{ // A rule of the repository refuses the write. https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets
+  const { gh, c, p, box, done } = await open(); let n = 0; await c.route(API, r => { if (r.request().method() !== 'PUT') return r.fallback(); n++; return r.fulfill({ status: 409, json: { message: 'Repository rule violations found' } }); });
+  await box('two').click(); await done(); await H.settle(p, 300); t.check('refused by a rule: tried once, and it says that it was a rule', n === 1 && /repository rules refused this change/.test(await H.status(p)) && !await box('two').isChecked() && gh.files['Jobs.md'] === LIST, JSON.stringify([n, await H.status(p)])); await c.close();
+}
+const PINNED = '---\npinned: true\n---\n', star = p => p.click('#btn-pin');
+{ // The star pressed while a task's words are on their way, and a box after it: one after the other, whoever is first at GitHub.
+  const { gh, c, p, box, done } = await open(), h = await hold(c); await typing(p, 'three', 'three words of mine'); await field(p).press('Enter'); await H.settle(p, 60); await star(p); await H.settle(p, 60); await box('one').click(); await H.settle(p, 60); const sent = h.seen.n; h.go(); await done(); await H.settle(p, 200);
+  t.check('a task\'s words, the star and a box, quickly: all of them are saved', gh.files['Jobs.md'] === PINNED + LIST.replace('three', 'three words of mine').replace('- [ ] one', '- [x] one') && sent === 1 && await H.status(p) === 'Saved' && (await drafts(p)).length === 0 && await p.evaluate(() => isPinned('Jobs.md') && !dirty()), JSON.stringify([sent, gh.files['Jobs.md'], await H.status(p)])); await c.close();
+}
+{ // The same after an agent changed another line.
+  const { gh, c, p, agent, box, done } = await open(); agent(s => s.replace('End', 'The end')); const h = await hold(c); await box('two').click(); await H.settle(p, 60); await star(p); h.go(); await done(); await H.settle(p, 200);
+  t.check('a tick and the star over a newer version: both go in', gh.files['Jobs.md'] === PINNED + LIST.replace('- [ ] two', '- [x] two').replace('End', 'The end') && /^Merged/.test(await H.status(p)) && await box('two').isChecked(), JSON.stringify([gh.files['Jobs.md'], await H.status(p)])); await c.close();
+}
+{ // Neither gets through: the star says what is.
+  const { gh, c, p, box, done } = await open(), h = await hold(c); await c.route(API, async r => { if (r.request().method() !== 'PUT') return r.fallback(); await new Promise(d => setTimeout(d, 300)); return r.abort(); }); await box('two').click(); await H.settle(p, 60); await star(p); const on = await p.evaluate(() => isPinned('Jobs.md')); h.go(); await done(); await H.settle(p, 300);
+  t.check('a tick and the star, and neither gets through: neither shows', on && !await p.evaluate(() => isPinned('Jobs.md')) && !await box('two').isChecked() && gh.files['Jobs.md'] === LIST, JSON.stringify([on, await H.status(p)])); await c.close();
+}
+{ // Undo pressed while the removal is on its way, and it does not get through: the task is there, once, and there is nothing to undo.
+  const { gh, c, p, box, done } = await open(); await c.route(API, async r => { if (r.request().method() !== 'PUT') return r.fallback(); await new Promise(d => setTimeout(d, 300)); return r.abort(); });
+  await H.taskAction(p, 'Remove task: four'); await p.locator('#pin-undo button').click(); await done(); await H.settle(p, 300);
+  t.check('a removal and its Undo, and neither gets through: the task is there once, and no Undo', await box('four').count() === 1 && !await p.isVisible('#pin-undo') && gh.files['Jobs.md'] === LIST, JSON.stringify([await box('four').count(), await p.isVisible('#pin-undo')])); await c.close();
+}
+{ // The same, but the removal did get there and only its answer was lost: then the task is gone, and Undo is offered again.
+  const { gh, c, p, box, done } = await open(); let n = 0; await c.route(API, async r => { if (r.request().method() !== 'PUT' || n) return r.fallback(); n++; const lost = r.fulfill; r.fulfill = async () => { r.fulfill = lost; await new Promise(d => setTimeout(d, 300)); return r.abort(); }; return r.fallback(); });
+  await H.taskAction(p, 'Remove task: four'); await p.locator('#pin-undo button').click(); await done(); await H.settle(p, 300); const gone = await box('four').count(), offered = await p.isVisible('#pin-undo');
+  t.check('a removal whose answer was lost, and its Undo: what GitHub has shows, and Undo is offered again', gone === 0 && offered && gh.files['Jobs.md'] === LIST.replace('- [ ] four\n', ''), JSON.stringify([gone, offered, gh.files['Jobs.md'], await H.status(p)]));
+  await p.locator('#pin-undo button').click({ timeout: 2000 }).catch(() => {}); await done(); await H.settle(p, 200); t.check('and puts it back', gh.files['Jobs.md'] === LIST && await box('four').count() === 1, JSON.stringify(gh.files['Jobs.md'])); await c.close();
+}
+{ // No signal at Undo: it is offered again, and works then.
+  const { gh, c, p, box, done } = await open(); await H.taskAction(p, 'Remove task: two'); await done(); let off = true; await c.route(API, r => off ? r.abort() : r.fallback()); await p.locator('#pin-undo button').click(); await done(); await H.settle(p, 300); const offered = await p.isVisible('#pin-undo'); off = false;
+  await p.locator('#pin-undo button').click({ timeout: 2000 }).catch(() => {}); await done(); await H.settle(p, 200); t.check('Undo without a signal is offered again, and works once it is back', offered && gh.files['Jobs.md'] === LIST && await box('two').count() === 1, JSON.stringify([offered, gh.files['Jobs.md']])); await c.close();
+}
+{ // The removal went in, its Undo does not, and by then another note is open: that note shows no Undo.
+  const { c, p, done } = await open(); await H.taskAction(p, 'Remove task: two'); await done(); await c.route(API, async r => { if (r.request().method() !== 'PUT') return r.fallback(); await new Promise(d => setTimeout(d, 400)); return r.abort(); });
+  await p.locator('#pin-undo button').click(); await H.settle(p, 60); await p.evaluate(() => { openFile('Other.md'); }); await p.waitForFunction(() => current?.path === 'Other.md'); await done(); await H.settle(p, 300); t.check('an Undo that fails after another note was opened is not offered over that one', !await p.isVisible('#pin-undo')); await c.close();
 }
 { // Windows line endings and what is under them stay.
   const { gh, c, p, agent, box, done } = await open({ 'Jobs.md': '\uFEFF' + LIST.replace(/\n/g, '\r\n') }); agent(s => s.replace('Intro', 'Intro\r\nmore')); await box('two').click(); await done();
@@ -150,5 +194,36 @@ const drafts = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.sta
 { // A box that cannot be ticked just now does not stay ticked.
   const { gh, c, p, box } = await open(); await p.evaluate(() => { accessPending = true; }); await box('two').click(); await H.settle(p, 100);
   t.check('a tick that is not taken does not show', !await box('two').isChecked() && gh.files['Jobs.md'] === LIST && /Checking whether/.test(await H.status(p)), await H.status(p)); await c.close();
+}
+{ // A task's new words are on their way while more is typed in Edit: whatever becomes of either, nothing typed goes.
+  for (const [what, saved, fails] of [['there late, after more was saved', true, false], ['not there at all, after more was saved', true, true], ['not there at all, while more is being typed', false, true]]) {
+    const { gh, c, p, done, text } = await open(undefined, { real: true }); let go, n = 0; const gate = new Promise(r => { go = r; });
+    await c.route(API, async r => { if (r.request().method() !== 'PUT' || n++) return r.fallback(); await gate; return fails ? r.fulfill({ status: 503, json: { message: 'Unavailable' } }) : r.fallback(); });
+    await typing(p, 'three', 'three words of mine'); await field(p).press('Enter'); await H.settle(p, 100); await H.edit(p);
+    await p.evaluate(() => { AUTOSAVE_MS = 60000; editor.focus(); editor.setCursor(editor.lineCount(), 0); }); await p.waitForTimeout(60); await p.keyboard.type('Typed meanwhile.');
+    if (saved) { await p.evaluate(() => { saveCurrent(); }); await p.waitForFunction(() => !saving); t.check(`(${what}: the words typed after them are saved)`, gh.files['Jobs.md'] === LIST + 'Typed meanwhile.', JSON.stringify(gh.files['Jobs.md'])); }
+    go(); await done(); await H.settle(p, 300); if (!saved) { await p.evaluate(() => { saveCurrent(); }); await done(); await H.settle(p, 200); }
+    const both = LIST.replace('three', 'three words of mine') + 'Typed meanwhile.'; t.check(`a task's words ${what}: both are kept`, gh.files['Jobs.md'] === both && await text() === both, JSON.stringify([gh.files['Jobs.md'], await text(), await H.status(p)])); await c.close();
+  }
+}
+{ // No signal: the words go by themselves when it is back.
+  const { gh, c, p, done } = await open(); let off = true; await c.route(API, r => off && r.request().method() === 'PUT' ? r.abort() : r.fallback()); await typing(p, 'three', 'three words of mine'); await field(p).press('Enter'); await done(); await H.settle(p, 200);
+  const before = gh.files['Jobs.md']; off = false; await p.evaluate(() => refreshTree(true)); await done(); await H.settle(p, 300);
+  t.check('a task\'s words without a signal go by themselves once it is back', before === LIST && gh.files['Jobs.md'] === LIST.replace('three', 'three words of mine') && await H.status(p) === 'Saved', JSON.stringify([gh.files['Jobs.md'], await H.status(p)])); await c.close();
+}
+{ // GitHub has the tick, but its answer is slow; words typed in Edit, and on to another note: the tick is not taken back by them.
+  const { gh, c, p, box, done } = await open(undefined, { real: true }); await p.evaluate(() => { var real = fetch, first = true; window.fetch = async (u, o) => { var r = await real(u, o); if (o && o.method === 'PUT' && first) { first = false; await new Promise(go => { window.go = go; }); } return r; }; });
+  await box('two').click(); await p.waitForFunction(() => window.go); await H.edit(p); await p.evaluate(() => { AUTOSAVE_MS = 60000; editor.focus(); editor.setCursor(editor.lineCount(), 0); }); await p.waitForTimeout(60); await p.keyboard.type('Typed meanwhile.');
+  await p.evaluate(() => { openFile('Other.md'); }); await p.waitForFunction(() => current?.path === 'Other.md'); await p.waitForFunction(() => !saving); await H.settle(p, 200); await p.evaluate(() => { go(); }); await done(); await H.settle(p, 300); const kept = await drafts(p);
+  t.check('words left while a tick waits for its answer: the tick stays on GitHub', gh.files['Jobs.md'].includes('- [x] two'), JSON.stringify(gh.files['Jobs.md'])); t.check('and the words are there, or kept here', gh.files['Jobs.md'].includes('Typed meanwhile.') || kept.some(d => d.text.includes('Typed meanwhile.')), JSON.stringify([gh.files['Jobs.md'], kept, await H.status(p)])); await c.close();
+}
+{ // Undo, twice over: the same task twice, and one added below what went.
+  const TWICE = '# Jobs\n\n- [ ] milk\n- [ ] milk\n', { gh, c, p, done } = await open({ 'Jobs.md': TWICE }); await c.route(API, r => r.request().method() === 'PUT' ? r.fulfill({ status: 503, json: { message: 'Unavailable' } }) : r.fallback());
+  await p.locator('.task').first().hover(); await p.locator('.task').first().locator('.task-more').click(); await p.locator('.task').first().getByRole('menuitem', { name: /^Remove/ }).click(); await done(); await H.settle(p, 300);
+  t.check('one of two like tasks could not be removed: both are there, and no Undo', gh.files['Jobs.md'] === TWICE && await p.locator('#pin-list .task').count() === 2 && !await p.isVisible('#pin-undo'), JSON.stringify([await p.locator('#pin-list .task').count(), await p.isVisible('#pin-undo')])); await c.close();
+}
+{
+  const { gh, c, p, agent, done } = await open({ 'Jobs.md': '# Jobs\n\n- [ ] one\n- [ ] two\n' }); await H.taskAction(p, 'Remove task: two'); await done(); agent(s => s + '- [ ] new\n'); await p.evaluate(() => refreshTree(true)); await p.waitForFunction(() => /new/.test(document.getElementById('pin-list').textContent)); await done();
+  const offered = await p.isVisible('#pin-undo'); await p.locator('#pin-undo button').click({ timeout: 2000 }).catch(() => {}); await done(); await H.settle(p, 200); t.check('the last task removed, one added there since: Undo puts it back in its place', offered && gh.files['Jobs.md'] === '# Jobs\n\n- [ ] one\n- [ ] two\n- [ ] new\n', JSON.stringify([offered, gh.files['Jobs.md'], await H.status(p)])); await c.close();
 }
 await H.stop(); t.finish();

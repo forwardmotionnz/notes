@@ -323,10 +323,10 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   await show(false); await p.evaluate(() => { listedAt = Date.now() - 60000; }); await show(true);
   t.check('back after a while: the open note is up to date', await p.waitForFunction(() => editor.getValue().includes('While you were away 3'), null, { timeout: 4000 }).then(() => true, () => false));
   t.check('and the list, where it was scrolled to', (await H.rows(p)).includes('new.md') && at > 500 && await p.evaluate(() => document.getElementById('tree').scrollTop) === at, JSON.stringify([at, await p.evaluate(() => document.getElementById('tree').scrollTop)]));
-  // no signal on the way back: nothing is said, nothing is lost
+  // no signal on the way back: it says so, and nothing is lost
   await H.settle(p, 1500); await p.evaluate(() => flash('')); const net = await noSignal(c);
   await show(false); await p.evaluate(() => { listedAt = 0; }); await show(true); await H.settle(p, 500);
-  t.check('back without a signal: quiet, and all is still there', !(await said(p)).trim() && (await H.rows(p)).includes('new.md') && await p.evaluate(() => treeState === 'ok' && current.path === 'plan.md'), await said(p));
+  t.check('back without a signal: it says that these are the notes kept here, and all is still there', /^Could not reach GitHub\..* These are the notes kept on this device\.$/.test(await said(p)) && (await H.rows(p)).includes('new.md') && await p.evaluate(() => current.path === 'plan.md'), await said(p));
   // the signal comes back: what was typed is saved by itself
   await H.setEditor(p, long('Typed in the tunnel')); await p.waitForFunction(() => current.saveError === 'offline', null, { timeout: 6000 }).catch(() => {});
   net.back(); await p.evaluate(() => dispatchEvent(new Event('online')));
@@ -425,11 +425,11 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   await c.close();
 }
 {
-  // A list GitHub cuts short says nothing about the notes left out: they stay on the device.
+  // A list GitHub cuts short says nothing about the notes left out: an open one stays open. What is on the device is what the list has.
   const { gh, c, p } = await device({ 'a.md': '# A\n', 'b.md': '# B\n' }); await p.evaluate(() => openFile('b.md')); await open(p, 'b.md');
   gh.truncate = ['b.md']; gh.files['a.md'] = '# A2\n'; gh.touch('agent'); await p.click('#btn-refresh'); await H.settle(p, 500); await filled(p); await H.settle(p, 500);
   t.check('a list cut short: the open note is not called deleted', await p.evaluate(() => current?.path === 'b.md'), await said(p));
-  t.check('and no text is dropped', JSON.stringify((await texts(p)).sort()) === '["# A\\n","# A2\\n","# B\\n"]', JSON.stringify(await texts(p)));
+  t.check('and old versions go from the device all the same', JSON.stringify((await texts(p)).sort()) === '["# A2\\n"]', JSON.stringify(await texts(p)));
   gh.truncate = null; gh.touch('agent'); await p.click('#btn-refresh'); await H.settle(p, 500); await filled(p); await H.settle(p, 500);
   t.check('a whole one again: only what is there now', JSON.stringify((await texts(p)).sort()) === '["# A2\\n","# B\\n"]', JSON.stringify(await texts(p)));
   await c.close();
@@ -613,6 +613,7 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   t.check('GitHub\'s allowance nearly spent: filling the copy stops and leaves the rest of it to the person', gh.allowance >= 990 && gh.allowance <= 1000 && reads.length < 60, gh.allowance + ' left, ' + reads.length + ' read');
   await p.evaluate(() => { openFile('n/639.md'); });
   t.check('and notes still open', await open(p, 'n/639.md'));
+  await p.evaluate(() => { setInterval(() => localStorage.setItem('notes.pace', '{"at":0,"n":0}'), 100); }); // minutes go by quickly (N345)
   gh.allowance = 5000; const n = reads.length; await p.click('#btn-refresh'); await H.settle(p, 500); await p.waitForFunction(() => treeState === 'ok' && !pinScanning);
   t.check('later it carries on where it stopped', new Set(reads).size === 640 && reads.slice(n).length <= 640 - n + 3, reads.length + ' reads for ' + new Set(reads).size + ' notes');
   t.check('every note is on the device', (await texts(p) || []).length === 640, String((await texts(p) || []).length));

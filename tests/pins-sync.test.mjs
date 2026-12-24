@@ -315,9 +315,11 @@ async function device(gh, opts = {}) {
   t.check('large repository: stops while GitHub still answers 1,000 requests this hour', first > 350 && first < 400 && gh.allowance >= 990 && gh.allowance < 1000, `${first} read, ${gh.allowance} left`);
   t.check('large repository: says the search is partial', new RegExp(`${first} of 520`).test(await p.textContent('#pin-help')), await p.textContent('#pin-help'));
   gh.allowance = 5000;
+  await p.evaluate(() => { localStorage.removeItem('notes.pace'); }); // a minute later
   await p.reload();
   await p.waitForFunction(() => [...document.querySelectorAll('#pin-tabs button')].some(b => b.textContent === '519.md'), null, { timeout: 30000 }).catch(() => {});
   t.check('large repository: the rest are read on the next visit', (await pinTabs(p)).includes('519.md'), JSON.stringify(await pinTabs(p)));
+  await p.waitForFunction(() => !pinScanning, null, { timeout: 30000 });
   t.check('large repository: each once', p.reads.filter(r => r.startsWith('n/')).length <= 524 && new Set(p.reads.filter(r => r.startsWith('n/'))).size === 520, String(p.reads.filter(r => r.startsWith('n/')).length));
   await ctx.close();
 }
@@ -328,8 +330,12 @@ async function device(gh, opts = {}) {
   const gh = H.fakeGitHub({ files }), ctx = await H.context(gh), p = await H.page(ctx), at = [];
   p.on('request', r => { if (r.url().includes('/contents/n/')) at.push(Date.now()); });
   await H.signIn(p);
+  for (let i = 0; i < 200 && at.length < 400; i++) await p.waitForTimeout(100);
+  await p.waitForTimeout(2500);
+  t.check('large repository: no more than 400 in a minute', at.length === 400, `${at.length} reads`);
+  await p.evaluate(() => { const had = JSON.parse(localStorage.getItem('notes.pace')); had.at -= 61000; localStorage.setItem('notes.pace', JSON.stringify(had)); }); // a minute later
   await p.waitForFunction(() => treeState === 'ok' && files.length && !pinScanning, null, { timeout: 60000 });
-  t.check('large repository: slower after the first 500', at.length === 540 && at[539] - at[504] > 3000 && at[539] - at[504] > at[499] - at[464], `${at.length} reads, the last 35 took ${Math.round(at[539] - at[504])} ms, 35 before the 500th ${Math.round(at[499] - at[464])} ms`);
+  t.check('large repository: the rest in the next one, by itself', at.length === 540, `${at.length} reads`);
   await ctx.close();
 }
 

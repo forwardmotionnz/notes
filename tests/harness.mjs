@@ -274,6 +274,8 @@ window.CodeMirror = function (host, opts) {
       ta.value = last = ta.value.slice(0, a) + text + ta.value.slice(b); ta.setSelectionRange(a + text.length, a + text.length); fire(origin);
     },
     setSelection: function (anchor, head) { ta.setSelectionRange(cm.indexFromPos(anchor), cm.indexFromPos(head || anchor)); },
+    // https://codemirror.net/5/doc/manual.html#listSelections : a textarea has one.
+    listSelections: function () { return [{ anchor: cm.getCursor(), head: cm.getCursor('to') }]; },
     operation: function (f) { return f(); },
     getInputField: function () { return ta; },   // https://codemirror.net/5/doc/manual.html#getInputField
     indexFromPos: function (pos) {

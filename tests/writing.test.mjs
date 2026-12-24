@@ -34,10 +34,16 @@ const ENTER = [
   ['code is left alone', '```\n- a¦\n```\n', '```\n- a\n¦\n```\n'], ['but not what follows it', '```\n- a\n```\n- b¦', '```\n- a\n```\n- b\n- ¦'],
   ['code that begins on the line of the item', '1. ```bash\n   ls\n   ```\n2. b¦', '1. ```bash\n   ls\n   ```\n2. b\n3. ¦'],
   ['code that names a language inside ends where it ends', '~~~\n```js\n- x\n~~~\n- b¦', '~~~\n```js\n- x\n~~~\n- b\n- ¦'], ['code in a quote ends with the quote', '> ```\n> x\n\n- b¦', '> ```\n> x\n\n- b\n- ¦'], ['and in an item with the item', '- ```\n  x\n- b¦', '- ```\n  x\n- b\n- ¦'],
+  ['a line with code between three marks is no fence', '```one``` here\n- b¦', '```one``` here\n- b\n- ¦'],
   ['a fence with a language does not end the code it is in', '```\n```js\n- a¦\n```\n', '```\n```js\n- a\n¦\n```\n'],
   ['what is under it goes along to a wider number', '9. one¦ two\n   - sub', '9. one\n10. ¦two\n    - sub'],
   ['a line across the page is no item', '* * *¦', '* * *\n¦'], ['nor one of dashes', 'a\n\n- - -¦', 'a\n\n- - -\n¦'],
   ['a tag in the properties', '---\ntags:\n  - a¦\n---\n', '---\ntags:\n  - a\n  - ¦\n---\n'],
+  ['a wider number takes code along as it is, also when it stands right under an item inside', '8. a¦\n9. b\n   - c\n   ```yaml\n   x:\n     y: 1\n   ```\n10. d', '8. a\n9. ¦\n10. b\n    - c\n    ```yaml\n    x:\n      y: 1\n    ```\n11. d'],
+  ['code that does not stand under the words of an item is not in it', '8. a¦\n9. b\n  ```\n  x\n  ```\n\n# After', '8. a\n9. ¦\n10. b\n  ```\n  x\n  ```\n\n# After'],
+  ['words that run on at the margin are still in the item', '8. a¦\n9. b\nmore\n   - c\n10. d', '8. a\n9. ¦\n10. b\nmore\n    - c\n11. d'], ['a heading there is not', '1. a¦\n# H\n2. b', '1. a\n2. ¦\n# H\n2. b'],
+  ['a nought in front of a number stays', '08. a¦\n09. b\n10. c', '08. a\n09. ¦\n10. b\n11. c'], ['after the fence of code on the line of an item, the code stands under the item', '1. ```bash¦', '1. ```bash\n   ¦'],
+  ['a selection that ends before the next mark', '- a‹b\n›- c', '- a\n- ¦c'], ['or in the words of another item', '- a‹b\n- [x] c›d', '- a\n- ¦d'],
   ['words, headings, rules and bold do not carry on', '# a\n\n---\n**b**¦', '# a\n\n---\n**b**\n¦'],
 ];
 const TAB = [
@@ -50,6 +56,8 @@ const TAB = [
   ['code under it stays as it was, to the letter', '- a\n- b¦\n\n  ```\n  all:\n  \techo hi\n  \t\tx\n  ```', '- a\n  - b¦\n\n    ```\n    all:\n    \techo hi\n    \t\tx\n    ```', 1], ['in a list with tabs too', '- p\n\t- q\n- a\n- b¦\n\t- c\n\n\t  ```\n\t      four\n\t  ```', '- p\n\t- q\n- a\n\t- b¦\n\t\t- c\n\n\t\t  ```\n\t\t      four\n\t\t  ```', 1],
   ['not as deep as something in code above', '- a\n\n  ```\n        - x\n  ```\n- b¦', '- a\n\n  ```\n        - x\n  ```\n  - b¦', 1], ['with a quote under it', '- a\n- b¦\n  > said\n  > more\n- c', '- a\n  - b¦\n    > said\n    > more\n- c', 1], ['past a callout above it', '- a\n  > [!tip] T\n  > words\n- b¦', '- a\n  > [!tip] T\n  > words\n  - b¦', 1],
   ['with everything under it, however far the selection goes', '- a\n‹- b\n  - c›\n  - d\n- e', '- a\n  ‹- b\n    - c›\n    - d\n- e', 1], ['with a line that runs on', '1. a\n2. b¦\n  more\n3. c', '1. a\n   1. b¦\n     more\n2. c', 1],
+  ['with code right under an item in it', '- a\n- b¦\n  1. c\n  ```yaml\n  x:\n    y: 1\n  ```', '- a\n  - b¦\n    1. c\n    ```yaml\n    x:\n      y: 1\n    ```', 1], ['with words that run on at the margin', '- a\n- b¦\nmore\n  - c\n- d', '- a\n  - b¦\nmore\n    - c\n- d', 1],
+  ['a selection over words between two lists: only the list it begins in', '- a\n‹- b\n\nWords\n\n- c›', '- a\n  ‹- b\n\nWords\n\n- c›', 1],
   ['like the ones beside it, whatever another list does', '- p\n\t- q\n\nWords\n\n- a\n  - x\n- b¦', '- p\n\t- q\n\nWords\n\n- a\n  - x\n  - b¦', 1], ['or like the nearest list', '- p\n\t- q\n\nWords\n\n- r\n  - s\n\nWords\n\n- a\n- b¦', '- p\n\t- q\n\nWords\n\n- r\n  - s\n\nWords\n\n- a\n  - b¦', 1],
   ['in a list that starts at 5', '5. a\n6. b¦\n7. c', '5. a\n   1. b¦\n6. c', 1], ['into a list of 1s', '1. a\n   1. x\n   1. y\n1. b¦', '1. a\n   1. x\n   1. y\n   1. b¦', 1],
   ['in a quote', '> - a\n> - b¦', '> - a\n>   - b¦', 1], ['but not the first', 'Words\n\n- a¦\n- b', 'Words\n\n- a¦\n- b'],
@@ -62,6 +70,9 @@ const BACK = [
   ['code under it stays as it was', '- a\n  - b¦\n\n    ```\n    all:\n    \techo hi\n    ```', '- a\n- b¦\n\n  ```\n  all:\n  \techo hi\n  ```'], ['with a quote under it', '- a\n  - b¦\n    > said\n- c', '- a\n- b¦\n  > said\n- c'],
   ['those after it are under it now', '1. a\n   1. b¦\n   2. c\n   3. d\n2. e', '1. a\n2. b¦\n   1. c\n   2. d\n3. e'], ['also when its number is wider', '9. a\n   1. b¦\n   2. c', '9. a\n10. b¦\n    1. c'], ['or its mark', '- a\n  1. b¦\n  2. c', '- a\n1. b¦\n   1. c'], ['beside the ones it has', '1. a\n    - b¦\n      - x\n    - c', '1. a\n- b¦\n  - x\n  - c'],
   ['but not words of the item above, after a blank line', '- a\n  - b¦\n\n  Words of a', '- a\n- b¦\n\n  Words of a'],
+  ['nor code of the item above', '1. a\n   1. b¦\n\n   ```\n   x:\n       y\n   ```\n2. c', '1. a\n2. b¦\n\n   ```\n   x:\n       y\n   ```\n3. c'], ['nor code by its indent', '- a\n  - b¦\n\n  Run:\n\n      x\n        y', '- a\n- b¦\n\n  Run:\n\n      x\n        y'],
+  ['but under a wider mark it goes as far in as it takes', '- a\n  1. b¦\n\n  Run:\n\n      x\n        y', '- a\n1. b¦\n\n   Run:\n\n       x\n         y'], ['and words too far in for their new item come up to it', '1000. a\n      - b¦\n\n      Words', '1000. a\n- b¦\n\n  Words'],
+  ['a bullet that comes out leaves the numbers after it as they are', '1. a\n   - b¦\n2. c\n3. d', '1. a\n- b¦\n2. c\n3. d'],
   ['but no further than the margin', '- a\n- b¦', '- a\n- b¦'], ['an indented list with nothing above it', '  - a¦', '- a¦'], ['several at once', '- a\n  ‹- b\n  - c›', '- a\n‹- b\n- c›'],
 ];
 
@@ -100,7 +111,10 @@ for (const plain of [false, true]) for (const phone of [false, true]) {
       t.check(`${who}: ${name}: ${what}`, got === after, JSON.stringify(got));
       if (nests && !plain) { const depths = await p.evaluate(DEPTHS, [before, after]); t.check(`${who}: ${name}: ${what}: and Preview shows it one level in`, depths[1] === depths[0] + 1, JSON.stringify(depths)); }
     }
+    await put(p, 'x ' + '-        '.repeat(12) + '\n' + '-        '.repeat(14) + 'x\n\n- a¦'); { const began = Date.now(); await p.keyboard.press('Enter'); await words(p); const ms = Date.now() - began; t.check(`${who}: marks far apart on a line do not make the page wait`, ms < 1500 && (await now(p)).endsWith('- a\n- ¦'), ms + ' ms'); }
+    if (!plain) { await put(p, '- a¦\n- b'); await p.evaluate(() => { editor.setSelections([{ anchor: { line: 0, ch: 3 }, head: { line: 0, ch: 3 } }, { anchor: { line: 1, ch: 3 }, head: { line: 1, ch: 3 } }]); }); await p.keyboard.press('Enter'); t.check(`${who}: with several cursors Enter works at each`, await p.evaluate(() => editor.listSelections().length === 2 && editor.getValue().split('\n').length === 4), JSON.stringify(await words(p))); }
     await put(p, '- a¦'); await p.keyboard.press('Shift+Enter'); await H.settle(p, 150); t.check(`${who}: Shift+Enter gives a bare line`, await now(p) === '- a\n¦', JSON.stringify(await now(p)));
+    const wide = '- ' + ' '.repeat(6e4) + 'x'; await put(p, '- a¦\n' + wide); const quick = await p.evaluate(() => { const at = performance.now(); const did = listKey(); return [did, performance.now() - at]; }); t.check(`${who}: a line of very many spaces does not hold the page up`, quick[0] === true && quick[1] < 1500, JSON.stringify(quick));
     await put(p, '1. ```bash\n   - ls¦\n   ```\n2. b'); await p.keyboard.press('Enter'); t.check(`${who}: Enter in code that begins on the line of an item adds no mark`, /^1\. ```bash\n   - ls\n *¦\n   ```\n2\. b$/.test(await now(p)), JSON.stringify(await now(p)));
     await put(p, '1. a¦\n2. b'); await p.keyboard.press('Enter'); await p.keyboard.press('Control+z'); t.check(`${who}: Undo takes back the new item and the numbers in one step`, (await words(p)) === '1. a\n2. b', JSON.stringify(await now(p)));
     await put(p, '- a¦'); await p.keyboard.press('Enter'); await p.keyboard.press('Tab'); const deep = await now(p); await p.keyboard.press('Control+z'); t.check(`${who}: Enter and then Tab are two steps`, deep === '- a\n  - ¦' && (await words(p)) === '- a\n- ', JSON.stringify([deep, await now(p)]));

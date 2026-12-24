@@ -61,8 +61,8 @@ and the next one is ready; press it again on the empty one to end the list.
 **Shift+Tab** brings it back out; the bar's **Indent** and **Outdent** do the
 same without a keyboard. Numbers that count on (1, 2, 3, or 5, 6, 7) go on
 counting, a list of nothing but 1s stays one, and numbers you chose yourself
-are left alone. A quote carries on too, and code never does. Shift+Enter gives
-a plain new line.
+are left alone. A quote carries on too; between code marks Enter is just Enter.
+Shift+Enter gives a plain new line anywhere.
 
 **Links to your notes.** Type `[[`, or press **Link to a note** in the bar, and
 Padgit offers your notes, the ones you opened last first. Type any part of the
@@ -284,19 +284,22 @@ asks it too, and when it has a newer version, that takes the place of the one
 you see, which stays where you were reading, and a message says so.
 It never replaces words you have not saved: then the message says the note has
 also changed, and saving puts the two together or asks. Coming back to the page
-after a while does the same for the note you have open.
+after a while does the same for the note you have open, and follows it if it was
+moved to another name or folder there.
 
-**Without a signal** you can open, read and search what is on the device, and
-the message says that this is what you see. What you write then stays on this
+**Without a signal** you can open, read and search what is on the device, and a
+message says that this is what you see; it says so too when GitHub is slow to
+answer. Padgit goes on trying by itself. What you write then stays on this
 device as an unsaved draft. The note you have open saves itself when the
-signal is back; any other keeps its *unsaved draft* mark until you open it and
-save. Pictures, History and Recently deleted need a connection, and so does
+signal is back, together with changes made to other lines meanwhile; any other
+shows *(unsaved)* on its tab until you open it and save. Ticking a task in
+Preview, pictures, History and Recently deleted need a connection, and so does
 opening Padgit itself.
 
 The first time, Padgit downloads each note once, in the background, and after
-that only the ones that changed. In a repository with thousands of notes it
-takes its time, and carries on at the next visit, so that saving never has to
-wait for it. **Settings → Keep a copy of my notes on this device** says how many
+that only the ones that changed: at most 400 a minute, however many tabs are
+open, so that saving never has to wait for it. In a repository with thousands of
+notes it carries on at the next visit. **Settings → Keep a copy of my notes on this device** says how many
 are here, and turns the copy off. Signing out deletes it. It is never made with
 **Forget me when I close the browser**. The [privacy note](../PRIVACY.md#the-copy-of-your-notes)
 says who could read it.

@@ -405,7 +405,7 @@ for (const how of ['forget me', 'sign out']) {
   await b.route(H.DEPLOY.broker + '**', async r => { await new Promise(res => setTimeout(res, 3000)); return r.fallback(); });
   // Tab B renews its token (slowly) while tab A's is still good, so A is
   // not queued behind B's refresh lock.
-  b.evaluate(() => refreshTokens().catch(() => {}));
+  b.evaluate(() => refreshTokens().catch(() => {})).catch(() => {}); // since N344 the page starts again under it
   await H.settle(b, 300);
   if (how === 'forget me') {
     await a.click('#btn-settings');

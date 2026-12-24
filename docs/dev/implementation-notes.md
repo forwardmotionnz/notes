@@ -422,8 +422,12 @@ Leaving a file never asks. What was typed is committed now if it can be;
 ## N63
 
 Two commits on the same sha would conflict with each other. Wait for
- the one in flight, then save again on the sha it returns, but only if
- the same file is still open: never another file's untouched draft.
+ the one in flight, then save again on the sha it returns. What waits is
+ kept note by note (`saveAgain`: the note, and whether by itself), also
+ while GitHub is asked whether the repository can be changed: a note that
+ is still open is saved, and the last words of one left meanwhile go by the
+ way of N348. One place for all notes meant that the second one waiting
+ pushed out the first.
 
 ## N64
 
@@ -1731,7 +1735,7 @@ The open note, when GitHub has another version than the one shown: it takes its 
    kept as a new note.
    Only this note's own save counts, not another note's: its answer may come in the middle of one.
    After four seconds without an answer the status line says that this is the copy, and says so again when GitHub cannot be reached;
-   reached() takes it back. Every ten seconds it is tried again: browsers do not always say that the signal is back.
+   reached() takes it back. It is tried again by itself (N417).
 
 ## N327
 
@@ -1749,8 +1753,9 @@ The list again, if it is more than 20 seconds old: on coming back to the page or
 
 Saves made here, or in another tab (which says so: each tab writes its own list to the device): an answer that set out before one is
    older than it, whatever it says. And a note made or moved here in the last half minute is not called deleted because GitHub's list
-   does not have it yet, nor is the version that a save has just replaced believed again when GitHub still shows it (`behind`). After
-   that it is news: somebody may have put it back.
+   does not have it yet, nor is a version that a save has just replaced believed again when GitHub still shows it (`behind`; `was` has
+   every version replaced since: two saves close together leave two). After that it is news: somebody may have put it back. So it is at once
+   when GitHub refuses a save (`clashed`): it does have something else than what was written here.
 
 ## N330
 
@@ -1778,7 +1783,7 @@ The editor draws only the lines around what shows, and the browser's own cursor 
 ## N334
 
 Nothing is written to this browser once signed out, here or in another tab: a page left open, or taken back from the browser's memory,
-   would put the names of notes, and their text, back after Sign out or under someone else's sign-in. When a sign-in has only run out,
+   would put the names of notes, and their text, back after Sign out or under someone else's sign-in (N344). When a sign-in has only run out,
    words not saved yet are there already: they are written as they are typed.
 
 ## N335
@@ -1786,7 +1791,7 @@ Nothing is written to this browser once signed out, here or in another tab: a pa
 A tick, a task's new words, a removal, an Undo or a star behind one of them that meets a newer version on GitHub goes into it, line by
    line as a save does (N175), with what waits behind it. When both changed the same line, the version on GitHub is shown, with a reason;
    words that were typed stand in the note as changes not saved yet, with the usual ways out of a conflict, or in the draft of a note that
-   is not open. `was` is GitHub's text at the version the cache stands on. A refusal by the repository's own rules is no newer version:
+   is not open. A task's words saved while the access is still being checked wait in the editor, as typed ones do. `was` is GitHub's text at the version the cache stands on. A refusal by the repository's own rules is no newer version:
    it is said at once, not tried again.
 
 ## N336
@@ -1846,11 +1851,12 @@ Every note that changes when one moves, for the same commit, and what does the s
 
 ## N344
 
-A page belongs to the sign-in it was made with (`kept`: the sign-in has been seen in this browser's storage). If that is gone, or is
+A page belongs to the sign-in it was made with (`kept`: its mark, N422, as seen in this browser's storage). If that is gone, or is
    someone else's, the page starts again: showing the sign-in over it would leave the first person's notes in the page, readable and,
    from a phone's memory, sent with the second person's token. Looked for when the storage changes, when the browser brings the page back
-   (Back, or a tab that slept) and before each request: a tab that slept hears nothing of a Sign out in another, and its first request
-   would renew its sign-in and write it back. A page that waits at the sign-in goes on when another tab has signed in. The address keeps
+   (Back, or a tab that slept), before each request, again after waiting for a new token, before another tab's token is taken over and
+   before anything is stored: a tab that slept hears nothing of a Sign out in another, and its first request would renew its sign-in and
+   write it back, or go out with the second person's token. A page that waits at the sign-in goes on when another tab has signed in. The address keeps
    the open note unless someone signed out by choice (`over`: then the names go first, in signOut) or someone else is in. Browsers that
    keep nothing at all never had the sign-in there, and are not signed out for it. Nothing is ever taken out of the storage on hearsay:
    the news may be older than the sign-in that stands there now.
@@ -1891,15 +1897,19 @@ Where removed lines go back. They are still there, or again: nothing to do. Task
 ## N350
 
 The words of a search, as they are compared: in any case, with or without the accents of Latin, Greek and Cyrillic letters (the marks
-   U+0300 to U+036F; those of other scripts make another letter, and stay), an apostrophe however it is written
-   (https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize). Words between quotes, straight or
-   curly, are one. The line shown, and gone to, is the one with the most of them; a line of the properties only when the text has none as
-   good. What was found is kept with the line it had, but the place to go to is looked for again in the note as it opens.
+   U+0300 to U+036F), an apostrophe however it is written, and any white space, the end of a line too, as one space. The letters are put
+   together again after that (normalize), so those of other scripts stay whole: かき does not find かぎ, nor 가 a 강
+   (https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize). A letter that is one of its own,
+   such as ł, ø or ß, has no accent to leave out and is typed as it is. Words between quotes, straight or curly, are one. What was found
+   is kept with the line it had, but the place to go to is looked for again in the note as it opens.
 
 ## N351
 
-The arrow keys lead from the find box through the list (folders, notes, the lines found, the offer to search) and back; Enter opens. The
-   list is made anew whenever something in it changes: the row at the same place then has the focus.
+The arrow keys lead from the find box through the list (folders, notes, the lines found, the offer to search) and back; Enter opens,
+   and the right and left arrows open and close a folder, as in any tree
+   (https://www.w3.org/WAI/ARIA/apg/patterns/treeview/). The rows say what they are, a folder also whether it is open and how deep it
+   lies: without a role a screen reader finds a row nameless. The list is made anew whenever something in it changes: the row at the
+   same place then has the focus.
 
 ## N352
 
@@ -2000,7 +2010,8 @@ Numbered comments refer to docs/dev/implementation-notes.md.
 
 ## N370
 
-other keys may lie there from before the choice was changed
+Found out once, as the page starts: later Settings says where things are kept, and a look at the storage must not take that back. Other
+   keys may lie there from before the choice was changed.
 
 ## N371
 
@@ -2044,11 +2055,14 @@ Whether that is still being found out; says so if it is.
 
 ## N381
 
-The line with the most of the words: before the properties, and the first of its like.
+The line that has the most letters of the words, so that "plumber" counts for more than "the": before the properties, and the first of
+   its like. The text comes as the editor has it (plainText), or a file with other line ends would open at another line than the one
+   shown. A phrase that goes on in the next line is found where it begins; its single words are marked then.
 
 ## N382
 
-Matches the words in a line written out in full (NFD), accents and all.
+Matches the words in a line written out in full (NFD), accents and all; the last part keeps it from half a letter of another script
+   (N350). A word is cut after 99 letters: a whole page pasted into the find box would be too much for the browser's expressions.
 
 ## N383
 
@@ -2194,3 +2208,264 @@ Two rules that Safari's engine does not keep up with (WebKit 26.0; Chromium does
    width were not worked out again when a phone was turned or a window crossed 820 px, so the header kept the look it had before. And
    :has(+ #home-pins:empty), for the heading above the pinned notes on Home: it stayed when the last pin went. tests/restyle.test.mjs
    compares every element with its look after a full redraw, step by step through the app.
+
+## N417
+
+What failed and may pass is tried again by itself: without a signal every ten seconds (browsers do not always say that it is back);
+   after trouble at GitHub or at the sign-in service every half minute; at GitHub's limit when that is over. Not an answer that says no.
+   The list of files is asked for, and when it comes every note that could not be saved is saved (`again`): the open one, and those left
+   meanwhile, whose words would else wait in this browser until somebody opens them again. It used to go on only as long as the signal
+   was gone: one other answer in between, a 502 or the sign-in page of a hotel's network, ended it for good.
+
+## N418
+
+A note has one draft, whichever tab writes it. Words that another tab put there and this one has not read are not written over: they become
+   the draft of a new note beside it, "X (unsaved copy)", with a tab of its own and a message. `draftKept` is what this tab last wrote or
+   read there. While both tabs go on typing, the copy's place is used again (`mine`), so there are never more of them than tabs.
+
+## N419
+
+Words typed in a task's field when the note is left, when Edit is pressed or the link to a picture is added, before a rename, and when
+   the page is put away (a phone may close it): as if its Save had been pressed. What it returns is what the editor has to wait for: until
+   then it shows the text from before.
+
+## N420
+
+A save, a tick or a star refused because the note is not there any more: an agent has moved or deleted it. That is no conflict (Discard
+   threw the words away, and Save as copy wrote them at the old place). The history says where it went (N358); the note goes there, with
+   its draft and what waits behind it, and is saved. If it was deleted, the words stay, and Save brings the note back (N70). For the open
+   note the new list decides, as it does on a refresh. A new note's first save refused with 409 has only met another commit at the same
+   moment (https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents): it is made again.
+
+## N421
+
+A phone may put a tab to sleep in the middle of renewing the sign-in, and the lock sleeps with it. After twenty seconds nobody waits.
+
+## N422
+
+`who`: a mark made at each sign-in and kept with it through every renewal, to tell one sign-in from the next (N344). The name would not
+   do: it comes later or, if GitHub does not answer, not at all, and an answer to a tab that slept could write the second person's name
+   into the first person's page.
+
+## N423
+
+For some seconds GitHub may still give a version that was replaced from this browser (N329). A note opened again right after its last words
+   were saved showed the text without them: what was written is shown instead.
+
+## N424
+
+--icon: the size of the icons in a part of the page
+
+## N425
+
+a phone keeps :hover on what was tapped last
+
+## N426
+
+someone else's now, or signed out by choice
+
+## N427
+
+detail: internal only, for telling 409s apart
+
+## N428
+
+a browser would climb out of the repository's address
+
+## N429
+
+one character for each byte, as btoa() wants them
+
+## N430
+
+not after Sign out, nor into another repository's
+
+## N431
+
+told: the tab that chose another repository has done it
+
+## N432
+
+may carry a path or GitHub's message: text
+
+## N433
+
+the keyboard on a screen makes room for what is found; the list takes the cursor's place, so that the arrow keys of a keyboard on a
+   case go on from there
+
+## N434
+
+From the switcher: the results show in Files.
+
+## N435
+
+from here on, not in the list is in the find box
+
+## N436
+
+the list is made anew; a keyboard user keeps their place
+
+## N437
+
+it holds a note now: the repository keeps it
+
+## N438
+
+N55: its place in the stack held at the top
+
+## N439
+
+not drawn yet, or Files hidden: try again later
+
+## N440
+
+The selection, as two places in the text.
+
+## N441
+
+In place of a to b, and what of it is selected then.
+
+## N442
+
+a selection that stops before the first letter of a line
+
+## N443
+
+text ends a list: what stands after it is another
+
+## N444
+
+nothing in it: out a level, or the list ends
+
+## N445
+
+the editor keeps the focus, and a phone its keyboard
+
+## N446
+
+in a link already closed, only its note changes
+
+## N447
+
+The keys the list takes while it is open.
+
+## N448
+
+the header says Saved only when this line does
+
+## N449
+
+so that Back leads here from the first note
+
+## N450
+
+Preview's copy from last time may be older than this
+
+## N451
+
+another tab may have put its own draft in its place
+
+## N452
+
+asked to save meanwhile, or waiting for GitHub to answer again (N417): the note, and whether by itself. A note opened again since is not
+   sent from here: its words stand in the editor.
+
+## N453
+
+before a change of repository moves cfg on
+
+## N454
+
+{ kind: "new" } or { kind: "move", doc, from }
+
+## N455
+
+"Dr. Smith" has no extension; "notes.pdf" has one
+
+## N456
+
+their words, kept as a draft of a new note
+
+## N457
+
+passed over one at a time, or a long log is slow
+
+## N458
+
+How far down its text Edit has this place.
+
+## N459
+
+twice: the height of lines not drawn yet is a guess
+
+## N460
+
+a line carried on without ">", or a tab after it
+
+## N461
+
+a %% that is never closed begins no comment
+
+## N462
+
+not text it can open: not pinned, and not kept
+
+## N463
+
+ⓘ brings it back: phones have no tooltip
+
+## N464
+
+leaving the demo; real drafts are not its to delete
+
+## N465
+
+the names first: the other tabs look for them (N344)
+
+## N466
+
+unchanged: no mutation for the observer below
+
+## N467
+
+N43: saved notes (read-only too: History only reads)
+
+## N468
+
+pointerdown: iOS sends no click for a tap on plain text
+
+## N469
+
+later: Safari reads the blob after click() returns
+
+## N470
+
+some browsers close it at the third Escape all the same
+
+## N471
+
+N51: Files shown again: the open note in view
+
+## N472
+
+The newest commits, to one file or to any.
+
+## N473
+
+Four at a time, then read newest first.
+
+## N474
+
+Where in the line: a paragraph is one line, and what matters in it is where the words stand together. So of all the places where one of
+   them stands, the one with the most of their letters in the next fifty, about what two lines of the list can show.
+
+## N475
+
+What is found so far shows after a second, three, seven and so on, when there is something new: on a connection that takes requests and
+   does not answer them the end can be half a minute away, and the notes on the device have long been read.
+
+## N476
+
+The last choice counts. The note may come late, or be asked for twice, and whoever waits for it may have gone on to another, or begun to
+   write in this one: the jump belongs to the opening it was made for (openSeq). And a line in the open note calls off another note that is
+   still being opened, as choosing any other row does.

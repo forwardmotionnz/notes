@@ -309,9 +309,10 @@ async function type(p, text) {
   await type(b, 'from tab B');
   await p.click('#btn-save');
   await H.settle(p, 350);
-  const left = await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('notes.draft.'))
-    .map(k => JSON.parse(localStorage.getItem(k)).text));
-  t.check("saving in tab A keeps tab B's draft", JSON.stringify(left) === '["from tab B"]', JSON.stringify(left));
+  const left = await p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('notes.draft.'))
+    .map(k => [k.split(':').pop(), JSON.parse(localStorage.getItem(k)).text])));
+  // N418: tab B has put aside what tab A had not saved yet, before writing its own words in the note's one place.
+  t.check("saving in tab A keeps tab B's draft", left['inbox.md'] === 'from tab B' && left['inbox (unsaved copy).md'] === 'from tab A' && Object.keys(left).length === 2, JSON.stringify(left));
   await ctx.close();
 }
 

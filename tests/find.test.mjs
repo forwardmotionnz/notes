@@ -5,7 +5,7 @@ const t = H.suite('find'); await H.start();
 const LONG = '# Minutes\n\n' + Array.from({ length: 60 }, (_, i) => `## Item ${i + 1}\n\nWhat was said about item ${i + 1}, and by whom, at some length.\n\n`).join('') + '## Relaunch\n\n- [ ] Mārama writes the relaunch copy **by Friday**\n- [ ] Someone else reads it\n\n' + 'More words.\n\n'.repeat(30);
 const FILES = {
   'Minutes.md': LONG, 'Relaunch.md': '# Relaunch\n\nWho does what.\n\nAsk Marama first.\n', 'People/Marama.md': '# Marama\n\nMet at the relaunch.\n', 'Only one.md': '# Marama\n\nNothing about the other word.\n', 'Other.md': '# Other\n\nThe relaunch party is in May.\n', 'A diary.md': '# Diary\n\nWe met.\n\nThen the other relaunch.\n',
-  'Trips/Plan for May.md': '# May\n\nPack the tent.\n', 'Names.md': "# Names\n\nIt's Zoë’s café.\n", 'Trap.md': '# Trap\n\n<img src=x onerror="window.owned=1"> walrus <b>bold</b>\n', 'list.txt': 'one\ntwo\nthree\n'.repeat(80) + 'a walrus in plain text\n' + 'four\n'.repeat(80),
+  'Trips/Plan for May.md': '# May\n\nPack the tent.\n', 'Names.md': "# Names\n\nIt's Zoë’s café.\n", 'Trap.md': '# Trap\n\nwalrus <img src=x onerror="window.owned=1"> <b>bold</b>\n', 'list.txt': 'one\ntwo\nthree\n'.repeat(80) + 'a walrus in plain text\n' + 'four\n'.repeat(80),
 };
 async function vault(files = FILES, opts = {}) {
   const gh = H.fakeGitHub({ files: { ...files } }), c = await H.context(gh, opts), modes = opts.real && await H.realEditor(c), p = await H.page(c); p.setDefaultTimeout(6000); await H.signIn(p); if (modes) await modes(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning && !accessPending); return { gh, c, p };

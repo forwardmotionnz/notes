@@ -7,11 +7,11 @@ const t = H.suite('restyle'); await H.start();
 const NOTE = '# Jobs\n\n- [ ] Water the beans\n- [x] Sow peas\n  - [ ] and label them\n- plain\n\n==marked== and [a link](Plan.md), #garden\n\n> [!tip] Tip\n> words\n';
 const files = { 'Jobs.md': NOTE, 'Plan.md': '---\npinned: true\n---\n# Plan\n', 'Garden/Beds.md': '# Beds\n' };
 const LOOKS = ['display', 'visibility', 'position', 'color', 'backgroundColor', 'fontSize', 'paddingTop', 'paddingLeft', 'marginTop', 'marginLeft', 'minWidth', 'minHeight', 'transform', 'opacity', 'flexWrap', 'flexGrow', 'order', 'borderTopWidth', 'listStyleType', 'overflowY'];
-const looks = p => p.evaluate(LOOKS => [...document.querySelectorAll('body, body *')].map(el => { const s = getComputedStyle(el); return el.checkVisibility() && !el.closest('#status') ? [el.tagName.toLowerCase() + (el.id && '#' + el.id) + (typeof el.className === 'string' && el.className ? '.' + el.className : ''), ...LOOKS.map(k => s[k])] : null; }), LOOKS);
+const looks = p => p.evaluate(LOOKS => [...document.querySelectorAll('body, body *')].map(el => { const s = getComputedStyle(el); return el.checkVisibility() && !el.closest('#status, .CodeMirror-cursors') ? [el.tagName.toLowerCase() + (el.id && '#' + el.id) + (typeof el.className === 'string' && el.className ? '.' + el.className : ''), ...LOOKS.map(k => s[k])] : null; }), LOOKS);
 const still = p => p.waitForFunction(() => document.getAnimations().every(a => a.playState === 'finished' || a.effect.getTiming().iterations === Infinity));
 // Every rule of the page's own styles goes and comes back.
 const afresh = p => p.evaluate(() => { const own = document.querySelector('style'); own.media = 'print'; void document.body.offsetTop; own.media = ''; void document.body.offsetTop; });
-// (The pointer is kept off everything that lights up under it, and messages come and go by themselves.)
+// (The pointer is kept off everything that lights up under it; messages come and go by themselves, and the cursor blinks.)
 async function same(p, what) {
   await p.mouse.move(0, 0); await H.settle(p, 60); await still(p); const was = await looks(p); await afresh(p); await still(p); const is = await looks(p), off = [];
   for (let i = 0; i < Math.max(was.length, is.length); i++) if (JSON.stringify(was[i]) !== JSON.stringify(is[i])) off.push(`${(was[i] || is[i])[0]}: ${LOOKS.filter((k, n) => (was[i] || [])[n + 1] !== (is[i] || [])[n + 1]).map(k => `${k} ${(was[i] || [])[LOOKS.indexOf(k) + 1]} for ${(is[i] || [])[LOOKS.indexOf(k) + 1]}`).join(', ')}`);

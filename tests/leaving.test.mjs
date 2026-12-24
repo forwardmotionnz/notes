@@ -7,11 +7,13 @@ async function open(files = {}) {
   const gh = H.fakeGitHub({ files: { 'Jobs.md': JOBS, 'Other.md': 'other\n', ...files } }), c = await H.context(gh), modes = await H.realEditor(c), p = await H.page(c); p.setDefaultTimeout(8000);
   await H.signIn(p); await modes(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); await H.preview(p, 'Jobs.md'); await H.edit(p); await H.settle(p, 200);
   const agent = change => { gh.files['Jobs.md'] = change(gh.files['Jobs.md']); gh.touch('agent'); };
-  return { gh, c, p, agent, errors: () => p.errors.filter(e => !/409|422|ERR_FAILED/.test(e)) };
+  // As if the browser had been closed in between: a new page finds the draft, and nothing waits in it to be sent.
+  const anew = async () => { await p.evaluate(() => { window.fetch = real; }); await p.reload(); await modes(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); await slow(p); await H.settle(p, 200); };
+  return { gh, c, p, agent, anew, errors: () => p.errors.filter(e => !/409|422|ERR_FAILED/.test(e)) };
 }
 const slow = p => p.evaluate(() => { AUTOSAVE_MS = 1e7; }), type = async (p, words, line = 8) => { await p.evaluate(line => { editor.focus(); editor.setCursor(line, editor.getLine(line).length); }, line); await p.waitForTimeout(60); await p.keyboard.type(words); };
 const go = async (p, path) => { await p.evaluate(path => { openFile(path); }, path); await p.waitForFunction(path => current?.path === path && !openingPath, path); };
-const done = async p => { await p.waitForFunction(() => !saving && !saveAgain && !Object.keys(pinBusy).length && !Object.keys(pinReloading).length); await H.settle(p, 250); };
+const done = async p => { await p.waitForFunction(() => !saving && [...saveAgain.keys()].every(d => d.again) && !Object.keys(pinBusy).length && !Object.keys(pinReloading).length); await H.settle(p, 250); };
 const drafts = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('notes.draft')).map(k => JSON.parse(localStorage.getItem(k))));
 const words = p => p.evaluate(() => editor.getValue()), MERGED = /^Merged with the changes made on GitHub, and saved\.$/;
 // Holds back the first write until told.
@@ -40,16 +42,21 @@ const sent = async (h, p, n = 1) => { for (let i = 0; i < 100 && h.put.length < 
   await p.click('#btn-save'); await done(p); t.check('Save asks, and still writes over nothing', gh.files['Jobs.md'] === theirs && /^Conflict: Jobs\.md changed on GitHub where you edited it\. Save yours as a copy/.test(await H.status(p)) && await p.isVisible('#btn-copy'), await H.status(p)); await c.close();
 }
 { // A draft on an older version, found again when the note has moved on.
-  const { gh, c, p, agent } = await open(); await slow(p); await p.evaluate(() => { window.real = fetch; window.fetch = (u, o) => o && o.method === 'PUT' ? Promise.reject(TypeError('no signal')) : real(u, o); }); await type(p, ' And mine.'); await go(p, 'Other.md'); await done(p); const kept = await drafts(p);
+  const { gh, c, p, agent, anew } = await open(); await slow(p); await p.evaluate(() => { window.real = fetch; window.fetch = (u, o) => o && o.method === 'PUT' ? Promise.reject(TypeError('no signal')) : real(u, o); }); await type(p, ' And mine.'); await go(p, 'Other.md'); await done(p); const kept = await drafts(p);
   t.check('the save of a note left failed: the open one, with nothing to save, does not offer Save', await p.evaluate(() => !dirty()) && await p.isDisabled('#btn-save'));
-  agent(s => s.replace('Their part.', 'Their part, longer.')); agent(s => s.replace('One line.', 'One line, longer.')); await p.evaluate(() => { window.fetch = real; return refreshTree(); }); await go(p, 'Jobs.md'); await done(p); const said = await H.status(p);
+  agent(s => s.replace('Their part.', 'Their part, longer.')); agent(s => s.replace('One line.', 'One line, longer.')); await anew(); await go(p, 'Jobs.md'); await done(p); const said = await H.status(p);
   t.check('(a draft on an older version is shown, and says what Save will do)', kept.length === 1 && (await words(p)).includes('And mine.') && /has also changed on GitHub\. Saving puts the two versions together, or asks if they clash\.$/.test(said), said);
   await p.click('#btn-save'); await done(p); t.check('Save does put the two together', gh.files['Jobs.md'] === JOBS.replace('Their part.', 'Their part, longer.').replace('One line.', 'One line, longer.').replace('My part.', 'My part. And mine.') && await words(p) === gh.files['Jobs.md'] && MERGED.test(await H.status(p)), JSON.stringify([gh.files['Jobs.md'], await H.status(p)]));
   t.check('and nothing is left over', (await drafts(p)).length === 0 && !await p.isVisible('#btn-discard') && await p.evaluate(() => !dirty())); await c.close();
 }
-{ // The same, and the older version cannot be read, or is no longer there: it asks.
+{ // The same page, and the signal is back: they go in by themselves, put together with what is there by now.
   const { gh, c, p, agent } = await open(); await slow(p); await p.evaluate(() => { window.real = fetch; window.fetch = (u, o) => o && o.method === 'PUT' ? Promise.reject(TypeError('no signal')) : real(u, o); }); await type(p, ' And mine.'); await go(p, 'Other.md'); await done(p);
-  agent(s => s.replace('Their part.', 'Their part, longer.')); const theirs = gh.files['Jobs.md']; await c.route(/\/git\/blobs\//, r => r.fulfill({ status: 404, json: { message: 'Not Found' } })); await p.evaluate(() => { window.fetch = real; return refreshTree(); }); await go(p, 'Jobs.md'); await done(p); await p.click('#btn-save'); await done(p);
+  agent(s => s.replace('Their part.', 'Their part, longer.')); await p.evaluate(() => { window.fetch = real; return refreshTree(); }); await p.waitForFunction(() => !saveAgain.size); await done(p);
+  t.check('the signal is back: words of a note that was left go in by themselves, with what changed there meanwhile', gh.files['Jobs.md'] === JOBS.replace('Their part.', 'Their part, longer.').replace('My part.', 'My part. And mine.') && (await drafts(p)).length === 0 && await words(p) === 'other\n', JSON.stringify([gh.files['Jobs.md'], await H.status(p)])); await c.close();
+}
+{ // The older version cannot be read, or is no longer there: it asks.
+  const { gh, c, p, agent, anew } = await open(); await slow(p); await p.evaluate(() => { window.real = fetch; window.fetch = (u, o) => o && o.method === 'PUT' ? Promise.reject(TypeError('no signal')) : real(u, o); }); await type(p, ' And mine.'); await go(p, 'Other.md'); await done(p);
+  agent(s => s.replace('Their part.', 'Their part, longer.')); const theirs = gh.files['Jobs.md']; await c.route(/\/git\/blobs\//, r => r.fulfill({ status: 404, json: { message: 'Not Found' } })); await anew(); await go(p, 'Jobs.md'); await done(p); await p.click('#btn-save'); await done(p);
   t.check('what it was typed on is no longer to be had: it asks, and nothing is written over', gh.files['Jobs.md'] === theirs && /^Conflict/.test(await H.status(p)) && (await words(p)).includes('And mine.') && await p.isVisible('#btn-copy'), await H.status(p)); await c.close();
 }
 { // An agent at work: a newer version each time.

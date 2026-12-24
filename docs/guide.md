@@ -376,20 +376,24 @@ In **Files**, typing filters filenames instantly, and the last line of the
 list offers **Search contents for “…”**: choose it, or press **Enter**, to
 search note text as well, including local drafts. A note is found when its name
 and its text hold all your words, in any order, with or without their accents
-(*marama* finds *Mārama*); words between quotes, as in *“board meeting”*, stay
-together. Each result shows the line that holds most of them: choose it, and the
-note opens there. Notes with your words in their name come first, then those with
-all the words in one line. The results stay in Files until you clear the find
-box; until then Pinned, Recent and Tags make room for them. The arrow keys go
-from the find box through the list and back, and Enter opens.
+(*marama* finds *Mārama*; *ł*, *ø* or *ß* are letters of their own, to be typed
+as they are); words between quotes, as in *“board meeting”*, stay together, also
+over the end of a line. Each result shows the place where most of them stand
+together: choose it, and the note opens there. Notes with your words in their
+name come first, then those with all the words in one line. The results stay in
+Files until you clear the find box; until then Pinned, Recent and Tags make room
+for them. The arrow keys go from the find box through the list and back, Enter
+opens, and the right and left arrows open and close a folder.
 
 Search covers every note in the
 [copy on this device](#a-copy-of-your-notes-on-this-device), and up to 300 files
-that are not in it, read from GitHub four at a time;
+that are not in it, read from GitHub four at a time (fewer when GitHub's hourly
+limit is near: saving comes first);
 files over 1 MB and hidden folders are excluded. It reports unreadable files,
 what it left out and partial file lists rather than claiming a complete search.
 It asks GitHub for newer versions first; without an answer in two seconds it
-searches what is here.
+searches what is here. On a slow connection, what it has found so far shows
+while it goes on.
 Choose it again to update results after edits. Search creates no index or extra repository files.
 
 ## If a request fails

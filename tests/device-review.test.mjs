@@ -68,7 +68,7 @@ for (const [put, get] of [[900, 150], [150, 400]]) { // GitHub answers for one n
 { // GitHub a moment behind after a save: what this device has just replaced is no news.
   const { gh, c, p } = await device({ 'Trip.md': '# Trip\n\nTrain at 9:00\n', 'b.md': '# b\n' }); await go(p, 'Trip.md'); await H.settle(p, 300); await H.edit(p); let old = null; await c.route(API, r => old && reading('Trip.md')(r.request()) ? r.fulfill({ json: old }) : r.fallback());
   const tree = await p.evaluate(() => ({ sha: 'before', truncated: false, tree: files.map(f => ({ path: f.path, type: 'blob', mode: '100644', sha: f.sha, size: f.size })) })); await c.route(API, r => old && /git\/trees/.test(r.request().url()) ? r.fulfill({ json: tree }) : r.fallback());
-  await save(p, '# Trip\n\nTrain at 7:30\n'); old = { path: 'Trip.md', sha: sha('# Trip\n\nTrain at 9:00\n'), size: 22, encoding: 'base64', content: b64('# Trip\n\nTrain at 9:00\n') }; old.sha = await p.evaluate(() => written['Trip.md'].was); await go(p, 'b.md'); await go(p, 'Trip.md'); await H.settle(p, 700);
+  await save(p, '# Trip\n\nTrain at 7:30\n'); old = { path: 'Trip.md', sha: sha('# Trip\n\nTrain at 9:00\n'), size: 22, encoding: 'base64', content: b64('# Trip\n\nTrain at 9:00\n') }; old.sha = await p.evaluate(() => written['Trip.md'].was[0]); await go(p, 'b.md'); await go(p, 'Trip.md'); await H.settle(p, 700);
   t.check('GitHub a moment behind after a save: the words just saved stay', (await text(p)).includes('7:30') && !/changed on GitHub/.test(await said(p)), JSON.stringify([await text(p), await said(p)])); await go(p, 'b.md'); await go(p, 'Trip.md'); t.check('and show at once the next time too', (await text(p)).includes('7:30'), await text(p));
   await away(p); await p.waitForFunction(() => Date.now() - listedAt < 2e4 && treeState === 'ok'); await H.settle(p, 300); await go(p, 'b.md'); await go(p, 'Trip.md'); t.check('after a list from before the save as well', (await text(p)).includes('7:30'), await text(p)); await p.evaluate(() => { written['Trip.md'].at -= 6e4; }); await go(p, 'b.md'); await go(p, 'Trip.md');
   t.check('(but not for ever: somebody may have put them back)', await until(p, async () => (await text(p)).includes('9:00')), await text(p)); await c.close();
@@ -80,10 +80,11 @@ for (const [put, get] of [[900, 150], [150, 400]]) { // GitHub answers for one n
 }
 
 /* ===== words being written are not taken away ===== */
-for (const what of ['deleted', 'moved']) {
+for (const how of ['the list is fetched again', 'the page was put away and looked at again']) for (const what of ['deleted', 'moved']) {
   const LIST = '# Jobs\n\n- [ ] ring the shop\n- [ ] buy paint\n', { gh, c, p } = await device({ 'Jobs.md': LIST, 'Other.md': '# Other\n' }, PHONE); await H.preview(p, 'Jobs.md'); await H.settle(p, 300); await p.locator('.task-text', { hasText: 'buy paint' }).click(); await p.locator('.task-edit').fill('buy paint, two litres of white');
-  if (what === 'moved') gh.files['House/Jobs.md'] = LIST; delete gh.files['Jobs.md']; gh.touch('elsewhere'); await away(p); await p.waitForTimeout(600); const field = p.locator('.task-edit');
-  t.check(`the note is ${what} elsewhere while a task is being written: the words stay in the field`, await field.count() === 1 && await field.inputValue() === 'buy paint, two litres of white', await said(p));
+  if (what === 'moved') gh.files['House/Jobs.md'] = LIST; delete gh.files['Jobs.md']; gh.touch('elsewhere'); const field = p.locator('.task-edit');
+  if (how.startsWith('the list')) { await p.evaluate(() => { listedAt = 0; return refreshTree(true); }); await p.waitForTimeout(600); t.check(`the note is ${what} elsewhere while a task is being written: the words stay in the field`, await field.count() === 1 && await field.inputValue() === 'buy paint, two litres of white', await said(p)); }
+  else { await away(p); await p.waitForTimeout(900); t.check(`the page put away with a task half written, and the note ${what} elsewhere: the words are ${what === 'moved' ? 'saved where it is now' : 'in the note, which stays open'}`, what === 'moved' ? gh.files['House/Jobs.md'] === LIST.replace('paint', 'paint, two litres of white') : /two litres of white/.test(await text(p)) && /still here/.test(await said(p)) && !('Jobs.md' in gh.files), JSON.stringify([gh.files, await said(p)])); }
   if (await field.count()) { await field.press('Enter'); await H.settle(p, 800); } const left = await p.evaluate(() => [editor.getValue(), ...Object.keys(localStorage).filter(k => k.startsWith('notes.draft')).map(k => localStorage.getItem(k))].join('\n')); t.check('and after Enter they are not lost', left.includes('two litres of white') || Object.values(gh.files).join().includes('two litres of white'), JSON.stringify([left, await said(p)])); await c.close();
 }
 { // An agent tidies up: the note goes on where it is now.
@@ -239,7 +240,7 @@ for (const due of [true, false]) { // a tab that slept through it, and is looked
 
 { // Words typed on an older version, opened over the device's copy of the newer one: GitHub's answer is no leave to write over it.
   const { gh, c, p } = await device({ 'a.md': 'one\n\ntwo\n\nthree\n', 'b.md': '# b\n' }), sig = await noSignal(c); sig.back(); await go(p, 'a.md'); await H.settle(p, 200); sig.lost();
-  await H.setEditor(p, 'one, mine\n\ntwo\n\nthree\n'); await go(p, 'b.md'); await H.settle(p, 300); gh.files['a.md'] = 'one\n\ntwo\n\nthree, theirs\n'; gh.touch('elsewhere'); sig.back(); await away(p); await until(p, async () => (await texts(p)).join().includes('theirs')); await filled(p);
+  await H.setEditor(p, 'one, mine\n\ntwo\n\nthree\n'); await go(p, 'b.md'); await H.settle(p, 300); await p.evaluate(() => { saveAgain.clear(); }); /* as if typed in an earlier visit: they wait for the note to be opened (N185) */ gh.files['a.md'] = 'one\n\ntwo\n\nthree, theirs\n'; gh.touch('elsewhere'); sig.back(); await away(p); await until(p, async () => (await texts(p)).join().includes('theirs')); await filled(p);
   await go(p, 'a.md'); await H.settle(p, 500); const told = await said(p); await p.click('#btn-save'); await p.waitForFunction(() => !saving && !dirty()); await H.settle(p, 200);
   t.check('words typed on an older version and saved over the copy of the newer one: both are kept', /has also changed on GitHub/.test(told) && gh.files['a.md'] === 'one, mine\n\ntwo\n\nthree, theirs\n', JSON.stringify([told, gh.files['a.md'], await said(p)])); await c.close();
 }

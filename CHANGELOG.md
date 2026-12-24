@@ -21,8 +21,8 @@ in the [development ledger](docs/dev/MVP.md)).
 - **Padgit opens without a signal**, with the notes on the device, once it has been opened there with the copy on. A small file beside the page (`sw.js`) keeps the page and its libraries, and nothing of yours; a new version still arrives at the next launch.
 - Lists carry on as you type: Enter starts the next bullet, number or tick box, and ends the list on an empty one. Tab and Shift+Tab, or **Indent** and **Outdent** in the formatting bar, move an item with everything under it (quotes and code too, to the letter), and numbers go on counting.
 - Type `[[` (or press **Link to a note**) and choose the note from a list; the link has the note's name, and its folders only where two notes share one.
-- **Search takes you to the match.** Each result shows the line your words are in, and choosing it opens the note there. Words are found in any order, with or without their accents; words between quotes stay together. The best matches come first, and **Ctrl/Cmd+K** ends with a search through the notes as well.
-- The arrow keys go from the find box through Files, or what was found, and back; Enter opens. While you are finding something, Pinned, Recent and Tags make room for the list, and on a phone the keyboard goes once the search starts.
+- **Search takes you to the match.** Each result shows the place in the note where your words stand together, and choosing it opens the note there. Words are found in any order, with or without their accents; words between quotes stay together, also over the end of a line. On a slow connection, what is found so far shows while the search goes on. The best matches come first, and **Ctrl/Cmd+K** ends with a search through the notes as well.
+- The arrow keys go from the find box through Files, or what was found, and back; Enter opens, and the right and left arrows open and close a folder. A screen reader is told what each row is. While you are finding something, Pinned, Recent and Tags make room for the list, and on a phone the keyboard goes once the search starts.
 - Every kind of link works in **Preview**: Markdown links to other notes as well as wikilinks, mail and telephone addresses, and links to a heading or a block (`[[Q4#Week 2]]`, `[[#Later]]`, `[[Q4#^block]]`, or `#week-2` at the end of a Markdown link), which go to that place in the note. An embedded note (`![[Note]]`) shows as a link to it instead of an image error. A link to a picture shows it, and one to a PDF or another file opens it on GitHub. A link to a note that does not exist is grey, with a dashed line.
 - **Rename or move** keeps links working: links to the note, in all your notes and their properties, and the note's own links are changed in the same commit, and the message says in how many notes. Before, they went on naming the old place.
 - `==Highlights==` and footnotes (`[^1]`) show in Preview as they do in Obsidian; choosing a footnote's number goes to it, and back.
@@ -143,6 +143,15 @@ in the [development ledger](docs/dev/MVP.md)).
   result.
 
 ### Fixed
+- **A note that an agent moves or deletes while you are writing in it is no conflict any more**: Padgit follows it and saves your words at its new place, ticks and stars too. Before, Discard threw them away and Save as copy put them at the old one. If it was deleted, your words stay, and Save brings the note back.
+- On a shared computer, a tab that slept while one person signed out and another signed in starts again before it does anything: it can no longer send the first person's words with the second person's sign-in, put the first sign-in back, or leave unsaved words behind.
+- Two tabs typing in the same note without a signal no longer write over each other's unsaved words: the other tab's are kept beside the note as *(unsaved copy)*.
+- What you typed just before opening another note now reaches GitHub also when a second note is waiting to be saved, or while Padgit is still asking whether the repository can be changed. Its tab no longer goes on saying *(unsaved)*.
+- Words typed in a task's field are saved when you open another note or press Edit, or when the phone puts the page away. They used to vanish.
+- A save that failed is tried again after any trouble that may pass (GitHub's limit, or a hotel's sign-in page in between), not only while there is no signal, and also when you have gone on to another note since. A star that could not be saved at once is too.
+- A new note written without a signal can be left and opened again without one.
+- When GitHub is a few seconds behind, a note no longer goes back to an earlier version after two quick saves, or lacks its last words when opened again at once.
+- A save whose answer was lost is no longer made twice.
 - In Safari, long notes show and tick about thirty times faster: 100 KB took 1.8 seconds to draw, at every tick again, and now takes 0.06.
 - In Safari, turning a phone, or making a window wider or narrower, no longer leaves the header half in the layout it had before.
 - An address whose note was renamed or deleted (a bookmark, Back, a reload after deleting the open note) says so. It used to open an empty page under the note's name, as if the words in it were lost.

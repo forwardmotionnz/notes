@@ -976,7 +976,8 @@ Where each line of `o` is in `x` (LCS), or -1; null if too large.
 
 ## N175
 
-Three-way line merge: what one side changed, or null if both did.
+Three-way line merge: what one side changed, or null if both did. Lines next to each other are different lines: where each side has as
+   many as before, and none was changed by both, all the changes go in (two people ticking boxes one below the other).
 
 ## N176
 
@@ -1578,29 +1579,41 @@ Puts text in place of a to b, as one step to Undo, and selects start to end.
 
 ## N305
 
-What a line begins with: quote marks, then, for a list item, its indent, its bullet or its number and point, the space after it and a tick box.
+What a line begins with once its quote marks are off: its indent, then, for a list item, its bullet or its number and point with the
+   space after it, and a tick box. Three marks or more and nothing else are a line across the page. `inside` takes up to so many quote
+   marks off a line: how many there were, and the rest.
 
 ## N306
 
-A line as part of a list, quote marks set aside: how many columns in its words stand, and whether they are an item.
+Which lines are code: what stands after an opening fence, its closing one included. A fence may open on the line of a list item
+   (1. ```bash). It ends at a bare one at least as long, or with the quote or the item it is in: a fence taken for the wrong kind would
+   turn code and text around for the rest of the note.
 
 ## N307
 
-These lines with every numbered list counting 1, 2, 3; not where a number would grow longer than the indent of what is under it.
+The lines of the note, read as many quotes deep as the cursor is, and the two ends of the selection, each as [lines down to it, letters
+   after it on its line]. Of a line: its white space and the column its words stand in (-1: out of the quote), the item it is in (`up`)
+   and, of an item, the one before it in its list, the column where its words begin (`inner`) and how far its number is from the one
+   before (`step`). A line right under an item belongs to it however little it stands in; after a blank line it must stand under its words.
 
 ## N308
 
-Puts in a list that has been changed, as one edit of what differs. Each end of the selection is [lines down to it, letters after it
-   on its line]. Numbers that were right before are kept right; others are left as the person wrote them.
+Writes the note anew after items were moved (`to`: their new white space) or added, as one edit of what differs. What is in an item stays
+   where it was under the item's words, also when the number before them grows; the rest of its white space is kept to the letter, as
+   tabs in code must stay tabs. `less`: white space without its first so many columns. A number that followed on from the one before
+   it still does; moved and new ones (`fresh`) count on from the one before them, or repeat it in a list of nothing but 1s; any other
+   number is left as the person wrote it.
 
 ## N309
 
 Moves the list items in the selection, with all that is under them, under the item above, or out to the level of the item they are
-   under. False if there is nowhere to go. `inner`: only out of another item.
+   under. False if there is nowhere to go. `inner`: only out of another item. What stands after them in the item they leave (`late`) is
+   under the last of them from then on: that is how the text reads.
 
 ## N310
 
-Up to the item above at the same level, or to the one it is under, past what is further in.
+Beside the items already under it; or else where its words begin, as any less is not under them, or a tab further in if the nearest
+   list above uses tabs.
 
 ## N311
 
@@ -1613,7 +1626,8 @@ The notes whose name or folder holds every word typed, best first: that very nam
 
 ## N313
 
-The shortest way to write a link that leads to this note. None if its name holds a character that means something in a link.
+How to write a link that leads to this note: its name, where that is enough, or else its whole path, as Obsidian does. None if its name
+   holds a character that means something in a link.
 
 ## N314
 
@@ -1630,7 +1644,9 @@ Under the [[, or over it where there is more room; under the cursor when the lin
 
 ## N317
 
-A word that an Android keyboard is still holding back is taken in first, as the editor does for its own keys.
+A word that an Android keyboard is still holding back is taken in before the text is read, changed or left, or the page is hidden. The
+   editor reads what a keyboard put in by itself, and a word just finished, only 80 ms later. It is not made to start its input afresh:
+   that would let go of the keyboard.
 
 ## N318
 
@@ -1722,3 +1738,33 @@ The copy and GitHub are asked together, and the first to answer is shown; if tha
 
 The list kept on the device shows until GitHub answers, with the last note, and stays if GitHub cannot be reached. Whether the
    repository could be changed last time is kept too (ui.access), so that a box can be ticked at once; GitHub's answer corrects it.
+
+## N333
+
+The editor draws only the lines around what shows, and the browser's own cursor goes when its line does: the next letter then lands at the
+   start of the first line still drawn, in front of the "---", say. So a note under 50,000 characters is drawn whole (at 100 KB that
+   takes a slow phone 0.4 s to open and 0.07 s for each letter), and in a longer one the editor lets go of the keys when the line goes.
+
+## N334
+
+Nothing is written to this browser once signed out, here or in another tab: a page left open, or taken back from the browser's memory,
+   would put the names of notes, and their text, back after Sign out or under someone else's sign-in. When a sign-in has only run out,
+   words not saved yet are there already: they are written as they are typed.
+
+## N335
+
+A tick, a task's new words, a removal or an Undo that meets a newer version on GitHub goes into it, line by line as a save does (N175),
+   with what waits behind it. When both changed the same line, the version on GitHub is shown, with a reason, and words that were typed
+   are kept as a draft. `was` is GitHub's text at the version the cache stands on.
+
+## N336
+
+Preview drawn anew with another text: what was being read, a third of the way down, stays where it is on the screen, or, if that is gone,
+   the words nearest to it. Callouts stay folded as they were. A task whose words are being edited stays open, with what was typed; if its
+   line has changed, the page waits until the field is closed.
+
+## N337
+
+A photo that arrives above what is being read would push it down: the page is scrolled by as much. Browsers do this by themselves, Safari
+   does not; it is turned off for the others (`overflow-anchor`), or it would be done twice. While the page still stands where the app
+   put it, the place is found again instead (N293): a note may not have been long enough yet to be scrolled that far.

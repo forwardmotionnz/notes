@@ -18,8 +18,12 @@ const ENTER = [
   ['and takes the next number there', '1. a\n   1. b\n   2. ¦', '1. a\n   1. b\n2. ¦'],
   ['the numbers after it move up', '1. a¦\n2. b\n   - x\n3. c\n\nWords 4. d', '1. a\n2. ¦\n3. b\n   - x\n4. c\n\nWords 4. d'],
   ['with blank lines between them too', '1. a\n\n2. b¦\n\n3. c', '1. a\n\n2. b\n3. ¦\n\n4. c'],
-  ['but not numbers that do not follow on', '1. a¦\n1. b\n1. c', '1. a\n2. ¦\n1. b\n1. c'],
-  ['nor where a longer number would push out what is under it', '1. a¦\n2. b\n3. c\n4. d\n5. e\n6. f\n7. g\n8. h\n9. i\n   - x', '1. a\n2. ¦\n2. b\n3. c\n4. d\n5. e\n6. f\n7. g\n8. h\n9. i\n   - x'],
+  ['but not numbers that do not follow on', '1. a¦\n5. b\n7. c', '1. a\n2. ¦\n5. b\n7. c'],
+  ['a list of nothing but 1s stays one', '1. a¦\n1. b\n1. c', '1. a\n1. ¦\n1. b\n1. c'], ['at its end too', '1. a\n1. b¦', '1. a\n1. b\n1. ¦'],
+  ['a longer number takes what is under it along', '1. a¦\n2. b\n3. c\n4. d\n5. e\n6. f\n7. g\n8. h\n9. i\n   - x\n\n   Words', '1. a\n2. ¦\n3. b\n4. c\n5. d\n6. e\n7. f\n8. g\n9. h\n10. i\n    - x\n\n    Words'],
+  ['a list that starts at 3 goes on from there', '3. a¦\n4. b', '3. a\n4. ¦\n5. b'], ['a list of 1s inside does not stop the count', '1. a\n   1. x\n   1. y\n2. b¦\n3. c', '1. a\n   1. x\n   1. y\n2. b\n3. ¦\n4. c'],
+  ['nor a second list below', '1. a¦\n2. b\n\n1. c\n2. d', '1. a\n2. ¦\n3. b\n\n1. c\n2. d'], ['numbers in code are not counted', '1. a¦\n   ```\n   1. x\n   1. y\n   2. z\n   ```\n2. b', '1. a\n2. ¦\n   ```\n   1. x\n   1. y\n   2. z\n   ```\n3. b'],
+  ['nor zeros in front of others taken away', '- x¦\n\n01. a\n02. b', '- x\n- ¦\n\n01. a\n02. b'],
   ['nor those of a list in a quote below', '1. a¦\n> 2. b', '1. a\n2. ¦\n> 2. b'],
   ['nor those of another list', '1. a¦\n\nWords.\n\n2. b', '1. a\n2. ¦\n\nWords.\n\n2. b'],
   ['a quote carries on', '> a¦', '> a\n> ¦'], ['and ends on an empty line', '> a\n> ¦', '> a\n¦'],
@@ -28,6 +32,11 @@ const ENTER = [
   ['a tab before the mark is kept', '- a\n\t- b¦', '- a\n\t- b\n\t- ¦'], ['and wide spacing after it', '-   a¦', '-   a\n-   ¦'],
   ['a selection is replaced', '- a‹b›c', '- a\n- ¦c'],
   ['code is left alone', '```\n- a¦\n```\n', '```\n- a\n¦\n```\n'], ['but not what follows it', '```\n- a\n```\n- b¦', '```\n- a\n```\n- b\n- ¦'],
+  ['code that begins on the line of the item', '1. ```bash\n   ls\n   ```\n2. b¦', '1. ```bash\n   ls\n   ```\n2. b\n3. ¦'],
+  ['code that names a language inside ends where it ends', '~~~\n```js\n- x\n~~~\n- b¦', '~~~\n```js\n- x\n~~~\n- b\n- ¦'], ['code in a quote ends with the quote', '> ```\n> x\n\n- b¦', '> ```\n> x\n\n- b\n- ¦'], ['and in an item with the item', '- ```\n  x\n- b¦', '- ```\n  x\n- b\n- ¦'],
+  ['a fence with a language does not end the code it is in', '```\n```js\n- a¦\n```\n', '```\n```js\n- a\n¦\n```\n'],
+  ['what is under it goes along to a wider number', '9. one¦ two\n   - sub', '9. one\n10. ¦two\n    - sub'],
+  ['a line across the page is no item', '* * *¦', '* * *\n¦'], ['nor one of dashes', 'a\n\n- - -¦', 'a\n\n- - -\n¦'],
   ['a tag in the properties', '---\ntags:\n  - a¦\n---\n', '---\ntags:\n  - a\n  - ¦\n---\n'],
   ['words, headings, rules and bold do not carry on', '# a\n\n---\n**b**¦', '# a\n\n---\n**b**\n¦'],
 ];
@@ -38,12 +47,21 @@ const TAB = [
   ['with a tab where the note uses tabs', '- p\n\t- q\n\nWords\n\n- a\n- b¦', '- p\n\t- q\n\nWords\n\n- a\n\t- b¦', 1],
   ['with all that is under it', '- a\n- b¦\n  more\n\n  - c\n    - d\n- e', '- a\n  - b¦\n    more\n\n    - c\n      - d\n- e', 1],
   ['several at once', '- a\n‹- b\n  - c\n- d›\n- e', '- a\n  ‹- b\n    - c\n  - d›\n- e', 1], ['but not a line the selection only reaches', '- a\n‹- b\n›- c', '- a\n  ‹- b\n›- c', 1], ['with a blank line between', '- a\n\n- b¦', '- a\n\n  - b¦', 1],
+  ['code under it stays as it was, to the letter', '- a\n- b¦\n\n  ```\n  all:\n  \techo hi\n  \t\tx\n  ```', '- a\n  - b¦\n\n    ```\n    all:\n    \techo hi\n    \t\tx\n    ```', 1], ['in a list with tabs too', '- p\n\t- q\n- a\n- b¦\n\t- c\n\n\t  ```\n\t      four\n\t  ```', '- p\n\t- q\n- a\n\t- b¦\n\t\t- c\n\n\t\t  ```\n\t\t      four\n\t\t  ```', 1],
+  ['not as deep as something in code above', '- a\n\n  ```\n        - x\n  ```\n- b¦', '- a\n\n  ```\n        - x\n  ```\n  - b¦', 1], ['with a quote under it', '- a\n- b¦\n  > said\n  > more\n- c', '- a\n  - b¦\n    > said\n    > more\n- c', 1], ['past a callout above it', '- a\n  > [!tip] T\n  > words\n- b¦', '- a\n  > [!tip] T\n  > words\n  - b¦', 1],
+  ['with everything under it, however far the selection goes', '- a\n‹- b\n  - c›\n  - d\n- e', '- a\n  ‹- b\n    - c›\n    - d\n- e', 1], ['with a line that runs on', '1. a\n2. b¦\n  more\n3. c', '1. a\n   1. b¦\n     more\n2. c', 1],
+  ['like the ones beside it, whatever another list does', '- p\n\t- q\n\nWords\n\n- a\n  - x\n- b¦', '- p\n\t- q\n\nWords\n\n- a\n  - x\n  - b¦', 1], ['or like the nearest list', '- p\n\t- q\n\nWords\n\n- r\n  - s\n\nWords\n\n- a\n- b¦', '- p\n\t- q\n\nWords\n\n- r\n  - s\n\nWords\n\n- a\n  - b¦', 1],
+  ['in a list that starts at 5', '5. a\n6. b¦\n7. c', '5. a\n   1. b¦\n6. c', 1], ['into a list of 1s', '1. a\n   1. x\n   1. y\n1. b¦', '1. a\n   1. x\n   1. y\n   1. b¦', 1],
   ['in a quote', '> - a\n> - b¦', '> - a\n>   - b¦', 1], ['but not the first', 'Words\n\n- a¦\n- b', 'Words\n\n- a¦\n- b'],
+  ['nor one in a quote under a list outside it', '- a\n> - b¦', '- a\n> - b¦'], ['not with a tab where one would not reach', '- p\n\t- q\n\nWords\n\n100. a\n101. b¦', '- p\n\t- q\n\nWords\n\n100. a\n     1. b¦', 1],
   ['nor one that is already under it', '- a\n  - b¦', '- a\n  - b¦'], ['nor after other words', '- a\n\nWords\n\n- b¦', '- a\n\nWords\n\n- b¦'],
 ];
 const BACK = [
   ['back out again', '- a\n  - b¦', '- a\n- b¦'], ['with the number that comes next there', '1. a\n   1. b¦\n2. c\n3. d', '1. a\n2. b¦\n3. c\n4. d'],
   ['with all that is under it', '- a\n\t- b¦\n\t\t- c\n\t- d', '- a\n- b¦\n\t- c\n\t- d'], ['to the level of the item it was under', '- a\n    - b\n        - c¦', '- a\n    - b\n    - c¦'],
+  ['code under it stays as it was', '- a\n  - b¦\n\n    ```\n    all:\n    \techo hi\n    ```', '- a\n- b¦\n\n  ```\n  all:\n  \techo hi\n  ```'], ['with a quote under it', '- a\n  - b¦\n    > said\n- c', '- a\n- b¦\n  > said\n- c'],
+  ['those after it are under it now', '1. a\n   1. b¦\n   2. c\n   3. d\n2. e', '1. a\n2. b¦\n   1. c\n   2. d\n3. e'], ['also when its number is wider', '9. a\n   1. b¦\n   2. c', '9. a\n10. b¦\n    1. c'], ['or its mark', '- a\n  1. b¦\n  2. c', '- a\n1. b¦\n   1. c'], ['beside the ones it has', '1. a\n    - b¦\n      - x\n    - c', '1. a\n- b¦\n  - x\n  - c'],
+  ['but not words of the item above, after a blank line', '- a\n  - b¦\n\n  Words of a', '- a\n- b¦\n\n  Words of a'],
   ['but no further than the margin', '- a\n- b¦', '- a\n- b¦'], ['an indented list with nothing above it', '  - a¦', '- a¦'], ['several at once', '- a\n  ‹- b\n  - c›', '- a\n‹- b\n- c›'],
 ];
 
@@ -83,7 +101,9 @@ for (const plain of [false, true]) for (const phone of [false, true]) {
       if (nests && !plain) { const depths = await p.evaluate(DEPTHS, [before, after]); t.check(`${who}: ${name}: ${what}: and Preview shows it one level in`, depths[1] === depths[0] + 1, JSON.stringify(depths)); }
     }
     await put(p, '- a¦'); await p.keyboard.press('Shift+Enter'); await H.settle(p, 150); t.check(`${who}: Shift+Enter gives a bare line`, await now(p) === '- a\n¦', JSON.stringify(await now(p)));
+    await put(p, '1. ```bash\n   - ls¦\n   ```\n2. b'); await p.keyboard.press('Enter'); t.check(`${who}: Enter in code that begins on the line of an item adds no mark`, /^1\. ```bash\n   - ls\n *¦\n   ```\n2\. b$/.test(await now(p)), JSON.stringify(await now(p)));
     await put(p, '1. a¦\n2. b'); await p.keyboard.press('Enter'); await p.keyboard.press('Control+z'); t.check(`${who}: Undo takes back the new item and the numbers in one step`, (await words(p)) === '1. a\n2. b', JSON.stringify(await now(p)));
+    await put(p, '- a¦'); await p.keyboard.press('Enter'); await p.keyboard.press('Tab'); const deep = await now(p); await p.keyboard.press('Control+z'); t.check(`${who}: Enter and then Tab are two steps`, deep === '- a\n  - ¦' && (await words(p)) === '- a\n- ', JSON.stringify([deep, await now(p)]));
     await put(p, '- a\n- b¦\n  - c'); await p.keyboard.press('Tab'); await p.keyboard.press('Control+z'); t.check(`${who}: and a Tab, with what was under the item`, (await words(p)) === '- a\n- b\n  - c', JSON.stringify(await now(p)));
     await put(p, '- a¦'); await p.keyboard.press('Enter'); await typed(p, 'b'); await p.keyboard.press('Enter'); await typed(p, 'c'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); await typed(p, 'Words');
     t.check(`${who}: a list typed as people type one`, await now(p) === '- a\n- b\n- c\nWords¦', JSON.stringify(await now(p)));
@@ -195,6 +215,58 @@ for (const plain of [false, true]) for (const phone of [false, true]) {
   await put(p, '¦'); await typed(p, '[[pla'); await p.click('#btn-preview'); await H.settle(p, 80); await p.click('#btn-preview'); await H.settle(p, 80); t.check(`${who}: Preview and back closes it`, !await open(p));
   await put(p, '¦'); await typed(p, '[[pla'); await p.evaluate(() => { current.saved = editor.getValue(); return openFile('Garden/Seeds.md'); }); await p.waitForFunction(() => current?.path === 'Garden/Seeds.md'); await H.edit(p); t.check(`${who}: so does another note`, !await open(p));
   t.check(`${who}: no page errors`, p.errors.length === 0, p.errors.join(' | '));
+  await c.close();
+}
+{ // The only note there is: the button says why it offers nothing.
+  const gh = H.fakeGitHub({ files: { 'One.md': 'x\n', 'pic.png': 'x' }, raw: { 'pic.png': true } }), c = await H.context(gh), modes = await H.realEditor(c), p = await H.page(c); await H.signIn(p); await modes(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); await H.preview(p, 'One.md'); await H.edit(p); await put(p, 'x ¦');
+  await p.getByRole('button', { name: 'Link to a note', exact: true }).click(); await H.settle(p, 100); t.check('Link to a note, with no other note: the brackets are there, with a reason why no note is offered', await now(p) === 'x [[¦]]' && /no other note yet/.test(await H.status(p)), JSON.stringify([await now(p), await H.status(p)])); await c.close();
+}
+/* An Android keyboard holds the word being typed back until it is finished, and the editor reads what a keyboard put in by itself only 80 ms later.
+   Whatever changes the text or leaves the note takes that word in first (review of N61, 2026-12-24). */
+{
+  const gh = H.fakeGitHub({ files: { ...FILES, 'Log.md': '---\ntags: [work]\n---\n# Log\n\nfirst\n\nlast\n' } }), c = await H.context(gh, { touch: true, viewport: { width: 900, height: 900 } }), modes = await H.realEditor(c);
+  const p = await H.page(c); p.setDefaultTimeout(6000); await H.signIn(p); await modes(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning);
+  const cdp = await c.newCDPSession(p), go = async path => { await p.evaluate(path => openFile(path), path); await p.waitForFunction(path => current?.path === path, path); await H.edit(p); await p.evaluate(() => { AUTOSAVE_MS = 60000; }); };
+  // The word is still under the keyboard's line. (The editor starts its input afresh 20 ms after it gets the focus: that comes first.)
+  const half = async (marked, word = 'cd') => { await put(p, marked); await p.waitForTimeout(60); await cdp.send('Input.imeSetComposition', { text: word, selectionStart: word.length, selectionEnd: word.length }); await H.settle(p, 30); };
+  const held = () => p.evaluate(() => !!editor.display.input.composing), press = name => p.getByRole('button', { name, exact: true }).tap();
+  await go('Log.md'); await go('Home.md'); await half('- a¦'); t.check('(the editor does not know the word yet)', await held() && await words(p) === '- a', JSON.stringify(await words(p)));
+  for (const [name, before, after] of [
+    ['Indent', '- a\n- b¦', '- a\n  - bcd¦'], ['Outdent', '- a\n  - b¦', '- a\n- bcd¦'], ['Bulleted list', 'b¦', '- bcd'], ['Checklist', 'b¦', '- [ ] bcd'], ['Heading', 'b¦', '# bcd'], ['Quote', 'b¦', '> bcd'],
+    ['Bold', 'b¦', 'bcd**text**'], ['Code', 'b¦', 'bcd`code`'], ['Link', 'b¦', 'bcd[link text](https://)'], ['Link to a note', 'b ¦', 'b cd[[]]'],
+  ]) { await half(before); await press(name); await H.settle(p, 200); const got = after.includes('¦') ? await now(p) : await words(p); t.check(`a word half typed on Android, then ${name}`, got === after, JSON.stringify(got)); await p.keyboard.press('Escape'); }
+  // Finished, but not read yet: the editor keeps the focus (letting go of it and taking it back would restart the keyboard).
+  await half('x ¦'); await p.evaluate(() => { window.blurs = 0; editor.getInputField().addEventListener('blur', () => { blurs++; }); }); await cdp.send('Input.insertText', { text: 'cd' });
+  const finished = await p.evaluate(() => { const was = editor.getValue(), done = editor.display.input.composing?.done; takeTyped(); return [was, done, blurs, editor.getValue()]; });
+  t.check('a word finished a moment ago is taken in without letting go of the keyboard', JSON.stringify(finished) === '["x ",true,0,"x cd"]', JSON.stringify(finished));
+  // The star writes the note's properties, and saves.
+  await half('# Home\n\nab¦'); await p.locator('#btn-pin').tap(); await H.settle(p, 400);
+  t.check('then the star', /^---\npinned: true\n---\n[\s\S]*abcd$/.test(await words(p)) && await words(p) === gh.files['Home.md'], JSON.stringify([await words(p), gh.files['Home.md']]));
+  await p.waitForFunction(() => !saving); await half('# Home\n\nab¦'); await p.locator('#btn-save').tap(); await p.waitForFunction(() => !saving && current.savedAt); await H.settle(p, 300);
+  t.check('then Save: it is in what is saved', gh.files['Home.md'] === '# Home\n\nabcd', JSON.stringify(gh.files['Home.md']));
+  // Taking a tag off with its ×.
+  await go('Log.md'); await H.noteAction(p, '#btn-tags'); await half('---\ntags: [work]\n---\n# Log\n\nab¦'); await p.getByRole('button', { name: 'Remove frontmatter tag work' }).tap(); await H.settle(p, 200);
+  t.check('then a tag taken off', /abcd$/.test(await words(p)) && !/work/.test(await words(p)), JSON.stringify(await words(p)));
+  // Another note opened at once from the copy on the device.
+  await p.evaluate(() => { current.touched = false; current.saved = editor.getValue(); syncDraft(); }); await go('Plan.md'); await go('Home.md');
+  await p.evaluate(() => { current.touched = false; }); await half('# Home\n\nleaving ab¦'); await p.evaluate(() => { openFile('Plan.md'); }); await p.waitForFunction(() => current?.path === 'Plan.md'); await H.settle(p, 500);
+  t.check('then another note opened at once: it is saved with the note it was typed in', gh.files['Home.md'] === '# Home\n\nleaving abcd' && gh.files['Plan.md'] === 'p\n', JSON.stringify([gh.files['Home.md'], gh.files['Plan.md']]));
+  // GitHub has a newer version: of a note being saved, of a note just opened from the copy, and the page is put away.
+  await go('Log.md'); await p.evaluate(() => { current.touched = false; }); await H.settle(p, 300);
+  gh.files['Log.md'] = '# Log\n\nfirst\n\nlast\n\nagent\n'; gh.touch('agent');
+  await p.evaluate(() => { editor.setValue('# Log\n\nfirst\n\nlast\n'); current.saved = '# Log\n\nfirst\n\nlast\n'; editor.focus(); editor.replaceRange('mine ', { line: 2, ch: 0 }); editor.setCursor({ line: 2, ch: 10 }); AUTOSAVE_MS = 60000; });
+  let go2; const gate = new Promise(r => { go2 = r; }); await c.route('https://api.github.com/**', async r => { if (r.request().method() === 'GET' && r.request().url().includes('/contents/Log.md')) await gate; return r.fallback(); });
+  await p.evaluate(() => { saveCurrent(); }); await H.settle(p, 200); await cdp.send('Input.imeSetComposition', { text: 'cd', selectionStart: 2, selectionEnd: 2 }); await H.settle(p, 30); go2(); await p.waitForFunction(() => !saving); await H.settle(p, 400);
+  t.check('a merge with a newer version meanwhile', (await words(p)).includes('mine firstcd') && (await words(p)).includes('agent'), JSON.stringify(await words(p)));
+  // A note shown from the copy on the device, while GitHub is still asked for it; and the page put away.
+  await go('Plan.md'); await H.settle(p, 300); gh.files['Home.md'] = '# Home\n\nfrom the agent\n'; gh.touch('agent');
+  let go3; const gate2 = new Promise(r => { go3 = r; }); await c.route('https://api.github.com/**', async r => { if (r.request().method() === 'GET' && r.request().url().includes('/contents/Home.md')) await gate2; return r.fallback(); });
+  await p.evaluate(() => { openFile('Home.md'); }); await p.waitForFunction(() => current?.path === 'Home.md'); await H.edit(p); await p.evaluate(() => { AUTOSAVE_MS = 60000; });
+  const was = await words(p); await p.evaluate(() => { editor.focus(); editor.setCursor(editor.lineCount(), 0); }); await p.waitForTimeout(60); await cdp.send('Input.imeSetComposition', { text: 'cd', selectionStart: 2, selectionEnd: 2 }); await H.settle(p, 30); go3(); await H.settle(p, 500);
+  t.check('a newer version of a note just opened from the copy: the word stays', (await words(p)).includes('cd') && !was.includes('agent'), JSON.stringify([was, await words(p), await H.status(p)]));
+  await p.evaluate(() => { current.saved = editor.getValue(); syncDraft(); }); await go('Log.md'); await half('# Log\n\nput away ab¦'); await p.evaluate(() => { current.touched = true; Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForFunction(() => !saving); await H.settle(p, 300);
+  t.check('the page put away: the word is saved too', gh.files['Log.md'].endsWith('put away abcd'), JSON.stringify(gh.files['Log.md']));
+  t.check('no page errors but the one conflict met on purpose', p.errors.filter(e => !/409/.test(e)).length === 0, p.errors.join(' | '));
   await c.close();
 }
 await H.stop(); t.finish();

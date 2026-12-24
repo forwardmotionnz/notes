@@ -267,7 +267,8 @@ const editTask = async (p, from, to) => {
   await ctx.close();
 }
 {
-  // A change made elsewhere is still a conflict: the queue never writes over it.
+  // The queue never writes over a change made elsewhere: the ticks go into that version (N335; until then both were refused). What cannot
+  // be put together is refused as before: refused-ticks.
   const { gh, ctx, p } = await ready(THREE());
   await H.preview(p, 'todo.md');
   const held = holdCommits();
@@ -278,9 +279,8 @@ const editTask = async (p, from, to) => {
   await p.locator('#pin-list .task input').nth(1).click();
   held.release();
   await H.settle(p, 4000);
-  t.check('change elsewhere: kept', gh.files['todo.md'].endsWith('- [ ] from the phone\n')
-    && !gh.files['todo.md'].includes('[x]'), JSON.stringify(gh.files['todo.md']));
-  t.check('change elsewhere: reported as a conflict', (await p.textContent('#status')).includes('Conflict'),
+  t.check('change elsewhere: kept, with both ticks', gh.files['todo.md'] === '- [x] one\n- [x] two\n- [ ] three\n- [ ] from the phone\n', JSON.stringify(gh.files['todo.md']));
+  t.check('change elsewhere: and the note says it was merged', (await p.textContent('#status')).includes('Merged'),
     await p.textContent('#status'));
   await ctx.close();
 }

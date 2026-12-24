@@ -59,14 +59,15 @@ swipe the bar sideways for the rest of its buttons.
 and the next one is ready; press it again on the empty one to end the list.
 **Tab** puts an item under the one above it, with everything beneath it, and
 **Shift+Tab** brings it back out; the bar's **Indent** and **Outdent** do the
-same without a keyboard. A list numbered 1, 2, 3 stays numbered 1, 2, 3;
-numbers you chose yourself are left alone. A quote carries on too, and code
-never does. Shift+Enter gives a plain new line.
+same without a keyboard. Numbers that count on (1, 2, 3, or 5, 6, 7) go on
+counting, a list of nothing but 1s stays one, and numbers you chose yourself
+are left alone. A quote carries on too, and code never does. Shift+Enter gives
+a plain new line.
 
 **Links to your notes.** Type `[[`, or press **Link to a note** in the bar, and
 Padgit offers your notes, the ones you opened last first. Type any part of the
 name or folder, in any order, then press Enter (arrow keys choose another) or
-tap one. It writes the shortest link that leads to that note. Escape closes the
+tap one. It writes the note's name, with its folders where two notes share it. Escape closes the
 list; just keep typing to link to a note you have not written yet.
 
 Editor and Preview use a centred reading column on wide screens. Settings →
@@ -373,9 +374,11 @@ is marked as a conflict, and **Save as copy** saves your version as
 "name (my copy).md" beside it while the note shows theirs, or **Discard**
 loads theirs and drops yours. No conflict markers are written into notes.
 
-If a checklist save fails, the list goes back to what GitHub has; a task
-text edit that could not be saved is kept as a draft of the note, and returns
-when you reopen it. Changing repositories while a checklist is saving keeps
+A box you tick, or a task you edit, remove or bring back, goes into the note as
+it is on GitHub by then, even if it changed there since you opened it. If the
+same line was changed there, or the save fails, the list goes back to what
+GitHub has and says so; a task text edit that could not be saved is kept as a
+draft of the note, and returns when you reopen it. Changing repositories while a checklist is saving keeps
 its pending text as a draft in the original repository. Return there and
 open the note to recover it; copy the text before discarding if it reports a conflict.
 If browser storage is full, changing between remembered and session-only

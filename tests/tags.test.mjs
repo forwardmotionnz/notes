@@ -37,4 +37,16 @@ for(const plain of [false,true]){
  await p.evaluate(()=>resetNoteReads());let entered,release;const started=new Promise(r=>entered=r),gate=new Promise(r=>release=r);await c.route('**/contents/n0.md?*',async r=>{entered();await gate;return r.fallback();});await p.evaluate(()=>{window.tagRun=loadTags();});await started;
  await p.evaluate(()=>showPointed(pointAt('another','vault','main',[])));release();await p.evaluate(()=>tagRun);t.check('late tag reads cannot populate a different repository',await p.textContent('#tag-counts')==='');await c.close();
 }
+/* A tag added while reading, in both editors. In the plain one (the editor library blocked, or no signal) nothing at all happened: the
+   browser's own way of typing, which keeps Undo, reaches only a box that has the cursor. */
+for(const real of [true,false]){
+ const name=real?'main editor':'plain editor',gh=H.fakeGitHub({files:{'a.md':'---\ntags: [old]\n---\nWords\n'}}),c=await H.context(gh);if(real)await H.realEditor(c);else await c.route('**/codemirror/**',r=>r.abort());
+ const p=await H.page(c);p.setDefaultTimeout(5000);await H.signIn(p);await H.preview(p,'a.md');await H.noteAction(p,'#btn-tags');await p.fill('#tag-input','new');await p.press('#tag-input','Enter');
+ const saved=await p.waitForFunction(()=>current.saved.includes('new')&&!saving,null,{timeout:6000}).then(()=>true,()=>false);
+ t.check(`${name}: is the one in use`,await p.evaluate(()=>!!editor.caret)===!real);
+ t.check(`${name}: a tag added in Preview is written and saved`,saved&&gh.files['a.md']==='---\ntags: ["old", "new"]\n---\nWords\n'&&await p.evaluate(()=>inPreview()),JSON.stringify(gh.files['a.md']));
+ t.check(`${name}: and shows there`,/new/.test(await p.textContent('#tag-chips'))&&/new/.test(await p.textContent('#pin-list')),(await p.textContent('#pin-list')).slice(0,80));
+ if(real){await p.click('#btn-preview');await p.waitForTimeout(80);await p.keyboard.press('Control+z');t.check(`${name}: Undo in Edit takes it back`,(await p.evaluate(()=>editor.getValue()))==='---\ntags: [old]\n---\nWords\n',await p.evaluate(()=>editor.getValue()));}
+ await c.close();
+}
 await H.stop();t.finish();

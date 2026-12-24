@@ -335,4 +335,86 @@ for (const [name, opts] of [['computer', {}], ['phone', { viewport: { width: 390
     t.check('a new note given the name of one that exists: the note left keeps its place', near(await at(p, 'Part 25'), 60, 6), String(await at(p, 'Part 25'))); await c.close();
   }
 }
+/* The cursor out of sight. The library draws only the lines around what shows; when the one with the cursor goes, the browser puts its own
+   cursor at the start of the first line still drawn, and the next words land there: in front of the "---", say (review of N61, 2026-12-24). */
+{
+  const log = FRONT + '# Log\n\n' + Array.from({ length: 70 }, (_, i) => `- thing number ${i + 1} that was done`).join('\n') + '\n';
+  const huge = FRONT + '# Huge\n\n' + Array.from({ length: 260 }, (_, i) => `## Part ${i + 1}\n\n${`Words of part ${i + 1}, to read and to scroll past. `.repeat(5)}\n\n`).join('');
+  for (const [name, opts] of [['computer', {}], ['phone', { viewport: { width: 390, height: 760 }, touch: true }]]) {
+    const gh = H.fakeGitHub({ files: { 'Log.md': log, 'Long.md': LONG, 'Huge.md': huge } }), c = await H.context(gh, opts), modes = await H.realEditor(c), p = await H.page(c); p.setDefaultTimeout(6000);
+    await H.signIn(p); await modes(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning);
+    const cursorAt = (words, by = 0) => p.evaluate(([words, by]) => { const i = editor.getValue().indexOf(words) + words.length + by; editor.focus(); caret(i); editor.scrollIntoView(null); }, [words, by]), saved = () => p.waitForFunction(() => !saving && !dirty(), null, { timeout: 8000 });
+
+    await H.preview(p, 'Log.md'); await toggle(p); await cursorAt('thing number 70 that was done'); await p.keyboard.type(', by Ana'); await p.click('#btn-save'); await saved();
+    await p.evaluate(() => { editor.scrollTo(null, 0); }); await H.settle(p, 300); await toggle(p); await toggle(p); await H.settle(p, 300);
+    const where = await caret(p); await p.keyboard.type(' Buy milk.'); await H.settle(p, 300); await p.click('#btn-save'); await saved();
+    t.check(`${name}: written at the end, scrolled to the top, a look at Preview and back: what is typed next lands on screen, after the properties`, gh.files['Log.md'].startsWith(FRONT) && gh.files['Log.md'].includes(', by Ana\n') && gh.files['Log.md'].includes(' Buy milk.') && where.shown, JSON.stringify([where, gh.files['Log.md'].slice(0, 90)]));
+
+    if (name === 'computer') {
+      await H.preview(p, 'Long.md'); await toggle(p); await cursorAt('## Part 30'); await p.keyboard.type(' (mine)'); await p.mouse.move(700, 400);
+      for (let i = 0; i < 9; i++) { await p.mouse.wheel(0, -500); await p.waitForTimeout(30); } await p.waitForTimeout(500);
+      await p.keyboard.type(' and more'); await H.settle(p, 300);
+      t.check(`${name}: wheeled away from the cursor, then typed: the words go on where they were`, (await p.evaluate(() => editor.getValue())).includes('## Part 30 (mine) and more\n'), (await p.evaluate(() => editor.getValue())).slice(0, 80));
+      await p.click('#btn-save'); await saved();
+      // Too long to draw whole: the editor lets go of the keys instead.
+      await H.preview(p, 'Huge.md'); await toggle(p); await cursorAt('## Part 200'); await p.keyboard.type(' (mine)'); await p.click('#btn-save'); await saved(); await cursorAt('## Part 200 (mine)'); await p.mouse.move(700, 400); await p.waitForTimeout(150);
+      const before = await p.evaluate(() => editor.getValue()); for (let i = 0; i < 9; i++) { await p.mouse.wheel(0, -900); await p.waitForTimeout(30); } await p.waitForTimeout(500);
+      t.check(`${name}: (the cursor is out of sight, and not drawn)`, await p.evaluate(() => editor.getViewport().to < editor.getCursor().line), await p.evaluate(() => JSON.stringify([editor.getViewport(), editor.getCursor().line])));
+      await p.keyboard.type('stray'); await H.settle(p, 300); const after = await p.evaluate(() => editor.getValue());
+      t.check(`${name}: in a very long note the words go nowhere else`, after === before || after === before.replace('## Part 200 (mine)', '## Part 200 (mine)stray'), after === before ? '' : after.slice(0, 60));
+    }
+    t.check(`${name}: no page errors`, p.errors.length === 0, p.errors.join(' | ')); await c.close();
+  }
+}
+
+/* Preview drawn again with another text: what is being read stays where it is on the screen (review of N61, 2026-12-24). In Safari too, which
+   does not hold a page still by itself (overflow-anchor). https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-anchor */
+for (const [name, opts] of [['computer', {}], ['phone', { viewport: { width: 390, height: 760 }, touch: true }]]) {
+  const JOBS = '# Jobs\n\n' + Array.from({ length: 12 }, (_, i) => `Some words of part ${i + 1}, long enough to fill a line or two on a phone, and then a little more.\n`).join('\n') + '\n' + Array.from({ length: 50 }, (_, i) => `- [${i < 18 ? 'x' : ' '}] job number ${i + 1}`).join('\n') + '\n\nThe end.\n';
+  const gh = H.fakeGitHub({ files: { 'Jobs.md': JOBS, 'Fold.md': '# Fold\n\n> [!todo]- To do\n> - [ ] task a\n> - [ ] task b\n\nwords\n', 'Other.md': '# Other\n' } }), c = await H.context(gh, opts), modes = await H.realEditor(c), p = await H.page(c); p.setDefaultTimeout(6000);
+  await H.signIn(p); await modes(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); await p.addStyleTag({ content: '#preview,#preview *{overflow-anchor:none !important}' });
+  const agent = change => { gh.files['Jobs.md'] = change(gh.files['Jobs.md']); gh.touch('agent'); }, top3 = s => s.replace('# Jobs\n', '# Jobs\n\nThree new.\n\nParagraphs at.\n\nThe top of it.\n'), done = () => p.waitForFunction(() => !saving && !Object.keys(pinBusy).length && !Object.keys(pinReloading).length && !openingPath);
+  const fresh = async () => { gh.files['Jobs.md'] = JOBS; gh.touch('agent'); await p.evaluate(() => refreshTree()); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); await p.evaluate(() => openFile('Other.md')); await p.waitForFunction(() => current?.path === 'Other.md'); await p.evaluate(() => { ui.spots = {}; }); await H.preview(p, 'Jobs.md'); await H.settle(p, 200); };
+  const stays = async (what, words, act) => { await fresh(); await scrollTo(p, words, 250); const was = await at(p, words); await act(); await done(); await H.settle(p, 300); const now = await at(p, words); t.check(`${name}: ${what}: the words stay where they are`, was !== null && near(was, now, 1), `${was} then ${now}`); };
+  await stays('the star', 'job number 25', () => p.click('#btn-pin'));
+  await stays('a tag added', 'job number 25', () => p.evaluate(() => { editTag('garden'); saveCurrent(); }));
+  await stays('a save merged with new lines at the top', 'job number 25', async () => { agent(top3); await p.click('#btn-pin'); });
+  await stays('a tick merged with new lines at the top', 'job number 25', async () => { agent(top3); await H.tick(p, 'job number 24'); });
+  await stays('a tick that is refused', 'job number 25', async () => { agent(s => top3(s).replace('job number 23', 'job number 23, changed')); await H.tick(p, 'job number 23'); });
+  await stays('a newer version', 'job number 25', async () => { agent(top3); await p.evaluate(() => refreshTree()); await p.waitForFunction(() => current.saved.includes('Three new')); });
+  await stays('many done tasks above cleared away', 'job number 27', () => p.evaluate(() => document.querySelector('.clear-done').click()));
+  await stays('a task above it removed', 'job number 25', () => p.evaluate(() => document.querySelector('[aria-label="Remove task: job number 3"]').click()));
+  { const [bar, pane] = await p.evaluate(() => ['pin-undo', 'preview'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.top, r.bottom]; })); t.check(`${name}: and Undo is at the foot of what shows`, bar[0] > pane[1] - 80 && bar[1] <= pane[1] + 1, JSON.stringify([bar, pane])); }
+  await stays('an old version put back', 'job number 25', async () => { agent(top3); await p.evaluate(() => refreshTree()); await p.waitForFunction(() => current.saved.includes('Three new')); await scrollTo(p, 'job number 25', 250); await H.noteAction(p, '#btn-history'); await p.waitForSelector('#history details'); await p.locator('#history details').nth(1).locator('summary').click(); await p.locator('#history').getByRole('button', { name: /Restore/ }).first().click(); await p.waitForTimeout(200); });
+  // At the very top, too: the next tap must not land on another box.
+  await fresh(); { const was = await at(p, 'Some words of part 2'); agent(top3); await p.evaluate(() => refreshTree()); await p.waitForFunction(() => current.saved.includes('Three new')); await H.settle(p, 200); const now = await at(p, 'Some words of part 2'); t.check(`${name}: at the top of the note as well`, near(was, now, 1), `${was} then ${now}`); }
+  // The words read are gone themselves: the ones beside them stay.
+  await fresh(); await scrollTo(p, 'job number 25', 250); { const was = await at(p, 'job number 24'); agent(s => top3(s).replace('- [ ] job number 25\n', '')); await p.evaluate(() => refreshTree()); await p.waitForFunction(() => current.saved.includes('Three new')); await H.settle(p, 200); const now = await at(p, 'job number 24'); t.check(`${name}: when the very words are gone, the ones before them stay`, near(was, now, 1), `${was} then ${now}`); }
+  // A callout someone folded open stays open.
+  await H.preview(p, 'Fold.md'); await p.click('#preview summary'); await H.tick(p, 'task a'); await done(); await H.settle(p, 200);
+  t.check(`${name}: a callout folded open stays open when a box in it is ticked`, await p.evaluate(() => document.querySelector('#preview details').open) && /- \[x\] task a/.test(gh.files['Fold.md'])); await p.click('#preview summary'); await p.evaluate(() => togglePin()); await done(); t.check(`${name}: and a closed one closed`, !await p.evaluate(() => document.querySelector('#preview details').open));
+  // In Edit, far from the cursor.
+  await fresh(); await H.edit(p); await p.evaluate(() => { editor.focus(); editor.setCursor({ line: 2, ch: 0 }); const n = editor.getValue().split('\n').findIndex(l => l.includes('job number 40')); editor.scrollTo(null, editor.charCoords({ line: n, ch: 0 }, 'local').top - 200); }); await H.settle(p, 200);
+  { const was = await at(p, 'job number 40'); await p.evaluate(() => editTag('garden')); await H.settle(p, 300); const now = await at(p, 'job number 40'); t.check(`${name}: a tag added in Edit far from the cursor: the page stays`, was !== null && near(was, now, 2), `${was} then ${now}`); }
+  t.check(`${name}: no page errors`, p.errors.filter(e => !/409/.test(e)).length === 0, p.errors.join(' | ')); await c.close();
+}
+{ // Photos that arrive while the note is read.
+  const TRIP = '# Trip\n\n' + Array.from({ length: 14 }, (_, i) => `![Photo ${i + 1}](pic${i}.png)\n\nOn day ${i + 1} we walked along the river, and back again before the rain came in from the sea.\n\nThen day ${i + 1} was over.\n`).join('\n') + '\n> [!note]- Costs\n> - bus and boat\n\nLast words.\n';
+  const pics = Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`pic${i}.png`, PNG + ' '.repeat(i)])), gh = H.fakeGitHub({ files: { 'Trip.md': TRIP, 'Other.md': '# Other\n', ...pics }, raw: Object.fromEntries(Object.keys(pics).map(k => [k, true])) });
+  for (const [name, opts] of [['computer', {}], ['phone', { viewport: { width: 390, height: 760 }, touch: true }]]) {
+    const c = await H.context(gh, opts), gates = {}; await c.route(/\/contents\/pic\d+\.png/, async r => { const n = +/pic(\d+)/.exec(r.request().url())[1]; await new Promise(d => { gates[n] = d; }); return r.fallback(); });
+    const p = await H.page(c); p.setDefaultTimeout(6000); await H.signIn(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); await H.preview(p, 'Trip.md'); await H.settle(p, 200); const seen = [], put = [];
+    const arrive = async n => { for (let i = 0; i < 40 && !gates[n]; i++) await p.waitForTimeout(25); gates[n]?.(); await p.waitForFunction(n => [...document.querySelectorAll('#pin-list img')].some(i => i.alt === 'Photo ' + (n + 1) && i.naturalWidth), n); await H.settle(p, 60); };
+    await scrollTo(p, 'On day 9', 200).catch(() => {}); await p.evaluate(() => { const box = document.getElementById('preview'), el = [...document.querySelectorAll('#pin-list p')].find(x => x.textContent.startsWith('On day 9')); box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 200; }); await H.settle(p, 60);
+    seen.push(await at(p, 'On day 9')); for (const n of [0, 2, 1, 3, 4]) { await arrive(n); seen.push(await at(p, 'On day 9')); }
+    t.check(`${name}: photos that arrive above what is being read do not move it`, seen.every(y => near(y, seen[0], 1)), JSON.stringify(seen)); await p.evaluate(() => { document.getElementById('preview').scrollTop = 0; }); await c.close();
+  }
+  // The end of the note put back in place, its photos still on their way, and a callout folded open there.
+  const c = await H.context(gh, { viewport: { width: 390, height: 760 }, touch: true }), gates = {}; let open = true; await c.route(/\/contents\/pic\d+\.png/, async r => { const n = +/pic(\d+)/.exec(r.request().url())[1]; if (!open) await new Promise(d => { gates[n] = d; }); return r.fallback(); });
+  const p = await H.page(c); p.setDefaultTimeout(6000); await H.signIn(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); await p.evaluate(() => { ui.spots = { [draftKey('Trip.md')]: 1e6 }; ui.tabs = ui.tabs; }); open = false;
+  await p.evaluate(() => openFile('Other.md')); await p.waitForFunction(() => current?.path === 'Other.md'); await H.preview(p, 'Trip.md'); await p.evaluate(() => { const t = editor.getValue(); showSpot({ at: t.length + .5, y: 600, text: t }); }); await H.settle(p, 100);
+  await p.click('#preview summary'); await H.settle(p, 100); const was = await at(p, 'bus and boat'); for (let i = 0; i < 40 && !gates[0]; i++) await p.waitForTimeout(25); gates[0]?.(); await p.waitForFunction(() => document.querySelectorAll('#pin-list img').length > 0); await H.settle(p, 200); const now = await at(p, 'bus and boat');
+  t.check('a callout folded open while photos load stays under the finger', was !== null && near(was, now, 2), `${was} then ${now}`); await c.close();
+}
+
 await H.stop(); t.finish();

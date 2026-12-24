@@ -1537,3 +1537,107 @@ Photos are drawn again after every tick, and at each look at Preview. Those alre
    GitHub, they cost up to 20 requests a tick, and while they were gone the page was too short to stay where it was (it jumped by
    more than a screen in Safari, which does not hold a page still as things load above). A photo joins the page once it has its
    size, so that the place can be put right in the same moment.
+
+## N297
+
+no scroll box of its own: #side-sections scrolls it with Recent and Tags
+
+## N298
+
+not anywhere: that broke words inside cells to fit; a wide table scrolls
+
+## N299
+
+N38: design pass. Green-tinted neutrals, one button family, line icons.
+
+## N300
+
+room for its placeholder; in a narrower sidebar + and Today move under it
+
+## N301
+
+N54: its own key, so another tab writing its UI state cannot undo Got it
+
+## N302
+
+N38: one line-icon set, drawn from the sprite at the top of the page.
+
+## N303
+
+A save or checklist change still on its way would land at the old path.
+
+## N304
+
+Puts text in place of a to b, as one step to Undo, and selects start to end.
+
+## N305
+
+What a line begins with: quote marks, then, for a list item, its indent, its bullet or its number and point, the space after it and a tick box.
+
+## N306
+
+A line as part of a list, quote marks set aside: how many columns in its words stand, and whether they are an item.
+
+## N307
+
+These lines with every numbered list counting 1, 2, 3; not where a number would grow longer than the indent of what is under it.
+
+## N308
+
+Puts in a list that has been changed, as one edit of what differs. Each end of the selection is [lines down to it, letters after it
+   on its line]. Numbers that were right before are kept right; others are left as the person wrote them.
+
+## N309
+
+Moves the list items in the selection, with all that is under them, under the item above, or out to the level of the item they are
+   under. False if there is nowhere to go. `inner`: only out of another item.
+
+## N310
+
+Up to the item above at the same level, or to the one it is under, past what is further in.
+
+## N311
+
+Enter, Tab and Shift+Tab in a list or a quote. False when the key is to do what it always does.
+
+## N312
+
+The notes whose name or folder holds every word typed, best first: that very name, names that begin so, names with all of the words,
+   then the rest. With nothing typed, the ones opened last.
+
+## N313
+
+The shortest way to write a link that leads to this note. None if its name holds a character that means something in a link.
+
+## N314
+
+After [[, the notes to link to, by the cursor. The list opens only while a link is being typed; Escape shuts it for that link.
+
+## N315
+
+The text before the cursor. In the main editor it is read from the page, as an Android keyboard holds back the word being typed.
+
+## N316
+
+Under the [[, or over it where there is more room; under the cursor when the line has wrapped since. The plain editor cannot say where
+   its cursor is: there the list follows it.
+
+## N317
+
+A word that an Android keyboard is still holding back is taken in first, as the editor does for its own keys.
+
+## N318
+
+229: the key belongs to an input method. An Android keyboard sends a plain Enter while it still holds a word back.
+
+## N319
+
+New note: a name and a folder, defaulting to the folder of the open note.
+
+## N320
+
+The longest run of its first words that is surely written as it shows: no line ends, escapes or entities.
+
+## N321
+
+a short window: the Tags tab and its list may be scrolled out of its area

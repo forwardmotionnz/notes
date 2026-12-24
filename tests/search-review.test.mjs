@@ -33,6 +33,15 @@ const shows = (p, name) => p.evaluate(name => { const s = [...document.querySele
   t.check('a line in the open note calls off the note that was still being opened', await until(p, () => gh.files['Alpha.md'] === '# Alpha\n\nneedle in alpha\nMy words for alpha') && await p.evaluate(() => current.path === 'Alpha.md') && gh.files['Beta.txt'] === 'needle in beta\nmore\n', JSON.stringify([gh.files, await p.evaluate(() => [current.path, openingPath])])); await c.close();
 }
 
+for (const way of ['a link to a heading', 'the quick switcher', 'Today']) { // The same for whatever else happens once a note has opened.
+  const { gh, c, p } = await vault({ 'Alpha.md': '# Alpha\n\nSee [[Beta#Part two]].\n', 'Beta.md': '# Beta\n' }, { real: true }), path = way === 'Today' ? await p.evaluate(() => 'Daily/' + dailyDate('YYYY-MM-DD', new Date()) + '.md') : 'Beta.md'; await p.evaluate(() => { AUTOSAVE_MS = 400; }); await p.evaluate(() => openFile('Alpha.md')); await opened(p, 'Alpha.md');
+  const body = '# Beta\n\nFirst part.\n\n' + 'Para.\n\n'.repeat(30) + '## Part two\n\nThe end.\n'; gh.files[path] = body; gh.touch('agent'); await stay(p); let n = 0, free; const gate = new Promise(r => { free = r; }); await c.route('**/contents/' + path + '*', async r => { if (r.request().method() === 'GET' && ++n === 1) await gate; return r.fallback().catch(() => {}); }); await p.evaluate(() => refreshTree()); await H.settle(p, 200);
+  const go = () => way === 'Today' ? p.evaluate(() => { todayNote(); }) : way === 'the quick switcher' ? p.evaluate(() => { quickScope = recentScope(); quickMatches = ['Beta.md']; quickIndex = 0; quickChoose(); }) : p.click('#pin-list a'); await go(); await until(p, () => n > 0); await go(); await opened(p, path); await H.settle(p, 200);
+  if (way === 'the quick switcher') { await p.focus('#filter'); await p.keyboard.type('some'); free(); await p.waitForTimeout(400); await p.keyboard.type('thing'); t.check(`${way}, used twice: the answer to the first does not take the cursor out of the find box`, await p.inputValue('#filter') === 'something' && await text(p) === body, JSON.stringify([await p.inputValue('#filter'), (await text(p)).slice(0, 60)])); }
+  else { if (way !== 'Today') t.check(`(${way} goes there)`, await p.evaluate(() => document.activeElement.textContent) === 'Part two', await p.evaluate(() => document.activeElement.textContent.slice(0, 60))); await H.edit(p); await p.evaluate(() => { editor.focus(); editor.setCursor(2, 11); }); await p.keyboard.type(' My wo'); free(); await p.waitForTimeout(400); await p.keyboard.type('rds.'); t.check(`${way}, pressed twice: the answer to the first does not take the cursor away from somebody writing`, await until(p, () => /^First part\. My words\.$/m.test(gh.files[path])), JSON.stringify(gh.files[path])); }
+  await c.close();
+}
+
 /* ===== another repository while a search runs ===== */
 for (const where of ['this tab', 'another tab']) {
   const repos = ['old-notes', 'new-notes'].map(name => ({ owner: { login: 'roldaof' }, name, full_name: 'roldaof/' + name, default_branch: 'main', private: true })), ready = p => p.waitForFunction(() => document.querySelector('#f-repo').options.length > 1 && !document.querySelector('#f-repo').disabled);
@@ -96,7 +105,11 @@ for (const [name, opts] of [['computer', {}], ['phone', PHONE]]) {
 {
   const files = { 'Work/Plan.md': '# Plan\n\nneedle\n', 'One.md': '# One\n\nA line with a needle in it.\n' }, { c, p } = await vault(files); const row = name => p.evaluate(name => { const r = [...document.querySelectorAll('#tree .row')].find(r => r.textContent.trim() === name); return [r.getAttribute('role'), r.getAttribute('aria-expanded'), document.getElementById('tree').getAttribute('role')]; }, name);
   t.check('a note and a folder in Files say what they are, and whether it is open', JSON.stringify([await row('One.md'), await row('Work')]) === '[["treeitem",null,"tree"],["treeitem","false","tree"]]', JSON.stringify([await row('One.md'), await row('Work')]));
-  await p.locator('#tree .row', { hasText: 'Work' }).click(); t.check('(open)', (await row('Work'))[1] === 'true'); t.check('Playwright, as a screen reader, finds them by name', await p.getByRole('treeitem', { name: 'One.md' }).count() === 1 && await p.getByRole('treeitem', { name: 'Work' }).count() >= 1); await c.close();
+  await p.locator('#tree .row', { hasText: 'Work' }).click(); t.check('(open)', (await row('Work'))[1] === 'true'); t.check('Playwright, as a screen reader, finds them by name', await p.getByRole('treeitem', { name: 'One.md' }).count() === 1 && await p.getByRole('treeitem', { name: 'Work' }).count() >= 1);
+  t.check('and says how deep each lies', JSON.stringify(await p.$$eval('#tree .row', rows => rows.map(r => [r.textContent.trim(), r.ariaLevel]))) === '[["Work","1"],["Plan.md","2"],["One.md","1"]]', JSON.stringify(await p.$$eval('#tree .row', rows => rows.map(r => [r.textContent.trim(), r.ariaLevel]))));
+  const on = () => p.evaluate(() => [document.activeElement.textContent.trim(), document.querySelectorAll('#tree .row').length]); await p.focus('#filter'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowRight'); const open = await on(); await p.keyboard.press('ArrowLeft'); const shut = await on(); await p.keyboard.press('ArrowLeft'); const still = await on(); await p.keyboard.press('ArrowRight'); const again = await on();
+  t.check('the right and left arrows open and close a folder, and the cursor stays on it', JSON.stringify([open, shut, still, again]) === '[["Work",3],["Work",2],["Work",2],["Work",3]]', JSON.stringify([open, shut, still, again]));
+  await search(p, 'needle'); const told = await p.evaluate(async () => { let n = 0; new MutationObserver(() => { n++; }).observe($('search-status'), { childList: true, characterData: true, subtree: true }); renderTree(); renderTree(); await wait(50); return n; }); t.check('a list drawn again is not said again', told === 0 && /^2 matches/.test(await said(p)), String(told)); await c.close();
 }
 {
   const { c, p } = await vault({ 'One.md': '# One\n\nneedle\n', 'Two.md': '# Two\n\nneedle\n' }, { viewport: { width: 1180, height: 820 }, touch: true }); await p.focus('#filter'); await p.keyboard.type('needle'); await p.keyboard.press('Enter'); await p.waitForFunction(() => !searchRunning); await H.settle(p, 100);
@@ -112,6 +125,14 @@ for (const [name, opts] of [['computer', {}], ['phone', PHONE]]) {
 {
   let free; const gate = new Promise(r => { free = r; }), { c, p } = await vault({ 'One.md': '# One\n\nneedle\n' }, { wait: false, before: c => c.route('**/git/trees/**', async r => { await gate; return r.fallback().catch(() => {}); }) }); await p.fill('#filter', 'needle'); await p.press('#filter', 'Enter'); await p.waitForTimeout(2600); const early = await said(p); free(); await p.waitForFunction(() => treeState === 'ok');
   t.check('Enter while the list is still loading: it searches as soon as that is there', await until(p, async () => (await names(p)).join() === 'One.md' && /^1 match\b/.test(await said(p))), JSON.stringify([early, await names(p), await said(p)])); await c.close();
+}
+{ // The list cannot be had: Files says so, rather than that it is loading, and so does the line under the find box.
+  let free; const gate = new Promise(r => { free = r; }), { c, p } = await vault({ 'One.md': '# One\n\nneedle\n' }, { wait: false, before: c => c.route('**/git/trees/**', async r => { await gate; return r.fulfill({ status: 502, headers: { 'access-control-allow-origin': '*' }, body: '{}' }).catch(() => {}); }) }); await p.fill('#filter', 'needle'); await p.press('#filter', 'Enter'); await H.settle(p, 200); free(); await p.waitForFunction(() => treeState === 'failed');
+  const shown = () => p.textContent('#tree'); t.check('and if the list cannot be had, both say so', await until(p, async () => /Refresh the file list/.test(await said(p)) && !/Loading/.test(await shown()) && /unavailable|Could not/.test(await shown())), JSON.stringify([await said(p), await shown()])); await c.close();
+}
+{ // The repository goes out of reach under the results of a search: Files says that, not that nothing matches.
+  const { gh, c, p } = await vault({ 'One.md': '# One\n\nneedle\n' }); await search(p, 'needle'); gh.gone = true; await p.click('#btn-refresh'); await p.waitForFunction(() => treeState === 'failed'); await H.settle(p, 200); const shown = await p.textContent('#tree');
+  t.check('a repository out of reach: Files says so, not that nothing matches', /can no longer be reached/.test(shown) && !/match/.test(await said(p)) && !(await names(p)).length, JSON.stringify([shown, await said(p)])); await c.close();
 }
 
 /* ===== letters that come apart ===== */

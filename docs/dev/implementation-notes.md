@@ -2212,7 +2212,8 @@ Two rules that Safari's engine does not keep up with (WebKit 26.0; Chromium does
 ## N417
 
 What failed and may pass is tried again by itself: without a signal every ten seconds (browsers do not always say that it is back);
-   after trouble at GitHub or at the sign-in service every half minute; at GitHub's limit when that is over. Not an answer that says no.
+   after trouble at GitHub or at the sign-in service every half minute, which at GitHub's limit sends nothing until that is over. Not
+   an answer that says no.
    The list of files is asked for, and when it comes every note that could not be saved is saved (`again`): the open one, and those left
    meanwhile, whose words would else wait in this browser until somebody opens them again. It used to go on only as long as the signal
    was gone: one other answer in between, a 502 or the sign-in page of a hotel's network, ended it for good.
@@ -2466,6 +2467,350 @@ What is found so far shows after a second, three, seven and so on, when there is
 
 ## N476
 
-The last choice counts. The note may come late, or be asked for twice, and whoever waits for it may have gone on to another, or begun to
-   write in this one: the jump belongs to the opening it was made for (openSeq). And a line in the open note calls off another note that is
-   still being opened, as choosing any other row does.
+Whatever is done once a note has opened (going to the words of a search, to the heading a link names, putting the cursor where Today
+   goes on) belongs to that opening: the last choice counts. The note may come late, or be asked for twice, and whoever waits for it may
+   have gone on to another, or begun to write in this one. And a choice within the open note calls off another note that is still being
+   opened, as choosing any other note does.
+
+## N477
+
+What was left unsaved in a note is put together with GitHub's version by comparing both with the text the words were written on. For words
+   of an earlier visit, on a version GitHub no longer has (`stale`), that is not `saved`, which is GitHub's text of now: compared with
+   that, every line an agent has added since would look as if it had been taken out here. 0 says so, and the old text is read by its hash,
+   which the draft has kept.
+
+## N478
+
+While a save is on its way, somebody may write on in the note, and those words are in its draft. So a save that is put together with
+   GitHub's version, or refused, changes the draft only if it is still the one that save wrote.
+
+## N479
+
+Until the next note has come, the one that is being left is on the screen, and somebody may write on in it. So it goes on being saved,
+   and once more right before it goes. Only a note whose words are being discarded is not (2). And if the note that was chosen is the open
+   one, and has been written in meanwhile, it stays as it is: nothing may move under somebody's hands.
+
+## N480
+
+Two addresses, one note: unsaved words can wait at its old place while somebody has written at its new one. Neither may take the place of
+   the other. A save on its way to the old place waits until the one at the new place is done. If the note is open there, its words are
+   put into it, and saved with it; if not, they go there by themselves. Where that cannot be, they stay at the old place, and choosing
+   that note again shows them, as a new note if words are still unsaved at the new place too. If the open note itself moves to where
+   words wait, those get a note of their own as soon as something is written over them (N418): so this tab forgets that it wrote them.
+   It forgets it too of words that it takes to a place that is open, until that shows them.
+
+## N481
+
+One line, cut off with an ellipsis.
+
+## N482
+
+No note open: the home screen.
+
+## N483
+
+never below the 100px it had before
+
+## N484
+
+What is open or chosen, everywhere
+
+## N485
+
+A folder's + makes a note in it.
+
+## N486
+
+state + PKCE verifier, one sign-in
+
+## N487
+
+the code is single-use; drop it
+
+## N488
+
+An error with more in it than words
+
+## N489
+
+persist() clears the other store
+
+## N490
+
+so a retry keeps their "Forget me"
+
+## N491
+
+no note's name stays in the address
+
+## N492
+
+another tab's sign-in is not the demo's
+
+## N493
+
+requests GitHub still answers this hour
+
+## N494
+
+not what was there before a save
+
+## N495
+
+a person called Claude is not an agent
+
+## N496
+
+what a commit changed stays so: read once
+
+## N497
+
+else another repository's by now
+
+## N498
+
+already gone: what was asked for
+
+## N499
+
+each tab writes down its own list
+
+## N500
+
+GitHub is: this is what was just replaced
+
+## N501
+
+it may have been on its way at a sign-out
+
+## N502
+
+the old line where this gap ends
+
+## N503
+
+No part empty, hidden or strange
+
+## N504
+
+the sheet a phone shows the list in
+
+## N505
+
+while it goes on, or long enough to read
+
+## N506
+
+all pinned commits so far, settled
+
+## N507
+
+path -> job waiting for the one before
+
+## N508
+
+or the list kept on this device
+
+## N509
+
+not from under words being written
+
+## N510
+
+a note's words: text, never markup
+
+## N511
+
+or a screen reader says it again
+
+## N512
+
+a folder name: text, never markup
+
+## N513
+
+only a folder made here is empty
+
+## N514
+
+centred in the part not covered
+
+## N515
+
+a file name: text, never markup
+
+## N516
+
+path, from the folder of source
+
+## N517
+
+the spaces at its ends stay outside
+
+## N518
+
+what came after it is under it now
+
+## N519
+
+iPhones hand over HEIC photos as JPEG.
+
+## N520
+
+2: where it says, 1: found by its name
+
+## N521
+
+the pinned shortcut marks the open note
+
+## N522
+
+text: a file name is never markup
+
+## N523
+
+ticked meanwhile: what was read is old
+
+## N524
+
+what was typed here is there already
+
+## N525
+
+our exact bytes, endings included
+
+## N526
+
+gone, or rebased if typed during the save
+
+## N527
+
+a new note that GitHub had no time for
+
+## N528
+
+the same words are there already
+
+## N529
+
+the unchanged top and bottom are enough
+
+## N530
+
+nothing typed meanwhile could be kept
+
+## N531
+
+In Edit, after the last words.
+
+## N532
+
+as last read, and for which repository
+
+## N533
+
+each demo tab has its own notes
+
+## N534
+
+nothing typed now could be kept
+
+## N535
+
+nothing typed now could be kept
+
+## N536
+
+the sha after any save in flight
+
+## N537
+
+said again once the list has reloaded
+
+## N538
+
+folded away: nowhere on the page
+
+## N539
+
+folding a callout moves what is below it
+
+## N540
+
+exactly what makes a note pinned
+
+## N541
+
+first: whether anything can be kept
+
+## N542
+
+a page closed mid-scan keeps it too
+
+## N543
+
+behind the tick that is on its way
+
+## N544
+
+{ path, gone, timer } while offered
+
+## N545
+
+not if the note was saved again meanwhile
+
+## N546
+
+drop bad state and reload from the server
+
+## N547
+
+may come from the address bar: text
+
+## N548
+
+keep what they chose, if anything
+
+## N549
+
+mid-way through the steps: stay on them
+
+## N550
+
+the one in use is still there to keep
+
+## N551
+
+until this one's access is known
+
+## N552
+
+capture: before the action opens a dialog
+
+## N553
+
+from where it was grabbed: no jump
+
+## N554
+
+none: at home, how to begin shows instead
+
+## N555
+
+same name twice: show the folders too
+
+## N556
+
+signed in, no repository chosen yet
+
+## N557
+
+A save of a note that has gone meanwhile: 404, 409 and 422 are documented, not which of them it gets
+   (https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents). 409 and 422 lead to where it went (N420), and so does
+   404 if the note really is not there; else that says that nothing can be written.
+
+## N558
+
+Another tab with the same note open, done with its own words, may take the draft away in the same moment in which this one writes it
+   (storage is handed from tab to tab with a few milliseconds' delay): the save of a note that has been left was then refused with "Your
+   text is kept as a draft", and there was none.

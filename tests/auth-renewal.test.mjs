@@ -132,7 +132,7 @@ for (const [label, fail] of [['offline', r => r.abort()],
   await H.settle(b, 500);
   const spent = await a.evaluate(() => cfg.refresh);
   await a.route(H.DEPLOY.broker + '**', fail);
-  const r = await a.evaluate(() => refreshTokens().then(() => 'ok', e => (e.retryable ? 'retry:' : 'fail:') + e.message));
+  const r = await a.evaluate(() => refreshTokens().then(() => 'ok', e => (e.signedOut ? 'signed out:' : 'retry:') + e.message));
   await H.settle(a, 300);
   t.check(`${label}: the refresh fails as "try again", not as a sign-out`, /^retry:.*try again/i.test(r), r);
   t.check(`${label}: the sign-in stays in storage and in both tabs`,

@@ -42,7 +42,9 @@ Already done and tested:
 1. **One app file, no build step.** `index.html` is the app. No bundler, no
    framework, no transpiler. A runtime library may only come from a CDN, and
    the app must still work (degraded, with a visible notice) if it fails to
-   load. Dev dependencies for tests are fine.
+   load. Dev dependencies for tests are fine. One small file runs beside it,
+   `sw.js` (N67): it only keeps the app's own page and libraries on the device,
+   and the app must work without it.
 2. **The repository is the model.** Paths are paths, filenames are titles. No
    IDs, no required frontmatter, no app-specific files written into the user's
    repo. Everything the app does is an ordinary git change another editor

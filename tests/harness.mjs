@@ -108,6 +108,7 @@ export function fakeGitHub(opts = {}) {
     // own default_branch applies.
     branch: opts.branch || null,
     unavailable: false,          // 409 that is not "empty": still being created
+    goneStatus: 422,         // what an update of a file that has gone gets: 404, 409 or 422
     codes: new Map(),        // code -> { challenge, used }
     access: new Map(),       // token -> { expired }
     refresh: new Map(),      // token -> { used }
@@ -687,7 +688,9 @@ export async function context(gh, opts = {}) {
         }
         const exists = path in gh.files;
         if (exists && b.sha !== gh.sha(path)) return json({ message: 'does not match' }, 409);
-        if (!exists && b.sha) return json({ message: 'sha given for new file' }, 422);
+        // An update of a file that has gone meanwhile: 404, 409 and 422 are documented for this endpoint, not which of them this gets.
+        // https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents
+        if (!exists && b.sha) return json({ message: 'sha given for new file' }, gh.goneStatus);
         gh.files[path] = Buffer.from(b.content, 'base64').toString('utf-8');
         gh.empty = false;
         gh.touch(b.message, gh.self());

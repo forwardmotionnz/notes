@@ -143,7 +143,7 @@ in the [development ledger](docs/dev/MVP.md)).
   result.
 
 ### Fixed
-- **A note that an agent moves or deletes while you are writing in it is no conflict any more**: Padgit follows it and saves your words at its new place, ticks and stars too. Before, Discard threw them away and Save as copy put them at the old one. If it was deleted, your words stay, and Save brings the note back.
+- **A note that an agent moves or deletes while you are writing in it is no conflict any more**: Padgit follows it and saves your words at its new place, ticks and stars too. Before, Discard threw them away and Save as copy put them at the old one. If it was deleted, your words stay, and Save brings the note back. Words left unsaved at its old place are there when you open it, and take nothing away from what was written at the new one.
 - On a shared computer, a tab that slept while one person signed out and another signed in starts again before it does anything: it can no longer send the first person's words with the second person's sign-in, put the first sign-in back, or leave unsaved words behind.
 - Two tabs typing in the same note without a signal no longer write over each other's unsaved words: the other tab's are kept beside the note as *(unsaved copy)*.
 - What you typed just before opening another note now reaches GitHub also when a second note is waiting to be saved, or while Padgit is still asking whether the repository can be changed. Its tab no longer goes on saying *(unsaved)*.

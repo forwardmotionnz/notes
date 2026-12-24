@@ -479,7 +479,9 @@ Obsidian would not understand, so both can work on the same repository.
   it on GitHub and has **Add to note**, which puts a link to it at the cursor
   of the open note. Images up to 10 MB are shown; larger ones are not
   downloaded, and the viewer links to GitHub instead. Other attachments, such as PDFs, stay unopenable.
-- `[[wikilinks]]`, `#tags` and frontmatter are left exactly as they are.
+- `[[wikilinks]]`, `#tags` and frontmatter are left exactly as they are. Only
+  **Rename or move** changes links, and only those that name the note, so that
+  they still lead to it.
 - A link opens the note it names: press it in Preview, or, for a wikilink in
   Edit, `Ctrl`+click it (`Cmd`+click on a Mac) or tap it on a phone. `[[Note]]`,
   `[[Note|shown text]]`, `[[folder/Note]]` and Markdown links such as

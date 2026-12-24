@@ -370,7 +370,7 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   // with no answer at all, it searches what is here after two seconds
   await p.evaluate(() => { listedAt = 0; }); await filled(p); await p.evaluate(() => { listedAt = 0; });
   const stuck = await hold(c); await p.fill('#filter', 'newly'); await p.press('#filter', 'Enter');
-  t.check('GitHub silent: the search goes on without it', await p.waitForFunction(() => !searchRunning && searchResult?.paths.join() === 'b.md', null, { timeout: 4000 }).then(() => true, () => false), await p.textContent('#search-status'));
+  t.check('GitHub silent: the search goes on without it', await p.waitForFunction(() => !searchRunning && searchResult?.hits.map(h => h[0]).join() === 'b.md', null, { timeout: 4000 }).then(() => true, () => false), await p.textContent('#search-status'));
   stuck.free(); await c.close();
 }
 {
@@ -594,7 +594,7 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
     t.check(`storage ${name}: notes open`, await open(p, 'a.md') && (await words(p)).includes('words'));
     await filled(p).catch(() => {});
     await p.fill('#filter', 'needle'); await p.press('#filter', 'Enter');
-    t.check(`storage ${name}: search works`, await p.waitForFunction(() => !searchRunning && searchResult?.paths.join() === 'b.md', null, { timeout: 8000 }).then(() => true, () => false));
+    t.check(`storage ${name}: search works`, await p.waitForFunction(() => !searchRunning && searchResult?.hits.map(h => h[0]).join() === 'b.md', null, { timeout: 8000 }).then(() => true, () => false));
     await p.fill('#filter', ''); await H.setEditor(p, '# Alpha\n\nwords and more\n'); await p.click('#btn-save'); await p.waitForFunction(() => !saving && !dirty(), null, { timeout: 5000 }).catch(() => {});
     t.check(`storage ${name}: notes save`, gh.files['a.md'].includes('and more'));
     const n = reads.length; await p.reload(); await filled(p).catch(() => {}); await H.settle(p, 1000);

@@ -12,7 +12,7 @@ if(exists){
  t.check('keyboard focuses search',await p.locator('#quick-query').evaluate(e=>e===document.activeElement));
  t.check('recent notes first',(await p.locator('#quick-results [role=option]').allTextContents()).slice(0,2).join('|')==='folder/beta.md|alpha.md');
  await p.fill('#quick-query','BETA');
- t.check('best name match first',(await p.locator('#quick-results [role=option]').allTextContents()).join('|')==='beta.md|folder/beta.md');
+ t.check('best name match first',(await p.locator('#quick-results [role=option]').allTextContents()).join('|')==='beta.md|folder/beta.md|Search contents for “BETA”'); // N65: the last line looks into the notes
  await p.locator('#quick-query').dispatchEvent('keydown',{key:'Enter',isComposing:true});
  t.check('IME confirmation does not open a note',await p.locator('#quick-switcher').evaluate(e=>e.open));
  await p.press('#quick-query','ArrowDown');await p.press('#quick-query','Enter');await p.waitForFunction(()=>current?.path==='folder/beta.md');

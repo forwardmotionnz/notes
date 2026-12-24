@@ -1884,5 +1884,18 @@ A note that was left while it was being saved, or whose save then met a newer ve
 ## N349
 
 Where removed lines go back. They are still there, or again: nothing to do. Tasks were added at the end of the list since: in their
-   places. Else line by line (N175), or null where the list has changed too much. After a failure,
-   which may be only a lost answer, what GitHub has says whether Undo is offered again.
+   places. Else line by line (N175), or null where the list has changed too much. After a failure, which may be only a lost answer, what
+   GitHub has says whether Undo is offered again.
+
+## N350
+
+The words of a search, as they are compared: in any case, with or without the accents of Latin, Greek and Cyrillic letters (the marks
+   U+0300 to U+036F; those of other scripts make another letter, and stay), an apostrophe however it is written
+   (https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize). Words between quotes, straight or
+   curly, are one. The line shown, and gone to, is the one with the most of them; a line of the properties only when the text has none as
+   good. What was found is kept with the line it had, but the place to go to is looked for again in the note as it opens.
+
+## N351
+
+The arrow keys lead from the find box through the list (folders, notes, the lines found, the offer to search) and back; Enter opens. The
+   list is made anew whenever something in it changes: the row at the same place then has the focus.

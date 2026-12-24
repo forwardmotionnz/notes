@@ -17,6 +17,8 @@ in the [development ledger](docs/dev/MVP.md)).
 - The note you have open keeps up with GitHub: when you come back to the page, or press Refresh, a version an agent or another device wrote shows without opening the note again.
 - Lists carry on as you type: Enter starts the next bullet, number or tick box, and ends the list on an empty one. Tab and Shift+Tab, or **Indent** and **Outdent** in the formatting bar, move an item with everything under it (quotes and code too, to the letter), and numbers go on counting.
 - Type `[[` (or press **Link to a note**) and choose the note from a list; the link has the note's name, and its folders only where two notes share one.
+- **Search takes you to the match.** Each result shows the line your words are in, and choosing it opens the note there. Words are found in any order, with or without their accents; words between quotes stay together. The best matches come first, and **Ctrl/Cmd+K** ends with a search through the notes as well.
+- The arrow keys go from the find box through Files, or what was found, and back; Enter opens. While you are finding something, Pinned, Recent and Tags make room for the list, and on a phone the keyboard goes once the search starts.
 - Every kind of link works in **Preview**: Markdown links to other notes as well as wikilinks, mail and telephone addresses, and links to a heading or a block (`[[Q4#Week 2]]`, `[[#Later]]`, `[[Q4#^block]]`, or `#week-2` at the end of a Markdown link), which go to that place in the note. An embedded note (`![[Note]]`) shows as a link to it instead of an image error. A link to a picture shows it, and one to a PDF or another file opens it on GitHub. A link to a note that does not exist is grey, with a dashed line.
 - **Rename or move** keeps links working: links to the note, in all your notes and their properties, and the note's own links are changed in the same commit, and the message says in how many notes. Before, they went on naming the old place.
 - `==Highlights==` and footnotes (`[^1]`) show in Preview as they do in Obsidian; choosing a footnote's number goes to it, and back.
@@ -145,6 +147,7 @@ in the [development ledger](docs/dev/MVP.md)).
 - The last words typed before going to another note reach GitHub too. Typed while a save was still on its way, or when the note had changed there meanwhile, they used to wait in this browser until the note was opened again.
 - Words found again after closing Padgit are put together with what changed on GitHub since, and you are asked only when the same line was changed in both.
 - On Android, the word being typed is no longer left out when a note is saved, left, starred or formatted before the keyboard has finished it.
+- **Create** in New note and **Save** in Settings can be read while there is nothing to create or save yet. They were boxes with nothing in them.
 - A tag added in **Preview** while the plain editor is in use (the editor library blocked or offline) is no longer lost.
 - Opening a note while a search of the notes' text is still running no longer ends the search without a word: its results show when it is done.
 - A note changed on GitHub (by an agent, or on another device) after you had read it here shows its new text when you open it again. **Preview** went on showing the old text until Padgit was reopened, though Edit had the new.

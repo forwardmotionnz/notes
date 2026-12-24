@@ -86,10 +86,11 @@ privacy note, changelog and **Report a bug**. Links open in a new tab.
 
 Before browsing folders, you can use **Find** in the header or **Ctrl/Cmd+K**
 to open a note by name or path. Recent notes appear first for an empty query;
-typing ranks exact names and then name prefixes. Use arrow keys and Enter,
-or tap a result. Escape closes the switcher. This searches the loaded file
-list without reading note contents; to search inside notes, type in the find
-box in Files and choose **Search contents for “…”** at the end of the list.
+type words in any order, with or without their accents, and exact names come
+first. Use arrow keys and Enter, or tap a result. Escape closes the switcher.
+This looks at names in the loaded file list; its last line,
+**Search contents for “…”**, [looks inside the notes](#preview-and-search)
+and shows what it finds in Files.
 
 The line below the note keeps its save status visible, including in Preview:
 Saved, Saving, Unsaved changes, a conflict, or an offline draft. A successful
@@ -354,8 +355,16 @@ the whole task and its children. Both offer Undo.
 
 In **Files**, typing filters filenames instantly, and the last line of the
 list offers **Search contents for “…”**: choose it, or press **Enter**, to
-search note text as well, including local drafts. Opening a result
-keeps the list available. Search covers every note in the
+search note text as well, including local drafts. A note is found when its name
+and its text hold all your words, in any order, with or without their accents
+(*marama* finds *Mārama*); words between quotes, as in *“board meeting”*, stay
+together. Each result shows the line that holds most of them: choose it, and the
+note opens there. Notes with your words in their name come first, then those with
+all the words in one line. The results stay in Files until you clear the find
+box; until then Pinned, Recent and Tags make room for them. The arrow keys go
+from the find box through the list and back, and Enter opens.
+
+Search covers every note in the
 [copy on this device](#a-copy-of-your-notes-on-this-device), and up to 300 files
 that are not in it, read from GitHub four at a time;
 files over 1 MB and hidden folders are excluded. It reports unreadable files,

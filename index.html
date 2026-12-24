@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dRfy31zXoyWT9iCRuWa/QIHtTVEoTnyDBFNyCtBhjGY=' 'sha256-keoiVfOydhX9V7fwNY8LVHX9GRerpe1rFV2EeEGUjHw=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dRfy31zXoyWT9iCRuWa/QIHtTVEoTnyDBFNyCtBhjGY=' 'sha256-3cSYRX8MECUUHtM/yCKigptPqP43XpdnVkyIXHb1u6I=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -134,6 +134,7 @@ input[data-task]{width:auto}
 #preview>*{max-width:760px;margin-inline:auto}
 #note-content{position:relative;flex:1;min-height:0;display:flex}
 #side-sections>*{flex-shrink:0}
+#sidebar:has(#filter:not(:placeholder-shown)) #side-sections{display:none!important}   /* while finding, the room is for what is found: with a keyboard up, a phone had three lines for it */
 /* N221 */
 #side-sections{display:flex;flex-direction:column;min-height:44px;max-height:45vh;overflow:auto;
   /* N222 */
@@ -232,8 +233,12 @@ button.search-more:hover{background:var(--bg-sunk);color:var(--accent)}
 #tag-counts button{font-size:12.5px}
 .row{display:flex;align-items:center;gap:6px;min-height:30px;padding:3px 8px 3px 0;border-radius:7px;font-size:13.5px;cursor:pointer;--icon:16px}
 .row.binary{color:var(--fg-soft);cursor:default}
+button.hit{display:block;width:100%;min-height:0;padding:0 8px 7px 28px;border:0;font-size:12.5px;line-height:1.45;text-align:left}
+.hit mark{color:var(--fg)}
+.hit span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere}
 /* N226 */
 #tree{--rowh:30px}
+#tree .row{scroll-margin-top:calc(var(--d,0) * var(--rowh))}
 #tree .row.dir{position:sticky;top:calc(var(--d,0) * var(--rowh));z-index:calc(20 - var(--d,0));min-height:var(--rowh);background:var(--bg-soft)}
 #tree .row.dir:hover{background:var(--bg-hover)}
 #tree .row.dir.drop{background:var(--accent-soft)}
@@ -341,7 +346,8 @@ header:has(#btn-discard:not([hidden])) #btn-save:not(:disabled) .to-save{display
 #preview pre{border-radius:var(--radius);background:var(--bg-soft)}
 #preview pre code{background:none;padding:0}
 #preview .frontmatter{border-radius:var(--radius)}
-#preview mark{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:rgba(230,180,60,.35);color:inherit;border-radius:3px;padding:0 2px}
+mark{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:rgba(230,180,60,.35);color:inherit;border-radius:3px}
+#preview mark{padding:0 2px}
 #preview sup{line-height:0}#preview sup a{padding:0 3px;text-decoration:none}
 #preview .props{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
 .chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:24px;padding:2px 10px;border-radius:999px;background:var(--bg-sunk);font-size:12.5px;line-height:1.3;--icon:13px}
@@ -1696,7 +1702,6 @@ function freshList() {
 var trying;
 function tryAgain(err) { if (err.offline) { clearTimeout(trying); trying = setTimeout(() => { listedAt = 0; freshList(); }, 1e4); } } // browsers do not always say that the signal is back
 function refreshTree(quiet) {
-	if (!quiet) cancelSearch();
 	if (!configured()) return Promise.resolve();
 	var sequence = ++treeSeq, epoch = pinEpoch, began = Date.now();
 	if (!quiet) {
@@ -1802,16 +1807,34 @@ function isTextFile(path) {
 // N44
 function isHidden(path) { return path.split("/").some(seg => seg[0] === "."); }
 var searchSeq = 0, searchRunning = false, searchResult = null;
+// N350
+function folded(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2018\u2019\u02bc]/g, "'").toLowerCase(); }
+function wordsOf(typed) { return (folded(typed).match(/["\u201c\u201d][^"\u201c\u201d]+["\u201c\u201d]?|\S+/g) || []).map(w => w.replace(/^["\u201c\u201d](.+?)["\u201c\u201d]?$/, "$1")); }
+function holds(text, words) { text = folded(text); return words.every(w => text.includes(w)); }
+/* The line with the most of the words: before the properties, and the first of its like. */
+function bestLine(text, words) {
+	var best = { n: 0 }, at = 0, body = text.length - noteBody(text).length;
+	text.split("\n").forEach(line => {
+		var f = folded(line), n = words.filter(w => f.includes(w)).length;
+		if (n && at < body) n -= .5;
+		if (n > best.n) best = { n: n, at: at, line: line };
+		at += line.length + 1;
+	});
+	return best;
+}
+/* Matches the words in a line written out in full (NFD), accents and all. */
+function wordsIn(words) { return RegExp("(" + words.map(w => [...w].map(c => c === "'" ? "['\u2018\u2019\u02bc]" : c.replace(/[\\^$.*+?()[\]{}|/]/, "\\$&") + "[\u0300-\u036f]*").join("")).join("|") + ")", "iu"); }
 function cancelSearch() {
 	searchSeq++; searchRunning = false; searchResult = null;
 	tell("search-status", "");
 }
 async function searchContents() {
 	cancelSearch();
-	var term = $("filter").value.trim().toLowerCase();
+	var term = $("filter").value.trim().toLowerCase(), words = wordsOf(term);
 	if (!term) { renderTree(); return; }
 	if (!configured() || !listed()) { tell("search-status", "Refresh the file list before searching."); return; }
 	var seq = searchSeq, epoch = pinEpoch, scope = draftKey("");
+	if (!canDrag()) $("filter").blur(); // the keyboard on a screen makes room for what is found
 	searchRunning = true;
 	tell("search-status", "Searching note contents…");
 	function live() { return seq === searchSeq && epoch === pinEpoch && scope === draftKey("") && signedIn(); }
@@ -1821,46 +1844,81 @@ async function searchContents() {
 	draftKeys(draftStore()).forEach(key => { if (key.indexOf(scope) === 0) paths.push(key.slice(scope.length)); });
 	if (current) paths.push(current.path);
 	paths = [...new Set(paths)].filter(p => !isHidden(p) && isTextFile(p));
-	var matches = paths.filter(p => p.toLowerCase().includes(term)), scan = within(paths), skipped = paths.length - scan.length, failed;
-	try { failed = await eachNote(scan, live, (path, text) => { if (text.toLowerCase().includes(term)) matches.push(path); }); }
+	var found = pathMap(), scan = within(paths), skipped = paths.length - scan.length, failed;
+	paths.forEach(p => { if (holds(p, words)) found[p] = { n: 0 }; });
+	try { failed = await eachNote(scan, live, (path, text) => { if (found[path] || holds(path + "\n" + text, words)) found[path] = bestLine(text, words); }); }
 	catch (e) { if (seq === searchSeq) { cancelSearch(); fail(e); } return; }
 	if (!live()) return;
 	searchRunning = false;
-	var host = $("tree"), offerFocus = document.activeElement === $("btn-search"); host.replaceChildren();
-	matches = [...new Set(matches)].sort();
-	searchResult = { paths: matches, scope: scope, term: term };
-	matches.slice(0, 300).forEach(p => { host.append(fileRow(p, p, 0)); });
-	putOffer(host, offerFocus);
-	tell("search-status", (matches.length ? matches.length + " matches" : "No matches") +
+	// The notes called that first, then those with the words in one line.
+	var matches = Object.keys(found).map(p => [holds(nameOf(p), words) ? 0 : found[p].n === words.length ? 1 : 2, p]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1));
+	searchResult = { hits: matches.slice(0, 300).map(m => [m[1], found[m[1]]]), scope: scope, term: term };
+	renderTree();
+	tell("search-status", (matches.length > 1 ? matches.length + " matches" : matches.length ? "1 match" : "No matches") +
 		(matches.length > 300 ? " (first 300 shown)" : "") +
 		(failed || skipped || files.truncated ? ". Results incomplete: " + failed + " unreadable, " + skipped + " skipped" + (files.truncated ? "; file list is partial" : "") : ". Includes local drafts") + ".");
 }
+function offer(typed) { return "Search contents for \u201c" + typed.trim() + "\u201d"; }
+/* From the switcher: the results show in Files. */
+function searchFor(typed) {
+	if (wide() ? ui.sideHidden : !bodyClass.contains("tree-open")) $("btn-tree").click();
+	$("filter").value = typed;
+	$("filter").focus();
+	searchContents();
+}
 // N245
 function searchOffer() {
-	var b = make("button"), label = make("span");
-	b.id = "btn-search"; b.className = "plain search-more";
-	label.textContent = "Search contents for \u201c" + $("filter").value.trim() + "\u201d"; // typed text: text, never markup
-	b.append(icon("search"), label);
+	var b = make("button", "plain search-more");
+	b.id = "btn-search";
+	b.append(icon("search"), make("span", "", offer($("filter").value)));
 	b.onclick = searchContents;
 	return b;
 }
-function putOffer(host, focus) {
-	if (!listed()) return; // the search would only say to refresh
-	var b = searchOffer();
-	host.append(b);
-	if (focus) b.focus();
+/* A note that was found, and the line its words are in: choosing either opens it there. */
+function hitRows(path, hit, words) {
+	var row = fileRow(path, path, 0), b = make("button", "plain hit"), say = make("span"), re = wordsIn(words);
+	if (!hit.line) return [row];
+	var line = hit.line.normalize("NFD").replace(/^[\s>]*(#+ |([-*+]|\d+[.)]) (\[.\] )?)?/, ""), i = line.search(re), from = i > 40 ? Math.max(line.lastIndexOf(" ", i - 24) + 1, i - 40) : 0;
+	say.append(from ? "\u2026" : "");
+	line.slice(from, from + 200).split(RegExp(re, "giu")).forEach((part, i) => { part = part.normalize(); say.append(i % 2 ? make("mark", "", part) : part); }); // a note's words: text, never markup
+	b.append(say);
+	b.onclick = row.onclick = () => { shutFiles(); Promise.resolve(isOpen(path) || openFile(path)).then(() => { if (isOpen(path)) goWords(words); }); };
+	return [row, b];
 }
+/* To the line the words of a search are in: looked for again, as the note may have changed since. */
+function goWords(words) {
+	var hit = bestLine(editor.getValue(), words), full;
+	if (!hit.line) return;
+	full = hit.line.normalize("NFD");
+	goTo(hit.at + full.slice(0, Math.max(0, full.search(wordsIn(words)))).normalize().length, hit.at + hit.line.length);
+}
+function putOffer(host) { if (listed()) host.append(searchOffer()); } // else the search would only say to refresh
 on($("filter"), "keydown", e => { if (e.key === "Enter") { e.preventDefault(); searchContents(); } });
+// N351
+function treeRows() { return [...$("tree").querySelectorAll(".row,.hit,#btn-search")]; }
+on($("sidebar"), "keydown", e => {
+	var rows = treeRows(), el = document.activeElement, at = rows.indexOf(el);
+	if (at < 0 && el !== $("filter") || e.isComposing) return;
+	if (e.key === "ArrowDown") (rows[at + 1] || el).focus();
+	else if (e.key === "ArrowUp" && at >= 0) (rows[at - 1] || $("filter")).focus();
+	else if (e.key === "Enter" && el.matches(".row")) el.click();
+	else return;
+	e.preventDefault();
+});
 function renderTree() {
+	var had = document.activeElement, at = treeRows().indexOf(had);
+	drawTree();
+	if (at >= 0 && !had.isConnected) ($(had.id) || treeRows()[at] || $("filter")).focus({ preventScroll: true }); // the list is made anew; a keyboard user keeps their place
+}
+function drawTree() {
 	showMissing();
 	if (searchRunning) return; // it shows its own list when it is done
-	var offerFocus = document.activeElement === $("btn-search"); // N53: the list is rebuilt; a keyboard user keeps their place
 	$("btn-collapse").disabled = !!$("filter").value.trim(); // N246
 	tell("side-repo", configured() ? describe() : ""); // names from GitHub: text
-	if (searchResult && searchResult.scope === draftKey("") && searchResult.term === $("filter").value.trim().toLowerCase()) {
+	if (searchResult && listed() && searchResult.scope === draftKey("") && searchResult.term === $("filter").value.trim().toLowerCase()) {
 		empty("tree");
-		searchResult.paths.slice(0, 300).forEach(p => { $("tree").append(fileRow(p, p, 0)); });
-		putOffer($("tree"), offerFocus);
+		searchResult.hits.forEach(([path, hit]) => { if (fileAt(path) || isOpen(path) || readDraft(path)) $("tree").append(...hitRows(path, hit, wordsOf(searchResult.term))); }); // not one deleted since
+		putOffer($("tree"));
 		return;
 	}
 	cancelSearch();
@@ -1870,12 +1928,13 @@ function renderTree() {
 	var made = emptyFolders(), kept = treeState === "ok" ? made.filter(p => !blobs.some(f => f.path.indexOf(p + "/") === 0)) : made;
 	if (kept.length !== made.length) { ui.folders = scoped(kept); saveUi(); } // it holds a note now: the repository keeps it
 	if (term) {
-		blobs = blobs.filter(f => f.path.toLowerCase().includes(term));
+		var words = wordsOf(term);
+		blobs = blobs.filter(f => holds(f.path, words));
 		kept = [];
 	}
 	if (!blobs.length && !kept.length) {
 		var e = make("div", "empty");
-		if (term && listed()) { e.textContent = "No file names match."; host.append(e); putOffer(host, offerFocus); return; } // N53: not "No notes here yet"
+		if (term && listed()) { e.textContent = "No file names match."; host.append(e); putOffer(host); return; } // N53: not "No notes here yet"
 		e.textContent = configured()
 			? (treeState === "loading" ? "Loading..." :
 				 treeState === "failed" ? (treeError || "Could not load the files. Press \u21bb to try again.") :
@@ -1888,7 +1947,7 @@ function renderTree() {
 	// N158
 	if (term) {
 		blobs.slice(0, 300).forEach(f => { host.append(fileRow(f.path, f.path, 0)); });
-		putOffer(host, offerFocus);
+		putOffer(host);
 		return;
 	}
 	var root = { dirs: pathMap(), files: [] };
@@ -1899,7 +1958,7 @@ function renderTree() {
 	function child(node, name) { return node.dirs[name] = node.dirs[name] || { dirs: pathMap(), files: [] }; }
 	(function walk(node, prefix, depth, host) {
 		Object.keys(node.dirs).sort().forEach(name => {
-			var path = inFolder(prefix, name), open = !!ui.open[path], row = make("div", "row dir");
+			var path = inFolder(prefix, name), open = !!ui.open[path], row = make("div", "row dir"); row.tabIndex = -1;
 			row.style.paddingLeft = (8 + depth * 14) + "px";
 			row.style.setProperty("--d", depth); // N55: its place in the stack held at the top
 			row.append(twisty(open), icon("folder"), name); // a folder name: text, never markup
@@ -1982,7 +2041,9 @@ function icon(name) {
 function fileRow(label, path, depth) {
 	var big = fileAt(path)?.size > MAX_BYTES, text = isTextFile(path) && !big, picture = isImagePath(path);
 	var row = make("div", "row" + (picture ? " image" : text ? "" : " binary") + (isOpen(path) ? " active" : ""));
+	row.tabIndex = -1;
 	row.style.paddingLeft = (8 + depth * 14) + "px";
+	row.style.setProperty("--d", depth);
 	row.append(twisty(null), icon(picture ? "image" : "file"), label); // a file name: text, never markup
 	if (picture) {
 		row.title = "Image: open to view it";
@@ -2382,12 +2443,12 @@ function listKey(tab, back) {
 }
 // N312
 function findNotes(typed) {
-	var q = typed.trim().toLowerCase(), words = q.split(/\s+/), recent = ui.recent, last = recent && recent.scope === recentScope() && Array.isArray(recent.paths) ? recent.paths : [];
+	var q = folded(typed.trim()), words = wordsOf(typed), last = keptPaths(ui.recent);
 	function rank(path) {
-		var name = nameOf(path).toLowerCase().replace(/\.[^.]+$/, ""), at = last.indexOf(path);
-		return !q ? (at < 0 ? 31 : at) : name === q ? 0 : name.startsWith(q) ? 1 : words.every(w => name.includes(w)) ? 2 : 3;
+		var name = folded(nameOf(path)).replace(/\.[^.]+$/, ""), at = last.indexOf(path);
+		return !q ? (at < 0 ? 31 : at) : name === q ? 0 : name.startsWith(q) ? 1 : holds(name, words) ? 2 : 3;
 	}
-	return files.filter(f => f.type === "blob" && !isHidden(f.path) && isTextFile(f.path) && words.every(w => f.path.toLowerCase().includes(w))).map(f => [rank(f.path), f.path.replace(/\.md$/i, ""), f.path])
+	return files.filter(f => f.type === "blob" && !isHidden(f.path) && isTextFile(f.path) && holds(f.path, words)).map(f => [rank(f.path), f.path.replace(/\.md$/i, ""), f.path])
 		.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])).map(x => x[2]);
 }
 // N313
@@ -3487,6 +3548,7 @@ function followMove(from, to) {
 	}
 	cfg.pins = cfg.pins.map(p => p === from ? to : p);
 	[pinFound, pinSeen].forEach(m => { if (from in m) { m[to] = m[from]; delete m[from]; } });
+	searchResult?.hits.forEach(h => { if (h[0] === from) h[0] = to; });
 	if (pinUndo && pinUndo.path === from) pinUndo.path = to;
 	if (pinCache[from]) { pinCache[to] = pinCache[from]; delete pinCache[from]; }
 	if (ui.last === from) ui.last = to;
@@ -4265,7 +4327,7 @@ async function loadBacklinks(){
 	if(!window.marked){tell("backlinks-status", "Links unavailable: the Markdown library could not load. Editing still works.");return;}
 	tell("backlinks-status", "Finding links…");function live(){return seq===backlinkSeq&&current===doc&&doc.path===path&&scope===recentScope()&&signedIn()&&$("backlinks").open;}
 	await freshList();var all=noteFiles().map(f=>f.path).filter(p=>p!==path),notes=within(all),skipped=all.length-notes.length,matches=[];
-	try{var failed=await eachNote(notes,live,(p,text)=>{if(mayLink(text,path)&&linkedNotes(text,p).has(path))matches.push(p);});if(!live())return;matches.sort().forEach(p=>{var b=make("button", "", p);b.onclick=()=>openFile(p);host.append(b);});tell("backlinks-status", (matches.length?matches.length+" linking notes.":"No linking notes found.")+(skipped||failed||files.truncated?" Incomplete: "+skipped+" skipped, "+failed+" unavailable; loaded files only.":" Loaded Markdown notes; reopen to refresh."));}
+	try{var failed=await eachNote(notes,live,(p,text)=>{if(mayLink(text,path)&&linkedNotes(text,p).has(path))matches.push(p);});if(!live())return;matches.sort().forEach(p=>{var b=make("button", "", p);b.onclick=()=>openFile(p);host.append(b);});tell("backlinks-status", (matches.length?many(matches.length, "linking note")+".":"No linking notes found.")+(skipped||failed||files.truncated?" Incomplete: "+skipped+" skipped, "+failed+" unavailable; loaded files only.":" Loaded Markdown notes; reopen to refresh."));}
 	catch(e){if(seq===backlinkSeq&&scope===recentScope()){ tell("backlinks-status", "Links unavailable.");fail(e);}}
 }
 $("backlinks").ontoggle=function(){if(this.open)loadBacklinks();else backlinkSeq++;};
@@ -5217,13 +5279,14 @@ function rememberNote(path) {
 	ui.recent = { ...scoped(paths), at, seen };
 }
 function quickRender() {
-	quickMatches = findNotes($("quick-query").value);
-	var total = quickMatches.length;
-	quickMatches = quickMatches.slice(0, 50); quickIndex = 0;
+	var typed = $("quick-query").value, total;
+	quickMatches = findNotes(typed);
+	total = quickMatches.length;
+	quickMatches = quickMatches.slice(0, 50).concat(typed.trim() && listed() ? "" : []); quickIndex = 0; // "": search the text for it
 	tell("quick-results", "");
 	quickMatches.forEach((path, i) => {
-		var row = make("div"); row.id = "quick-" + i;
-		row.setAttribute("role", "option"); row.textContent = path;
+		var row = make("div", "", path || offer(typed)); row.id = "quick-" + i;
+		row.setAttribute("role", "option");
 		row.onclick = () => { quickIndex = i; quickChoose(); };
 		$("quick-results").append(row);
 	});
@@ -5239,8 +5302,9 @@ function quickSelect() {
 function quickChoose() {
 	if (quickScope !== recentScope() || !configured()) { $("quick-switcher").close(); return; }
 	var path = quickMatches[quickIndex];
-	if (!path || !files.some(f => f.path === path && f.type === "blob")) return;
+	if (path !== "" && !(path && files.some(f => f.path === path && f.type === "blob"))) return;
 	$("quick-switcher").close();
+	if (!path) return searchFor($("quick-query").value);
 	Promise.resolve(openFile(path)).then(() => { if (isOpen(path) && !isPinned(path)) (inPreview() ? $("preview") : editor).focus(); });
 }
 function quickOpen() {

@@ -44,8 +44,8 @@ and sign-in helper they run. Only use a copy whose owner you trust. To run your 
 
 ## What it does
 
-- **Write anywhere.** Folders, filtering and search across note contents;
-  an editor that saves itself (one commit per save) and keeps unsaved words
+- **Write anywhere.** Folders, and a search through every note that opens it at
+  the line; an editor that saves itself (one commit per save) and keeps unsaved words
   in the browser, so a reload, a closed tab or a phone closing the app in
   the background loses nothing.
 - **Opens at once.** A copy of your notes stays on the device: they open and

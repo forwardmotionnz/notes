@@ -66,7 +66,7 @@ for (const phone of [false, true]) {
   const live = await p.evaluate(() => [...document.querySelectorAll('#pin-list a')].filter(a => /^(bad|html)\d/.test(a.textContent) && !/^(#|$)/.test(a.getAttribute('href') || '')).map(a => a.textContent + ' ' + a.getAttribute('href')));
   t.check('no other kind of address is kept', live.length === 0, live.join(' | '));
   for (let i = 0; i < bad.length; i++) for (const n of ['bad' + i, 'html' + i]) await p.evaluate(n => { const a = [...document.querySelectorAll('#pin-list a')].find(a => a.textContent === n); if (a) a.click(); }, n);
-  await H.settle(p, 200); t.check('and pressing one does nothing', !await p.evaluate(() => window.pwned) && await at() === 'Area/Out.md' && c.pages().length === 1 && !p.asked.length, JSON.stringify([await at(), c.pages().length, p.asked])); await c.close();
+  await H.settle(p, 200); t.check('and pressing one does nothing', !await p.evaluate(() => window.pwned) && await at() === 'Area/Out.md' && c.pages().filter(q => q !== c.holder).length === 1 && !p.asked.length, JSON.stringify([await at(), c.pages().length, p.asked])); await c.close();
 }
 
 { // Notes that do not exist.

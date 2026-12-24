@@ -217,6 +217,24 @@ let server, origin, browser;
 let site = null;
 export const setSite = fn => { site = fn; };
 
+/* Nor, in WebKit, what a page asks for once a service worker looks after it. So the page is served as elsewhere(html), with the broker
+   { broker: atHost('broker.test') }, and asks this server in place of both; relay() gives each request to the route that stands for that host. */
+export const atHost = host => `${origin}/host/${host}/`;
+export function elsewhere(html) {
+  const hash = s => createHash('sha256').update(s, 'utf-8').digest('base64'), moved = s => s.replace('"https://api.github.com"', `"${origin}/host/api.github.com"`);
+  for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) html = html.replace(hash(script), hash(moved(script))); // the page's policy names each script by its hash
+  return moved(html).replace(/<meta http-equiv="Content-Security-Policy"[^>]*?connect-src /g, `$&${origin} `);
+}
+export async function relay(ctx, req, res) {
+  const [, host] = req.url.match(/^\/host\/([^/]+)/), url = 'https://' + req.url.slice(6), parts = []; for await (const part of req) parts.push(part);
+  const body = Buffer.concat(parts).toString();
+  await ctx.answers[host]({
+    request: () => ({ url: () => url, method: () => req.method, headers: () => req.headers, postData: () => body, postDataJSON: () => JSON.parse(body) }),
+    fulfill: async a => { res.writeHead(a.status || 200, { ...a.headers, ...a.contentType && { 'Content-Type': a.contentType } }); res.end(a.body); },
+    abort: async () => { req.socket.destroy(); },
+  });
+}
+
 export async function start() {
   server = createServer(async (req, res) => {
     if (site && await site(req, res)) return;
@@ -364,7 +382,8 @@ export async function context(gh, opts = {}) {
 
   // The broker: the real worker, with GitHub's token endpoint faked under it.
   activeGitHub = gh;
-  await ctx.route(DEPLOY.broker + '**', async route => {
+  const answers = ctx.answers = {}; // by host: see relay()
+  await ctx.route(DEPLOY.broker + '**', answers[new URL(DEPLOY.broker).host] = async route => {
     const req = route.request();
     const res = await worker.fetch(new Request(req.url(), {
       method: req.method(),
@@ -382,7 +401,7 @@ export async function context(gh, opts = {}) {
   });
 
   // api.github.com
-  await ctx.route('https://api.github.com/**', route => {
+  await ctx.route('https://api.github.com/**', answers['api.github.com'] = route => {
     const req = route.request();
     const auth = (req.headers()['authorization'] || '').replace(/^Bearer /, '');
     gh.log.apiAuth.push(auth);
@@ -684,8 +703,19 @@ export async function context(gh, opts = {}) {
 }
 
 /* A page that records errors, ignoring the ones the app expects. */
+// These contexts are private profiles, where WebKit keeps a cache only while a page has it open: when the last one goes, or loads
+// again, the cache is closed and its contents are gone (measured in Playwright 1.57's build). Safari's ordinary profile has them on
+// disk. So a blank page of the site holds them meanwhile, as the disk would.
+// https://github.com/WebKit/WebKit/blob/main/Source/WebKit/NetworkProcess/storage/CacheStorageManager.cpp (removeUnusedCache)
+async function holdCaches(ctx) {
+  if (!ctx.holder) { ctx.holder = await ctx.newPage(); await ctx.holder.goto(origin + '/notes/icon-192.png').catch(() => {}); }
+  await ctx.holder.evaluate(async () => { window.held = await Promise.all((await caches.keys()).map(name => caches.open(name))); }).catch(() => {});
+}
 export async function page(ctx, url = APP()) {
   const p = await ctx.newPage();
+  if (ENGINE === 'webkit') for (const leave of ['reload', 'close', 'goto']) {
+    const act = p[leave].bind(p); p[leave] = async (...x) => { await holdCaches(ctx); return act(...x); };
+  }
   // Requests in flight, for settle().
   p.inflight = 0; p.lastNet = Date.now();
   p.on('request', () => { p.inflight++; p.lastNet = Date.now(); });

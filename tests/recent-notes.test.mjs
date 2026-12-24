@@ -43,8 +43,10 @@ await c.close();
  await p.setViewportSize({width:390,height:844});await p.evaluate(()=>{ui.recent={scope:recentScope(),paths:files.slice(0,20).map(f=>f.path)};recentChanges=async()=>[];document.querySelector('#recent-notes').open=true;document.body.classList.add('tree-open');});await p.evaluate(()=>loadRecent());
  // N56: the sections above Files (Pinned, Recent, Recently deleted, Tags) now scroll as one area, at most 45vh, instead of each list scrolling on its own inside a short window.
 t.check('long Recent list scrolls within the phone screen',await p.evaluate(()=>{const a=document.getElementById('side-sections'),l=document.getElementById('recent-list'),t=document.getElementById('tree').getBoundingClientRect();return a.contains(l)&&a.scrollHeight>a.clientHeight&&a.clientHeight<=innerHeight*.45+1&&getComputedStyle(a).overflowY==='auto'&&t.top<innerHeight-100;}));
+ // One note is still being read from this device at that moment (seen in Safari's engine, 2026-12-24).
+ await p.evaluate(()=>{const read=fromCopy;fromCopy=async sha=>{if(sha!=='late')return read(sha);await new Promise(r=>window.arrive=r);return 'body late';};window.late=textOf('late');});
  await p.evaluate(()=>{recentChanges=async function(){cfg.token='';cfg.refresh='';throw signedOutError();};});await p.evaluate(()=>loadRecent());t.check('expired sign-in prompts again and ends loading',await H.dialogOpen(p)&&!(await p.textContent('#recent-status')).includes('Loading'));
- t.check('sign-in boundary clears cached private text',await p.evaluate(()=>noteReadCache.size===0));await c.close();
+ t.check('sign-in boundary clears cached private text',await p.evaluate(async()=>{arrive();return await late==='body late'&&noteReadCache.size===0;}));await c.close();
 }
 {
  const gh=H.fakeGitHub({files:{'a.md':'same','b.md':'same'}}),c=await H.context(gh),p=await H.page(c);await H.signIn(p);await p.waitForFunction(()=>treeState==='ok'&&!pinScanning);await p.evaluate(()=>resetNoteReads());gh.files['a.md']='changed';

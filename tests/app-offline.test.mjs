@@ -1,9 +1,10 @@
 /* N67: Padgit itself opens without a signal. sw.js keeps the page and its libraries; everything else passes it by.
-   The server itself is slow, in trouble or gone here, not a route in between, so that WebKit can say the same as Chromium (setSite in harness.mjs). */
+   The server itself is slow, in trouble or gone here, not a route in between, so that WebKit can say the same as Chromium (setSite in harness.mjs);
+   it also stands for GitHub and the broker (elsewhere and relay there). */
 import * as H from './harness.mjs'; import { readFileSync } from 'fs';
 const t = H.suite('app-offline'); await H.start();
 const FILES = { 'Quince.md': '# Quince\n\nwords of the quince\n\n- [ ] one\n', 'Garden/Beds.md': '# Beds\n\nbeans and peas\n' };
-const CDN = 'https://cdnjs.cloudflare.com/', LIBS = H.APP().replace('127.0.0.1', 'localhost').replace('/notes/', '/libs/'), near = text => text.replaceAll(CDN, LIBS);   // the libraries' host: another origin, on this server
+const CDN = 'https://cdnjs.cloudflare.com/', LIBS = H.APP().replace('127.0.0.1', 'localhost').replace('/notes/', '/libs/'), near = text => H.elsewhere(text.replaceAll(CDN, LIBS));   // the libraries' host: another origin, on this server
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8'), NAMED = [...read('index.html').matchAll(/(?:src|href)="(https:\/\/cdnjs[^"]+)"/g)].map(m => m[1]);
 // Counts what sw.js writes and what it answers.
 const WATCH = `let puts = 0; const answered = [], put = Cache.prototype.put, respond = FetchEvent.prototype.respondWith; addEventListener("message", e => e.source.postMessage({ puts, answered }));
@@ -14,6 +15,7 @@ const site = {}; H.setSite(async (req, res) => {
   const path = new URL(req.url, H.APP()).pathname, lib = path.startsWith('/libs/'), say = (status, contentType, body, headers) => { res.writeHead(status, { 'Content-Type': contentType, ...headers }); res.end(body); return true; };
   site.asked.push({ path, lib, own: req.headers['sec-fetch-dest'] === 'empty', from: req.headers.referer || '' });
   if ((lib ? site.libs : site.now) === 'gone') { req.socket.destroy(); return true; }
+  if (path.startsWith('/host/')) { await H.relay(site.on, req, res); return true; }   // GitHub and the broker: there while the site is, slow or not
   if (lib) { const a = typeof site.libs === 'function' && site.libs(path) || H.library(path); return say(a.status || 200, a.contentType || 'application/javascript', a.body, { 'access-control-allow-origin': '*' }); }
   if (typeof site.now === 'number') return say(site.now, 'text/html', '<title>The site says no</title>'); if (site.now === 'slow') await site.gate;
   if (path.endsWith('/sw.js')) return site.sw === 404 ? say(404, 'text/plain', 'no') : say(200, 'text/javascript', WATCH + site.sw + near(read('sw.js'))); return false;
@@ -21,7 +23,7 @@ const site = {}; H.setSite(async (req, res) => {
 const version = n => H.setPageEdit(html => near(html.replace('<title>Padgit', `<title>Padgit ${n}`))), title = p => p.title();
 /* One device, signed in, with the app kept. */
 async function device({ files = FILES, sign = true, how, sw = '' } = {}) {
-  Object.assign(site, { now: 'ok', libs: 'ok', sw, asked: [] }); const gh = H.fakeGitHub({ files: { ...files } }), c = await H.context(gh, { workers: true }); await c.route('https://api.github.com/**', r => site.now === 'gone' ? r.abort() : r.fallback());
+  Object.assign(site, { now: 'ok', libs: 'ok', sw, asked: [] }); const gh = H.fakeGitHub({ files: { ...files } }), c = site.on = await H.context(gh, { workers: true, deploy: { broker: H.atHost('broker.test') } });
   const p = await H.page(c); p.setDefaultTimeout(8000); if (sign) { await H.signIn(p, how); await p.waitForFunction(() => treeState === 'ok'); if (!how && !sw) await ready(p); } return { gh, c, p };
 }
 async function until(p, fn, arg) { for (let i = 0; i < 160; i++) { if (await p.evaluate(fn, arg).catch(() => false)) return true; await p.waitForTimeout(50); } return false; }
@@ -43,12 +45,12 @@ const opened = (p, path) => p.waitForFunction(path => current?.path === path && 
   t.check('with its libraries: Preview, and the editor', await p.evaluate(() => !!window.marked && !!window.DOMPurify && !!window.CodeMirror && inPreview())); t.check('and says what this is', /kept on this device/.test(await H.status(p)), await H.status(p));
   await H.preview(p, 'Garden/Beds.md'); await p.fill('#filter', 'beans'); await p.press('#filter', 'Enter'); await p.waitForFunction(() => !searchRunning && searchResult); t.check('other notes open, and a search finds', (await p.textContent('#preview')).includes('beans and peas') && (await H.rows(p)).some(r => /Beds/.test(r)), JSON.stringify(await H.rows(p)));
   const q = await c.newPage(); await q.goto(H.APP() + '#note=' + encodeURIComponent(JSON.stringify(['roldaof', 'obsidian-vault', 'main', 'Garden/Beds.md']))).catch(() => {}); t.check('a new tab opens too, at the note its address names', await opened(q, 'Garden/Beds.md'), q.url()); await q.close();
-  await p.goto(H.APP() + 'index.html').catch(() => {}); t.check('and by the name of the page', await p.waitForFunction(() => window.cfg && signedIn()).then(() => true, () => false)); site.now = site.libs = 'ok'; await p.reload(); await list(p); t.check('no page errors', p.errors.length === 0, p.errors.join(' | ')); await c.close();
+  await p.goto(H.APP() + 'index.html').catch(() => {}); t.check('and by the name of the page', await p.waitForFunction(() => window.cfg && signedIn()).then(() => true, () => false)); site.now = site.libs = 'ok'; await p.reload(); await list(p); const bad = p.errors.filter(e => !/Failed to load resource/.test(e)); t.check('no page errors', !bad.length, bad.join(' | '));   // the browser itself says what it could not reach await c.close();
 }
 { // A new version of the app.
   version(1); const { c, p } = await device(); t.check('(version 1)', await title(p) === 'Padgit 1'); version(2); await p.reload(); t.check('a new version is there at the next launch', await title(p) === 'Padgit 2', await title(p)); t.check('and is the one kept', await ready(p, 'Padgit 2')); site.now = 'gone'; await p.reload(); t.check('also without a signal', await title(p) === 'Padgit 2', await title(p));
   // A slow answer: the page kept here after three seconds; what arrives later is for the next time.
-  let go; site.gate = new Promise(r => { go = r; }); site.now = 'slow'; version(3); const began = Date.now(); await p.reload({ timeout: 9000 }).catch(() => {}); const took = Date.now() - began;
+  let go; site.gate = new Promise(r => { go = r; }); site.now = 'slow'; version(3); const began = Date.now(); await p.reload({ timeout: 9000, waitUntil: 'commit' }).catch(() => {}); await list(p); const took = Date.now() - began;   // not "load": Safari's engine waits with that for the manifest, which is slow too
   t.check('a site that does not answer is waited for three seconds, no longer', await title(p) === 'Padgit 2' && took > 2500 && took < 6500, `${await title(p)} ${took}`); go(); t.check('and what it said then is kept for the next time', await ready(p, 'Padgit 3')); site.now = 'gone'; await p.reload(); t.check('(it is)', await title(p) === 'Padgit 3', await title(p));
   site.now = 503; await p.reload(); t.check('a site in trouble: the page kept here', await title(p) === 'Padgit 3', await title(p)); site.now = 404; await p.reload(); t.check('one that is no longer there says so', await title(p) === 'The site says no', await title(p));
   site.now = 'ok'; await p.reload(); await list(p); t.check('neither was kept', await ready(p, 'Padgit 3')); await c.close();

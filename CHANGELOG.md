@@ -143,6 +143,8 @@ in the [development ledger](docs/dev/MVP.md)).
   result.
 
 ### Fixed
+- In Safari, long notes show and tick about thirty times faster: 100 KB took 1.8 seconds to draw, at every tick again, and now takes 0.06.
+- In Safari, turning a phone, or making a window wider or narrower, no longer leaves the header half in the layout it had before.
 - An address whose note was renamed or deleted (a bookmark, Back, a reload after deleting the open note) says so. It used to open an empty page under the note's name, as if the words in it were lost.
 - **Recent** shows the notes others changed first. Once twenty notes had been opened on a device, changes to any other were missing from it.
 - A new note left without a word written no longer keeps a tab, which opened as an empty page without its template. **Discard** on a new note closes it.

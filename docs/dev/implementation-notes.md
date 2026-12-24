@@ -2177,3 +2177,20 @@ A commit's files come a page at a time (GitHub lists up to 3000).
 ## N414
 
 No sha: GitHub creates the file, and refuses if one is there now.
+
+## N415
+
+marked's rules begin with ^ and are run on what is left of the note, once for each paragraph. V8 gives up at once where such a rule does
+   not fit; Safari's engine tries the longer ones again at every letter after it, so the time grew with the square of the length: a diary
+   of 100 KB took 1.8 seconds to read there, at every tick again. "Sticky" (y) says the same as ^ to a rule that starts at 0, without
+   that search (https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/RegExp/sticky): 0.06 seconds, and half a
+   second for 1 MB. A sticky rule remembers where it ended, hence the 0. The ones with "g" are left: marked walks through a text with
+   those. Compared with the library as it comes: the 652 examples of the CommonMark specification and 687,000 random texts, no difference.
+
+## N416
+
+Two rules that Safari's engine does not keep up with (WebKit 26.0; Chromium does), so the page says these things itself. A container query
+   ("New note" beside the + where the sidebar has 330 px for its tools): with one on the page, half of the styles that hang on the window's
+   width were not worked out again when a phone was turned or a window crossed 820 px, so the header kept the look it had before. And
+   :has(+ #home-pins:empty), for the heading above the pinned notes on Home: it stayed when the last pin went. tests/restyle.test.mjs
+   compares every element with its look after a full redraw, step by step through the app.

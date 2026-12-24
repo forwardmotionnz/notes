@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dRfy31zXoyWT9iCRuWa/QIHtTVEoTnyDBFNyCtBhjGY=' 'sha256-KXyT3c+SvTtAm5iY8gAExgUZGzHAtalPCWwS3+Z2xcc=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dRfy31zXoyWT9iCRuWa/QIHtTVEoTnyDBFNyCtBhjGY=' 'sha256-iUWEbuf5GaVXlEPDcju5mfLFoJ85JAurtSucO6SSn1g=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -68,7 +68,6 @@ body.side-hidden .side-note{display:inline}
 #placeholder{flex:1;overflow:auto;padding:16px max(12px,50% - 360px);color:var(--fg-soft);font-size:14px}
 #placeholder:not([hidden])~*{display:none}
 #home-status:not(:empty)+p{display:none}
-h2:has(+#home-pins:empty){display:none}
 #placeholder p{padding:0 8px;font-size:12px}
 #home-status+p{margin-top:28vh;font-size:14px;text-align:center}
 #home-pins{display:flex;flex-wrap:wrap;gap:8px;padding:4px 8px 14px;--icon:15px}
@@ -208,12 +207,10 @@ body:not(.tags-open) #note-tags{display:none}
 #note-tags input{width:140px;min-height:28px;padding:3px 9px}
 #note-tags form{display:flex;gap:6px}
 /* N223 */
-#sidebar-tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0 0 4px;container-type:inline-size}
+#sidebar-tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0 0 4px}
 .search-box{position:relative;flex:1 1 150px;min-width:150px;--icon:16px}   /* N300 */
-#btn-new,#btn-today{flex:none;min-width:34px;min-height:34px;padding:0 8px;--icon:17px}
+#btn-new,#btn-today{flex:none;white-space:nowrap;min-width:34px;min-height:34px;padding:0 8px;--icon:17px}
 #btn-new:hover{background:var(--bg-hover)}
-#btn-new span{display:none;white-space:nowrap}
-@container (min-width:330px){#btn-new span{display:inline}}
 .search-box svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--fg-soft);pointer-events:none}
 #filter{padding:6px 10px 6px 32px;min-height:34px;font-size:13.5px}
 #search-tools{display:flex;flex-direction:column;align-items:flex-start}
@@ -504,7 +501,7 @@ try { applyTheme(localStorage.getItem("notes.theme")); } catch {}
 		<aside id="sidebar">
 			<div id="sidebar-tools">
 				<div class="search-box" data-i="search"><input id="filter" type="search" placeholder="Find files or text" aria-label="Find files or text" autocomplete="off"></div>
-				<button class="plain" id="btn-new" title="New note" aria-label="New note" data-i="plus"><span>New note</span></button>
+				<button class="plain" id="btn-new" title="New note" aria-label="New note" data-i="plus"><span hidden>New note</span></button>
 				<button class="plain ib" id="btn-today" title="Open today's daily note" aria-label="Today" data-i="cal"></button>
 			</div>
 			<div id="search-tools"><span id="search-status" role="status"></span></div>
@@ -1553,7 +1550,7 @@ function behind(path, sha) { return wroteSince(path, Date.now() - 3e4) && sha ==
 // N324
 var noteReadCache = new Map(), noteReadBytes = 0, NOTE_READ_MAX = 16 * 1024 * 1024;
 function holdText(sha, text) {
-	if (noteReadCache.has(sha)) return;
+	if (!signedIn() || noteReadCache.has(sha)) return; // it may have been on its way at a sign-out
 	noteReadCache.set(sha, text); noteReadBytes += text.length * 2;
 	for (var [old, was] of noteReadCache) { if (noteReadBytes <= NOTE_READ_MAX) break; noteReadCache.delete(old); noteReadBytes -= was.length * 2; }
 }
@@ -3738,6 +3735,7 @@ function renderPinTabs() {
 		};
 		$(id).append(b);
 	}); });
+	$("home-pins").previousSibling.hidden = !shown.length; // N416
 }
 var previewSeq = 0, drawn = []; /* N401 */
 function imagePath(ref, note, wiki) {
@@ -3786,10 +3784,14 @@ async function previewImages(items, seq, scope, note, had) {
 var noteParser = null, footnotes = new Set();
 function parserFor(text) {
 	function number(kind, id) { return '<sup data-note-foot="' + kind + id + '">' + id + "</sup>"; }
+	// N415
+	if (!noteParser) [marked.Lexer.rules.block.gfm, marked.Lexer.rules.inline.gfm].forEach(rules => {
+		Object.entries(rules).forEach(([k, re]) => { if (re.source?.[0] === "^" && !re.global) (rules[k] = RegExp(re, re.flags + "y")).exec = function (s) { this.lastIndex = 0; return RegExp.prototype.exec.call(this, s); }; });
+	});
 	noteParser = noteParser || new marked.Marked({ extensions: [{
 		name: "mark", level: "inline", start: s => s.indexOf("=="),
 		tokenizer(s, before) {
-			var m = /^==(?=[^\s=])([^]{0,2000}?[^\s=])==(?!=)/.exec(s), last = before[before.length - 1];
+			var m = /==(?=[^\s=])([^]{0,2000}?[^\s=])==(?!=)/y.exec(s), last = before[before.length - 1];
 			if (m && last && /[\w=]$/.test(last.raw)) return { type: "text", raw: "==", text: "==" }; // passed over one at a time, or a long log is slow
 			if (m) return { type: "mark", raw: m[0], tokens: this.lexer.inlineTokens(m[1]) };
 		},
@@ -3800,7 +3802,7 @@ function parserFor(text) {
 		renderer: t => number("r", t.id)
 	}, {
 		/* N402 */
-		name: "footnote", level: "block", start: s => { var m = footnotes.size && /^[^\n]*\n(?:[^\n\S]*\S[^\n]*\n){0,40}?(?=\[\^[^\]\s]+\]:)/.exec(s); return m ? m[0].length : -1; },
+		name: "footnote", level: "block", start: s => { var m = footnotes.size && /[^\n]*\n(?:[^\n\S]*\S[^\n]*\n){0,40}?(?=\[\^[^\]\s]+\]:)/y.exec(s); return m ? m[0].length : -1; },
 		tokenizer(s) {
 			var m = /^\[\^([^\]\s]+)\]:[ \t]*/.exec(s); if (!m || !footnotes.has(m[1])) return;
 			var raw = this.lexer.tokenizer.rules.block.paragraph.exec(s)[0].split(/\n(?=\[\^[^\]\s]+\]:)/)[0];
@@ -5156,7 +5158,9 @@ function sideLayout(refresh) {
 	document.documentElement.style.setProperty("--side-w", (ui.sideWidth || 260) + "px");
 	bodyClass.toggle("side-hidden", !!ui.sideHidden);
 	$("btn-tree").ariaExpanded = wide() ? !ui.sideHidden : bodyClass.contains("tree-open");
-	$("sidebar-resize").ariaValueNow = Math.round($("sidebar").getBoundingClientRect().width);
+	var w = $("sidebar").getBoundingClientRect().width;
+	$("sidebar-resize").ariaValueNow = Math.round(w);
+	$("btn-new").lastChild.hidden = w < 347; // N416
 	if (refresh !== false && editor) editor.refresh();
 }
 function sideWidth(w) {

@@ -76,7 +76,7 @@ await H.start();
   t.check('simultaneous refresh in two tabs signs neither out', aOk && bOk,
     JSON.stringify({ aOk, bOk, refreshes: gh.log.refreshes }));
   await H.saveNote(b, 'todo.md', '- [ ] from tab b\n');
-  await H.settle(b, 600);
+  await b.waitForFunction(() => !saving && !dirty(), null, { timeout: 5000 }).catch(() => {});   // it may renew its sign-in first
   t.check('both tabs keep working afterwards', gh.files['todo.md'].includes('from tab b'));
   await ctx.close();
 }

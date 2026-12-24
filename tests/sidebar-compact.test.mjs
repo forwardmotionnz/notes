@@ -69,7 +69,8 @@ for (const [w, h, touch] of [[1280, 800, false], [390, 844, true]]) {
   t.check('an inline #tag opens Tags, marks its tab and closes Recent', s.tags && !s.recent && s.expanded === 'recent-notes=false tags-panel=true deleted-notes=false', JSON.stringify(s));
   // A wide sidebar has room for New note's label.
   t.check('at the default width, New note is its + (named for screen readers)', await p.evaluate(() => { const b = document.getElementById('btn-new'); return b.getAttribute('aria-label') === 'New note' && getComputedStyle(b.querySelector('span')).display === 'none'; }));
-  await p.evaluate(() => document.documentElement.style.setProperty('--side-w', '420px')); await H.settle(p, 100);
+  // Dragged there: the page works out by itself, once its edge is let go, whether the words fit (a container query did, which Safari's engine cannot take: restyle.test.mjs).
+  const edge = await p.locator('#sidebar-resize').boundingBox(); await p.mouse.move(edge.x + 2, 400); await p.mouse.down(); await p.mouse.move(420, 400, { steps: 4 }); await p.mouse.up(); await H.settle(p, 100);
   const wide = await p.evaluate(() => { const b = document.getElementById('btn-new'), f = document.getElementById('filter').getBoundingClientRect(), r = b.getBoundingClientRect(); return { label: getComputedStyle(b.querySelector('span')).display !== 'none', row: Math.abs((r.top + r.bottom) / 2 - (f.top + f.bottom) / 2) <= 3 }; });
   t.check('a wide sidebar shows the label "New note", still on the find box\'s row', wide.label && wide.row, JSON.stringify(wide));
   await ctx.close();

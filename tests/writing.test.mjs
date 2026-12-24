@@ -205,15 +205,17 @@ for (const plain of [false, true]) for (const phone of [false, true]) {
       await typed(p, '[[pla'); await p.locator('#link-list [role=option]').nth(1).tap(); await H.settle(p, 120);
       t.check(`${who}: a tap on the list does not follow a link behind it`, await p.evaluate(() => window.went) === 0 && await p.evaluate(() => current.path) === 'Home.md' && /^x \[\[[^\]]+\]\]/.test(await p.evaluate(() => editor.getValue())), JSON.stringify(await now(p)));
       // An Android keyboard holds each word back until it is finished. https://chromedevtools.github.io/devtools-protocol/tot/Input/#method-imeSetComposition
-      const cdp = await c.newCDPSession(p); await put(p, 'x ¦'); await typed(p, '[[');
-      for (const w of ['s', 'se', 'see']) { await cdp.send('Input.imeSetComposition', { text: w, selectionStart: w.length, selectionEnd: w.length }); await H.settle(p, 60); }
-      rows = await list(p); t.check(`${who}: a word half typed on an Android keyboard counts`, rows.length === 2 && rows.every(r => /^Seeds/.test(r)), JSON.stringify(rows));
-      if (rows.length === 2) { await p.locator('#link-list [role=option]').nth(1).tap(); await H.settle(p, 200); }
-      t.check(`${who}: and a tap then replaces it`, await now(p) === 'x [[Seeds list]]¦', JSON.stringify(await now(p)));
-      await put(p, 'x ¦'); await typed(p, '[['); await cdp.send('Input.imeSetComposition', { text: 'see', selectionStart: 3, selectionEnd: 3 }); await H.settle(p, 60); await p.keyboard.press('Enter'); await H.settle(p, 200);
-      t.check(`${who}: and so does its Enter key`, await now(p) === 'x [[Seeds]]¦', JSON.stringify(await now(p)));
-      await put(p, '- a¦'); await cdp.send('Input.imeSetComposition', { text: 'bc', selectionStart: 2, selectionEnd: 2 }); await H.settle(p, 60); await p.keyboard.press('Enter'); await H.settle(p, 200);
-      t.check(`${who}: Enter after such a word carries the list on`, await now(p) === '- abc\n- ¦', JSON.stringify(await now(p)));
+      if (H.engine() === 'chromium') { // only there can a test hold a word back
+        const cdp = await c.newCDPSession(p); await put(p, 'x ¦'); await typed(p, '[[');
+        for (const w of ['s', 'se', 'see']) { await cdp.send('Input.imeSetComposition', { text: w, selectionStart: w.length, selectionEnd: w.length }); await H.settle(p, 60); }
+        rows = await list(p); t.check(`${who}: a word half typed on an Android keyboard counts`, rows.length === 2 && rows.every(r => /^Seeds/.test(r)), JSON.stringify(rows));
+        if (rows.length === 2) { await p.locator('#link-list [role=option]').nth(1).tap(); await H.settle(p, 200); }
+        t.check(`${who}: and a tap then replaces it`, await now(p) === 'x [[Seeds list]]¦', JSON.stringify(await now(p)));
+        await put(p, 'x ¦'); await typed(p, '[['); await cdp.send('Input.imeSetComposition', { text: 'see', selectionStart: 3, selectionEnd: 3 }); await H.settle(p, 60); await p.keyboard.press('Enter'); await H.settle(p, 200);
+        t.check(`${who}: and so does its Enter key`, await now(p) === 'x [[Seeds]]¦', JSON.stringify(await now(p)));
+        await put(p, '- a¦'); await cdp.send('Input.imeSetComposition', { text: 'bc', selectionStart: 2, selectionEnd: 2 }); await H.settle(p, 60); await p.keyboard.press('Enter'); await H.settle(p, 200);
+        t.check(`${who}: Enter after such a word carries the list on`, await now(p) === '- abc\n- ¦', JSON.stringify(await now(p)));
+      }
     }
   }
   // Lines selected outside a list: Tab moves them in, Shift+Tab back out, each by itself. (It once gave them all the first line's indentation.)
@@ -236,8 +238,8 @@ for (const plain of [false, true]) for (const phone of [false, true]) {
   await p.getByRole('button', { name: 'Link to a note', exact: true }).click(); await H.settle(p, 100); t.check('Link to a note, with no other note: the brackets are there, with a reason why no note is offered', await now(p) === 'x [[¦]]' && /no other note yet/.test(await H.status(p)), JSON.stringify([await now(p), await H.status(p)])); await c.close();
 }
 /* An Android keyboard holds the word being typed back until it is finished, and the editor reads what a keyboard put in by itself only 80 ms later.
-   Whatever changes the text or leaves the note takes that word in first (review of N61, 2026-12-24). */
-{
+   Whatever changes the text or leaves the note takes that word in first (review of N61, 2026-12-24). Only Chromium lets a test type like that. */
+if (H.engine() === 'chromium') {
   const gh = H.fakeGitHub({ files: { ...FILES, 'Log.md': '---\ntags: [work]\n---\n# Log\n\nfirst\n\nlast\n' } }), c = await H.context(gh, { touch: true, viewport: { width: 900, height: 900 } }), modes = await H.realEditor(c);
   const p = await H.page(c); p.setDefaultTimeout(6000); await H.signIn(p); await modes(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning);
   const cdp = await c.newCDPSession(p), go = async path => { await p.evaluate(path => openFile(path), path); await p.waitForFunction(path => current?.path === path, path); await H.edit(p); await p.evaluate(() => { AUTOSAVE_MS = 60000; }); };

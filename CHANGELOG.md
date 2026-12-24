@@ -10,6 +10,9 @@ owner reported the real-phone and real-GitHub checks completed on 2026-09-27 (th
 in the [development ledger](docs/dev/MVP.md)).
 
 ### Added
+- A copy of your notes on this device. The app opens at your last note, and every other note opens, at once; without a signal they can be read and searched. GitHub is still asked each time: a newer version takes the place of the one shown, in the same place on the page, and never over words you have not saved. The copy goes when you sign out, and **Settings → Keep a copy of my notes on this device** turns it off.
+- Search, Tags and Linked from look through every note on the device instead of the first 300, and ask GitHub for newer versions first.
+- The note you have open keeps up with GitHub: when you come back to the page, or press Refresh, a version an agent or another device wrote shows without opening the note again.
 - Lists carry on as you type: Enter starts the next bullet, number or tick box, and ends the list on an empty one. Tab and Shift+Tab, or **Indent** and **Outdent** in the formatting bar, move an item with everything under it, and a list numbered 1, 2, 3 stays so.
 - Type `[[` (or press **Link to a note**) and choose the note from a list; the link written is the shortest that leads to it.
 - `==Highlights==` and footnotes (`[^1]`) show in Preview as they do in Obsidian; choosing a footnote's number goes to it, and back.
@@ -130,6 +133,7 @@ in the [development ledger](docs/dev/MVP.md)).
   result.
 
 ### Fixed
+- Opening a note while a search of the notes' text is still running no longer ends the search without a word: its results show when it is done.
 - A note changed on GitHub (by an agent, or on another device) after you had read it here shows its new text when you open it again. **Preview** went on showing the old text until Padgit was reopened, though Edit had the new.
 - **Edit** opens where you were reading, with the cursor in the text there. It used to open at the very start, before the note's properties, so words typed at once went in front of the `---` and the saved note lost its pin and tags. An image added while reading went to the same wrong place.
 - Your place in a note is kept: **Preview** shows the part you were writing in, and going to another note and back (by its tab, Back, or opening Padgit again) returns to where you were, instead of the top.

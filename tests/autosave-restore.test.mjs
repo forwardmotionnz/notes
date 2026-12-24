@@ -93,6 +93,7 @@ async function slowGet(p, name, ms) {
 {
   const { gh, ctx, p } = await ready();
   await H.clickRow(p, 'inbox.md');
+  await p.evaluate(() => resetNoteReads());   // not on the device (N62): GitHub is the only place it can come from
   await slowGet(p, 'todo.md', IDLE + 800);
   await type(p, 'left behind');
   await p.waitForTimeout(100);
@@ -110,6 +111,7 @@ async function slowGet(p, name, ms) {
 {
   const { gh, ctx, p } = await ready();
   await H.clickRow(p, 'inbox.md');
+  await p.evaluate(() => resetNoteReads());   // not on the device (N62): GitHub is the only place it can come from
   await slowGet(p, 'todo.md', 1500);
   await type(p, 'left behind');
   await p.waitForTimeout(100);

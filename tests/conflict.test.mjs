@@ -180,10 +180,11 @@ const drafts = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.sta
   await ctx.close();
 }
 
-/* ===== a draft restored over an older version is never merged ===== */
-{
-  // The version it started from is not known here (only its sha): merging
-  // against GitHub's text instead would quietly undo their change.
+/* ===== a draft restored over an older version is merged only if that version is here ===== */
+for (const here of [false, true]) {
+  // Where the version it started from is not known (only its sha), merging
+  // against GitHub's text instead would quietly undo their change. N62: with
+  // the copy on the device it is known, so the two are put together.
   const { gh, ctx, p } = await ready({ 'inbox.md': BASE, 'other.md': 'x\n' });
   const key = await p.evaluate(() => draftKey(current.path));
   const sha = await p.evaluate(() => current.sha);
@@ -191,8 +192,13 @@ const drafts = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.sta
   const theirs = 'ONE (theirs)\ntwo\nthree\nfour\nfive\n';
   elsewhere(gh, theirs);
   await p.evaluate(([k, sha]) => localStorage.setItem(k, JSON.stringify({ text: 'one\ntwo\nthree\nfour\nFIVE (mine)\n', sha, at: Date.now() })), [key, sha]);
+  if (!here) await p.evaluate(() => resetNoteReads());
   await H.clickRow(p, 'inbox.md');
   await save(p);
+  if (here) {
+    t.check('draft over a version kept on the device: both changes kept', gh.files['inbox.md'] === 'ONE (theirs)\ntwo\nthree\nfour\nFIVE (mine)\n', JSON.stringify(gh.files['inbox.md']));
+    await ctx.close(); continue;
+  }
   t.check('stale draft: theirs not overwritten', gh.files['inbox.md'] === theirs, JSON.stringify(gh.files['inbox.md']));
   t.check('stale draft: keeping both offered instead', await p.isVisible('#btn-copy') && /conflict/i.test(await crumb(p)));
   await ctx.close();

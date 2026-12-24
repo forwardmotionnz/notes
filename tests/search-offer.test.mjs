@@ -49,10 +49,16 @@ const toolsHeight = p => p.evaluate(() => document.getElementById('search-tools'
   await p.press('#filter', 'Enter'); await p.waitForFunction(() => !searchRunning);
   t.check('Enter in the find box still searches contents', (await H.rows(p)).includes('alpha.md'));
 
-  // Review: while the file list is loading or failed, the search cannot run, so it is not offered.
+  // Review: while there is no file list, the search cannot run, so it is not offered. N62: the list kept on the device will do.
   await p.fill('#filter', 'needle'); await H.settle(p, 100);
-  await p.evaluate(() => { treeState = 'loading'; renderTree(); });
+  await p.evaluate(() => { window.was = files; files = []; treeState = 'loading'; renderTree(); });
   t.check('while the file list is loading, it is not offered', await offer(p).count() === 0);
+  await p.evaluate(() => { treeState = 'failed'; renderTree(); });
+  t.check('nor when it could not be loaded', await offer(p).count() === 0);
+  await p.evaluate(() => { files = was; renderTree(); });
+  t.check('with the list kept on the device, it is offered', await offer(p).count() === 1);
+  await offer(p).click(); await p.waitForFunction(() => !searchRunning);
+  t.check('and it searches', (await H.rows(p)).includes('alpha.md'), JSON.stringify(await H.rows(p)));
   await p.evaluate(() => { treeState = 'ok'; renderTree(); });
   await p.fill('#filter', ''); await H.settle(p, 100);
   t.check('cleared: the folders are back, nothing offered, the status gone', (await H.rows(p)).includes('Garden') && await offer(p).count() === 0 && await toolsHeight(p) === 0);

@@ -449,7 +449,9 @@ Committed after the file was left. The draft on disk is either what
 
 The open note's text replaced by the app (a merge, a pin): the caret moves
  with its text, and Undo cannot restore the text before (a save would then
- undo the change behind the person's back).
+ undo the change behind the person's back). Where the change is the person's
+ own (a tick, the star, a version restored from History) `undo` keeps the
+ history, so that Undo takes it back like any other.
 
 ## N69
 
@@ -508,10 +510,11 @@ The text with the pin set or cleared, or null when the note already uses
 
 ## N78
 
-One scan at a time: a new file list meanwhile means another pass after
-	 it, which skips what is known. Answers are kept as each note is read (a
-	 page closed mid-scan carries on where it stopped next time) and pruned to
-	 the notes present once a scan has seen them all. Known pins show at once.
+Reads each version of a note once, to find pins and to fill the copy on the
+ device (N322). One scan at a time: a new file list meanwhile means another
+ pass after it, which skips what is known. Answers are kept every 20 notes (a
+ page closed mid-scan carries on about where it stopped next time) and pruned
+ to the notes present once a scan has seen them all. Known pins show at once.
 
 ## N79
 
@@ -900,7 +903,8 @@ nothing listed may look as if it were still there
 
 ## N157
 
-Read the current draft again: typing may have continued during the request.
+Now part of N325: the current draft is read again, as typing may have
+ continued during the request.
 
 ## N158
 
@@ -1155,8 +1159,10 @@ Preview and Edit show the same part of a note, and an open note comes back
  properties. Typing in front of the "---" used to cost a note its pin and tags.
 
  previewMap() matches the two views without marking anything: it walks
- Preview's text in order and finds each piece's first words in the source,
- close after the piece before. Words that are written otherwise than they show
+ Preview's text in order and finds each piece's first words in the source
+ (the longest plain run of the first 40 characters, N320), close after the
+ piece before. It gives back the place asked for, the line it is in, and
+ where that line's block starts. Words that are written otherwise than they show
  (an escape, an entity, a footnote's number) are passed over, and each one
  passed over lets the next be looked for a little further on. What lies
  between two pieces is shared out by length. Pieces folded away in a closed
@@ -1641,3 +1647,78 @@ The longest run of its first words that is surely written as it shows: no line e
 ## N321
 
 a short window: the Tags tab and its list may be scrolled out of its area
+
+## N322
+
+The copy of the notes on this device: the text of the repository's Markdown notes and the list of its files, so that they open at
+   once and can be read and searched without a signal. GitHub is still the data model: the copy is only ever what GitHub said, is
+   thrown away without loss, and never decides what is saved.
+
+   It is kept with the Cache API, under one name, for the page's own address: a text under its version (the blob's sha, which names
+   its content, so a text can be missing but never wrong) and the list under "list", with the repository it belongs to. Measured in
+   Chromium with 2,000 notes of 3 KB: one note 1 ms, all of them half a second; IndexedDB does the same with more code. A text is
+   stored as JSON because Response.text() drops a byte order mark, which a save must put back (N38).
+
+   There is none in the demo, with "Forget me when I close the browser", when the switch in Settings is off (`notes.nocopy`, which
+   outlives signing out), or when the sign-in this tab holds is not the one stored. That last one is for a tab that slept through
+   a sign-out in another: what it still has to write goes nowhere.
+
+## N323
+
+Everything done with the copy goes through copyDo: it asks whether there may be one, before and after waiting for the browser, and
+   answers nothing when anything fails, so that the note comes from GitHub instead. Storage that does not answer in three seconds is
+   given up for as long as the page is open. When a write fails (storage full), what is there is still read, but nothing more is
+   fetched to be kept (copyOn): the notes would be downloaded for nothing on every visit.
+
+   dropCopy forgets the box first and deletes it after: a write already on its way goes into a box nobody can open again.
+
+## N324
+
+Texts read in this visit, by version, up to 16 MB, the oldest leaving first. In front of the copy on the device, and in its place
+   where there is none.
+
+## N325
+
+One way to look through many notes, for Search, Tags, Linked from and Recent: the words on the screen or in a draft before what
+   GitHub has (asked again after the read: typing may have gone on), four at a time, each version read once whoever asks. At most
+   300 notes that are not on the device are fetched for it; the rest are said to be left out.
+
+## N326
+
+The open note, when GitHub has another version than the one shown: it takes its place, at the same place on the page. Never over
+   words not saved yet (the save puts the two together; if they are the very words GitHub now has, they are simply saved), nor after a save, a tick or a move meanwhile: the answer may be older. Undo
+   does not bring the version before back (N68). A note that is gone is closed when the list says so too, not on one refusal: a
+   repository that cannot be reached answers the same. One that has grown too large, or is no longer text, cannot stay open to be
+   saved over what is there: it is closed, or its unsaved words are kept as a new note.
+
+## N327
+
+GitHub answers a limited number of requests an hour, and 900 of one kind a minute; every answer says how many are left this hour
+   (x-ratelimit-remaining). Filling the copy goes at full speed for 500 notes, then at about six a second, and stops while fewer
+   than 1,000 are left, so that opening and saving never have to wait for it. It carries on at the next list.
+
+## N328
+
+The list again, if it is more than 20 seconds old: on coming back to the page or the signal, and before looking through notes, as
+   the copy finds what the list knows. Quiet: nothing is said unless something changed, and a failure changes nothing. Whoever asks
+   waits two seconds for it at most.
+
+## N329
+
+Saves made here: an answer that set out before one is older than it, whatever it says. And a note made or moved here in the last
+   half minute is not called deleted because GitHub's list does not have it yet.
+
+## N330
+
+Whether a text can hold a link to this note at all: the longest run of plain letters and digits in its name is written the same in
+   every kind of link. Looking for it is a hundred times quicker than reading the text as Markdown.
+
+## N331
+
+The copy and GitHub are asked together, and the first to answer is shown; if that was the copy, GitHub's answer follows (N326).
+   Only GitHub is asked for Discard, which promises the version there, and while a save or a tick of the note is on its way (N57).
+
+## N332
+
+The list kept on the device shows until GitHub answers, with the last note, and stays if GitHub cannot be reached. Whether the
+   repository could be changed last time is kept too (ui.access), so that a box can be ticked at once; GitHub's answer corrects it.

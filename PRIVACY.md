@@ -17,8 +17,10 @@ Preview runs in your browser using pinned Marked and DOMPurify scripts from
 cdnjs.cloudflare.com, alongside the editor library. Every file from the CDN,
 editor included, is pinned to an integrity hash, so a changed file is
 refused. Note text is not sent to the CDN.
-Content search reads files directly from GitHub into browser memory and
-includes this repository's local drafts. It creates no persistent search index.
+Search, Tags and *Linked from* run in your browser, over the
+[copy of your notes](#the-copy-of-your-notes) on this device and this
+repository's local drafts; a note that is not in the copy is read from GitHub
+for them. They create no search index.
 Preview images are read through the same GitHub API with the current sign-in
 and displayed as image data in memory. External image URLs are not requested;
 no image proxy or extra host sees your notes. Image data is not persisted by Padgit.
@@ -32,8 +34,9 @@ no image proxy or extra host sees your notes. Image data is not persisted by Pad
 - Whoever runs the copy of Padgit you use (its GitHub App and its web page)
   is someone you are trusting with those repositories. If that is not you,
   read [Who you are trusting](#who-you-are-trusting).
-- Your sign-in and any unsaved changes are kept in your browser until you
-  sign out.
+- Your sign-in, any unsaved changes and a copy of your notes are kept in your
+  browser until you sign out. The copy can be turned off in Settings, and is
+  never made if you ask to be forgotten when the browser closes.
 
 ## What GitHub sees
 
@@ -150,12 +153,30 @@ All of this stays on your device, in the browser's storage for this site:
 | `notes.theme` | Light or Dark, if you chose one in Settings (nothing for *Same as this device*) | you choose *Same as this device* again; signing out keeps it, as it says nothing about you |
 | `notes.navigation` | a random history identifier and the number of forward steps, in this tab's session storage; no paths or note text | you sign out or the tab closes |
 | `notes.textSize` | Smaller, Normal or Larger note text, stored in this browser like the theme | browser data is cleared; signing out keeps it |
+| `padgit-notes` | the copy of your notes: the text of the Markdown notes in the repository you last used, and of other text files you opened there, each by its GitHub version id, and the list of that repository's files (their names, sizes and version ids) | you sign out, GitHub stops accepting the sign-in, you choose another repository or branch, the repository can no longer be reached with your sign-in, or you turn the copy off in Settings; a text that is no longer in the repository goes once its files have been read again |
+| `notes.nocopy` | that you turned the copy off in Settings | you turn it on again; signing out keeps it, so no copy is made on this device by surprise |
 | `notes.signin` | for a sign-in in progress: a random value that ties GitHub's answer to this sign-in, the proof value sent to the broker, and whether to remember you | you come back from GitHub; if you never do, when the tab closes |
+
+### The copy of your notes
+
+With the copy, notes open at once and can be read and searched without a
+signal. Padgit fills it by reading each note once, and again when it has
+changed; the texts come from GitHub with your own sign-in, and nobody else is
+sent anything. The copy is in the browser's cache storage for this site. It
+is not encrypted by Padgit: like your sign-in, it can be read by anyone who
+can use this browser under your account on this device, so lock the device,
+and on one you share, tick **Forget me when I close the browser** or turn the
+copy off (**Settings → Keep a copy of my notes on this device**). Pictures and
+other attachments are not in it. Your browser may delete it, when space is
+short or a site has not been used for a while; the notes themselves are on
+GitHub.
+
+### Forget me
 
 Normally these are in local storage, so you stay signed in on this browser.
 If you tick **Forget me when I close the browser**, they are kept in session
-storage instead, which the browser throws away when the tab is closed. Two
-things to know on a shared computer:
+storage instead, which the browser throws away when the tab is closed, and no
+copy of your notes is made. Two things to know on a shared computer:
 
 - A browser set to reopen your tabs when it starts ("Continue where you
   left off" and similar) brings session storage back with them, so you would
@@ -166,11 +187,12 @@ things to know on a shared computer:
 
 The one-off `notes.signin` value is always in session storage.
 
-**Sign out** (in settings) removes all of it from this browser, unsaved
-changes included; the app warns you first. If instead GitHub stops accepting
-your sign-in (it expired, or you revoked it), the app signs you out but
-keeps your unsaved changes, so nothing you typed is lost; they are there if
-you sign in again, and **Sign out** removes them.
+**Sign out** (in settings) removes all of it from this browser, the copy of
+your notes and unsaved changes included; the app warns you first. If instead
+GitHub stops accepting your sign-in (it expired, or you revoked it), the app
+removes the copy and signs you out but keeps your unsaved changes, so nothing
+you typed is lost; they are there if you sign in again, and **Sign out**
+removes them.
 
 Signing out does not cancel the sign-in on GitHub. A token copied off this
 device would keep working until it expires, at most eight hours later, and

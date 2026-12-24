@@ -382,7 +382,12 @@ export async function context(gh, opts = {}) {
     const tok = pat ? (pat.revoked ? null : { expired: false }) : gh.access.get(auth);
     // A navigation can cancel a request before it is answered; answering it
     // then throws, and that says nothing about the app.
-    const json = (body, status = 200) => route.fulfill({ status,
+    // gh.allowance: requests left in the hour, said in every answer and readable by a page elsewhere:
+    // https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api (x-ratelimit-remaining)
+    // https://docs.github.com/en/rest/using-the-rest-api/using-cors-and-jsonp-to-make-cross-origin-requests (Access-Control-Expose-Headers)
+    const left = 'allowance' in gh ? { 'x-ratelimit-limit': '5000', 'x-ratelimit-remaining': String(--gh.allowance), 'access-control-allow-origin': '*',
+      'access-control-expose-headers': 'ETag, Link, x-ratelimit-limit, x-ratelimit-remaining, x-ratelimit-reset' } : {};
+    const json = (body, status = 200) => route.fulfill({ status, headers: left,
       contentType: 'application/json', body: JSON.stringify(body) }).catch(() => {});
 
     if (!tok || tok.expired) return json({ message: 'Bad credentials' }, 401);

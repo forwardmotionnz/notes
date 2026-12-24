@@ -48,6 +48,9 @@ and sign-in helper they run. Only use a copy whose owner you trust. To run your 
   an editor that saves itself (one commit per save) and keeps unsaved words
   in the browser, so a reload, a closed tab or a phone closing the app in
   the background loses nothing.
+- **Opens at once.** A copy of your notes stays on the device: they open and
+  can be searched without waiting, and read without a signal. It goes when you
+  sign out.
 - **Never overwrites anyone.** If a note changed elsewhere, changes to
   different lines are merged; otherwise you keep both versions.
 - **Checklists in any note.** Tick, edit, move and remove tasks in Preview,

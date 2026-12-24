@@ -24,7 +24,8 @@ if(exists){
  t.check('invalidation does not reuse an in-flight stale read',await p.evaluate(()=>noteReadPending.size===2));release();await p.evaluate(()=>Promise.all([oldRead,newRead]));await c.unroute('**/contents/a.md?*');
  await c.route('https://api.github.com/**/commits**',r=>r.fulfill({status:500,body:'unavailable'}));
  await p.evaluate(()=>loadRecent());t.check('history failure keeps opened notes with an honest notice',/Local draft/.test(await p.textContent('#recent-list'))&&/unavailable/i.test(await p.textContent('#recent-status')));
- await p.evaluate(()=>{showPointed(pointAt('another','vault','main',[]));});t.check('repository change clears old previews and cache',await p.textContent('#recent-list')===''&&await p.evaluate(()=>noteReadCache.size===0));
+ // Looked at in the same breath: since N62 the notes of the repository chosen are read, and kept, from then on.
+ const emptied=await p.evaluate(()=>{showPointed(pointAt('another','vault','main',[]));return noteReadCache.size===0;});t.check('repository change clears old previews and cache',await p.textContent('#recent-list')===''&&emptied);
 }
 await c.close();
 {
@@ -34,7 +35,10 @@ await c.close();
  await p.evaluate(()=>{window.readerLive=true;window.readerResults=Promise.all(Array.from({length:12},(_,i)=>sharedRead('n'+i+'.md',()=>readerLive).catch(e=>e)));});await p.waitForFunction(()=>noteReadActive===4&&noteReadQueue.length===8);
  await p.evaluate(()=>{readerLive=false;});release();const results=await p.evaluate(()=>readerResults);
  t.check('reader caps concurrency and cancels queued work',count===4&&results.every(r=>r.cancelled));await c.unroute('**/contents/n*.md?*');
- await p.evaluate(()=>Promise.all(files.filter(f=>f.type==='blob').map(f=>sharedRead(f.path))));t.check('cache is bounded by entries and bytes',await p.evaluate(()=>noteReadCache.size===64&&noteReadBytes<=2097152));
+ // N62: bounded by size alone (16 MB, was 64 notes or 2 MB), so that a whole repository can be searched from memory. 70 notes of 12 or 14 bytes:
+ t.check('cache holds at most 16 MB',await p.evaluate(()=>NOTE_READ_MAX===16*1024*1024));
+ await p.evaluate(()=>{resetNoteReads();NOTE_READ_MAX=300;});await p.evaluate(()=>Promise.all(files.filter(f=>f.type==='blob').map(f=>sharedRead(f.path))));
+ t.check('cache is bounded by bytes, the oldest leaving first',await p.evaluate(()=>noteReadBytes<=300&&noteReadBytes>270&&noteReadBytes===[...noteReadCache.values()].reduce((n,x)=>n+x.length*2,0)&&noteReadCache.has(files.filter(f=>f.type==='blob').at(-1).sha)&&!noteReadCache.has(files.filter(f=>f.type==='blob')[0].sha)));
  await p.setViewportSize({width:390,height:844});await p.evaluate(()=>{ui.recent={scope:recentScope(),paths:files.slice(0,20).map(f=>f.path)};recentChanges=async()=>[];document.querySelector('#recent-notes').open=true;document.body.classList.add('tree-open');});await p.evaluate(()=>loadRecent());
  // N56: the sections above Files (Pinned, Recent, Recently deleted, Tags) now scroll as one area, at most 45vh, instead of each list scrolling on its own inside a short window.
 t.check('long Recent list scrolls within the phone screen',await p.evaluate(()=>{const a=document.getElementById('side-sections'),l=document.getElementById('recent-list'),t=document.getElementById('tree').getBoundingClientRect();return a.contains(l)&&a.scrollHeight>a.clientHeight&&a.clientHeight<=innerHeight*.45+1&&getComputedStyle(a).overflowY==='auto'&&t.top<innerHeight-100;}));

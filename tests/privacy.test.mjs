@@ -88,9 +88,10 @@ t.check('it says the sign-in reaches repositories others installed the app on th
 
 /* ===== the browser: every key a real session writes is in the note ===== */
 await H.start();
-const keysOf = p => p.evaluate(() => ({
+const keysOf = p => p.evaluate(async () => ({
   local: Object.keys(localStorage).filter(k => k.startsWith('notes.')),
   session: Object.keys(sessionStorage).filter(k => k.startsWith('notes.')),
+  caches: await caches.keys(), databases: (await indexedDB.databases()).map(d => d.name),   // N62: the copy of the notes
 }));
 const family = k => k.startsWith('notes.draft.v1:') ? 'notes.draft.v1:' : k;
 // Named means a row of its own in the table of what the browser keeps.
@@ -120,11 +121,13 @@ for (const remember of [true, false]) {
   await H.clickRow(p, 'inbox.md');
   await H.setEditor(p, 'hello\nunsaved words\n');               // a draft
   const k = await keysOf(p);
-  const all = [...k.local, ...k.session].map(family);
+  const all = [...k.local, ...k.session, ...k.caches, ...k.databases].map(family);
   t.check(`${label}: every key in storage is named in the note`, all.length >= 3 && all.every(inTable),
     JSON.stringify(k));
   t.check(`${label}: and kept where the note says`, remember ? k.session.every(key => key === 'notes.navigation') && !k.local.includes('notes.navigation') : k.local.length === 0,
     JSON.stringify(k));
+  t.check(`${label}: ${remember ? 'a copy of the notes, as the note says' : 'no copy of the notes'}`,
+    JSON.stringify(k.caches) === (remember ? '["padgit-notes"]' : '[]') && !k.databases.length, JSON.stringify(k));
   const ever = [...written].map(w => w.split(' '));
   t.check(`${label}: every key ever written, even for a moment, is named too`,
     ever.some(([, k]) => k === 'notes.signin') && ever.every(([, k]) => inTable(k)), JSON.stringify(ever));
@@ -142,7 +145,7 @@ for (const remember of [true, false]) {
   await p.click('#f-forget');
   await H.settle(p, 800);
   const after = await keysOf(p);
-  t.check(`${label}: signing out leaves nothing, as the note says`, after.local.length + after.session.length === 0,
+  t.check(`${label}: signing out leaves nothing, as the note says`, after.local.length + after.session.length + after.caches.length + after.databases.length === 0,
     JSON.stringify(after));
   await ctx.close();
 }
@@ -171,6 +174,7 @@ for (const remember of [true, false]) {
     await p.evaluate(() => !document.getElementById('view-signin').hidden), JSON.stringify(k));
   t.check('but the unsaved words kept, as the note says', k.local.some(x => x.startsWith('notes.draft.v1:')),
     JSON.stringify(k));
+  t.check('and the copy of the notes gone', !k.caches.length && /removes the copy and signs you out/.test(doc), JSON.stringify(k));
   await ctx.close();
 }
 

@@ -144,6 +144,7 @@ const tag = p => p.evaluate(() => document.querySelector('#crumb .tag')?.textCon
 {
   const { gh, ctx, p } = await ready();
   await H.clickRow(p, 'inbox.md');
+  await p.evaluate(() => resetNoteReads());   // not on the device (N62): GitHub is the only place it can come from
   await p.route('https://api.github.com/**/contents/plan.md*', r => r.abort());
   await H.clickRow(p, 'plan.md');
   await H.settle(p, 300);

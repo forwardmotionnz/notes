@@ -124,6 +124,7 @@ const pwned = p => p.evaluate(() => window.__pwned || 0);
   await pinTab(2);
   t.check('a pin named like an object property loads', (await H.editorValue(p) || '').includes('awkward name'));
   delete gh.files[`${SVG}-missing.md`];   // deleted elsewhere since the list was read
+  await p.evaluate(() => resetNoteReads());   // not on the device (N62): GitHub is the only place it can come from
   await pinTab(3);
   t.check('an empty hostile pin is named as text', (await p.textContent('#crumb')).includes(`${SVG}-missing.md`),
     await p.textContent('#crumb'));
@@ -134,6 +135,12 @@ const pwned = p => p.evaluate(() => window.__pwned || 0);
   t.check("a pin's hostile error is replaced by fixed retry wording", !(await H.status(p)).includes(IFR) && /GitHub is temporarily unavailable\. Try again/.test(await H.status(p)),
     await H.status(p));
   await pinTab(0);
+
+  // N62: one that is on the device opens, and is closed when GitHub says it is gone: that message names it.
+  gh.files[`${SVG}-gone.md`] = 'soon gone\n'; await p.evaluate(() => refreshTree()); await H.settle(p, 500);
+  delete gh.files[`${SVG}-gone.md`]; await H.clickRow(p, `${SVG}-gone.md`); await H.settle(p, 600);
+  t.check('a hostile note deleted on GitHub is closed, and named as text', (await H.status(p)).includes(`${SVG}-gone.md`) &&
+    await p.evaluate(() => !current) && await p.locator('#status svg').count() === 0 && await pwned(p) === 0, await H.status(p));
 
   await H.clickRow(p, `${IMG}.md`);
   t.check('hostile file opens with its contents as text', (await H.editorValue(p)) === BODY);

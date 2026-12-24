@@ -72,6 +72,7 @@ for (const config of ['{bad',JSON.stringify({folder:'../outside'}),JSON.stringif
 {
   const {p,ctx,gh}=await setup({'A.md':'A','B.md':'B','.obsidian/daily-notes.json':'{bad'});
   await p.evaluate(()=>openFile('A.md'));
+  await p.evaluate(()=>resetNoteReads());   // not on the device (N62): GitHub is the only place it can come from
   let release; const gate=new Promise(r=>release=r);
   let entered; const requested=new Promise(r=>entered=r);
   await p.route('**/contents/B.md?*',async route=>{entered();await gate;await route.fallback();});

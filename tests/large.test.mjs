@@ -52,7 +52,8 @@ const FILES = () => ({ 'big.md': BIG, 'todo.md': '# Today\n', 'inbox.md': 'small
   await H.clickRow(p, 'inbox.md');
   t.check('a "too large" refusal is explained, not blamed on the installation',
     /1 MB/.test(await H.status(p)) && !/installed/i.test(await H.status(p)), await H.status(p));
-  t.check('and nothing is open to save over it', (await H.editorValue(p)) === null);
+  await H.settle(p, 300);   // N62: the version kept on the device shows until GitHub refuses the one it has now
+  t.check('and nothing is open to save over it', await p.evaluate(() => current === null) && !(await H.editorValue(p)));
   await ctx.close();
 }
 

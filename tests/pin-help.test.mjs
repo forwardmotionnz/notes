@@ -5,8 +5,9 @@ import * as H from './harness.mjs';
 const t = H.suite('pin-help');
 await H.start();
 
-async function setup(files, ctxOpts = {}) {
+async function setup(files, ctxOpts = {}, allowance) {
   const gh = H.fakeGitHub({ files });
+  if (allowance) gh.allowance = allowance;
   const ctx = await H.context(gh, { noCdn: true, ...ctxOpts });
   const p = await H.page(ctx); await H.signIn(p); p.setDefaultTimeout(5000);
   await p.waitForFunction(() => !accessPending && treeState === 'ok');
@@ -47,11 +48,11 @@ const headTitle = p => p.evaluate(() => document.querySelector('#pinned-files .s
   // Dismissed, then a large repository: the partial search is still said.
   const files = {};
   for (let i = 0; i < 520; i++) files[`n/${String(i).padStart(3, '0')}.md`] = `# ${i}\n`;
-  const { ctx, p } = await setup(files);
+  const { ctx, p } = await setup(files, {}, 1300);   // N62: it stops at 1,000 requests left, not after 500 notes
   await p.getByRole('button', { name: 'Got it', exact: true }).click();
-  await p.waitForFunction(() => /500 of 520/.test(document.getElementById('pin-help').textContent), null, { timeout: 30000 }).catch(() => {});
+  await p.waitForFunction(() => /\d+ of 520/.test(document.getElementById('pin-help').textContent), null, { timeout: 30000 }).catch(() => {});
   const said = await p.textContent('#pin-help');
-  t.check('dismissed: a partial pin search is still said', /500 of 520/.test(said) && await p.locator('#pin-help').isVisible(), said);
+  t.check('dismissed: a partial pin search is still said', /2\d\d of 520 notes so far/.test(said) && await p.locator('#pin-help').isVisible(), said);
   t.check('without the explanation coming back', !/every device/.test(await p.evaluate(() => document.getElementById('pin-help').innerText)));
   await ctx.close();
 }

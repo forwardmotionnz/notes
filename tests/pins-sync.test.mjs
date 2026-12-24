@@ -304,16 +304,32 @@ async function device(gh, opts = {}) {
 
 /* ===== bounded on a large repository ===== */
 {
+  // N62: bounded by what GitHub still allows this hour, no longer by 500 notes a visit: each text read is kept, so none is read for nothing.
   const files = {};
   for (let i = 0; i < 520; i++) files[`n/${String(i).padStart(3, '0')}.md`] = i === 519 ? '---\npinned: true\n---\n' : `# ${i}\n`;
   const gh = H.fakeGitHub({ files });
+  gh.allowance = 1400;
   const { ctx, p } = await device(gh);
-  await p.waitForFunction(() => /500 of 520/.test(document.getElementById('pin-help').textContent), null, { timeout: 30000 }).catch(() => {});
-  t.check('large repository: at most 500 notes read at a time', p.reads.filter(r => r.startsWith('n/')).length === 500, String(p.reads.filter(r => r.startsWith('n/')).length));
-  t.check('large repository: says the search is partial', /500 of 520/.test(await p.textContent('#pin-help')), await p.textContent('#pin-help'));
+  await p.waitForFunction(() => /\d+ of 520/.test(document.getElementById('pin-help').textContent), null, { timeout: 30000 }).catch(() => {});
+  const first = p.reads.filter(r => r.startsWith('n/')).length;
+  t.check('large repository: stops while GitHub still answers 1,000 requests this hour', first > 350 && first < 400 && gh.allowance >= 990 && gh.allowance < 1000, `${first} read, ${gh.allowance} left`);
+  t.check('large repository: says the search is partial', new RegExp(`${first} of 520`).test(await p.textContent('#pin-help')), await p.textContent('#pin-help'));
+  gh.allowance = 5000;
   await p.reload();
   await p.waitForFunction(() => [...document.querySelectorAll('#pin-tabs button')].some(b => b.textContent === '519.md'), null, { timeout: 30000 }).catch(() => {});
   t.check('large repository: the rest are read on the next visit', (await pinTabs(p)).includes('519.md'), JSON.stringify(await pinTabs(p)));
+  t.check('large repository: each once', p.reads.filter(r => r.startsWith('n/')).length <= 524 && new Set(p.reads.filter(r => r.startsWith('n/'))).size === 520, String(p.reads.filter(r => r.startsWith('n/')).length));
+  await ctx.close();
+}
+{
+  // GitHub allows 900 requests of one kind a minute: https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api (secondary rate limits)
+  const files = {};
+  for (let i = 0; i < 540; i++) files[`n/${String(i).padStart(3, '0')}.md`] = `# ${i}\n`;
+  const gh = H.fakeGitHub({ files }), ctx = await H.context(gh), p = await H.page(ctx), at = [];
+  p.on('request', r => { if (r.url().includes('/contents/n/')) at.push(Date.now()); });
+  await H.signIn(p);
+  await p.waitForFunction(() => treeState === 'ok' && files.length && !pinScanning, null, { timeout: 60000 });
+  t.check('large repository: slower after the first 500', at.length === 540 && at[539] - at[504] > 3000 && at[539] - at[504] > at[499] - at[464], `${at.length} reads, the last 35 took ${Math.round(at[539] - at[504])} ms, 35 before the 500th ${Math.round(at[499] - at[464])} ms`);
   await ctx.close();
 }
 

@@ -219,8 +219,8 @@ invalid settings show an explanation and leave the current note alone.
   `pinned: true` at its top (Obsidian shows it as a property; other editors
   keep it), so it shows on every device; pinning saves the note, unsaved
   edits included, and unpinning removes only that line. Each browser reads
-  each note once to find pins, up to 500 notes per visit, and after that
-  only notes that changed. Files that cannot hold a property (not Markdown,
+  each note once to find pins (and to keep [a copy of it](#a-copy-of-your-notes-on-this-device)),
+  and after that only notes that changed. Files that cannot hold a property (not Markdown,
   or in a read-only repository), and pins made before this change, stay
   pinned in this browser only; unpinning one and pinning it again moves it
   into the note. A pin whose note is no longer in the repository is not shown. A short line under Pinned explains this the first time;
@@ -270,7 +270,35 @@ saving commits it and removes it, **Discard** throws it away and loads the
 version on GitHub. A draft remembers which version it started from, so if the
 file changed on GitHub in the meantime, saving never overwrites it: it is
 merged when the changes are on different lines, or reported as a conflict
-(a draft restored after a reload is never merged, only kept both ways). Signing out deletes every draft in that browser.
+(a draft restored after a reload can only be merged while the version it
+started from is still on this device; otherwise you keep both). Signing out deletes every draft in that browser.
+
+## A copy of your notes on this device
+
+Padgit keeps the text of your Markdown notes, and the list of your files, in
+this browser. So the app opens at your last note at once, a note opens the
+moment you choose it, and search, **Tags** and **Linked from** look through all
+of them without waiting. GitHub is still where your notes are: each time, Padgit
+asks it too, and when it has a newer version, that takes the place of the one
+you see, which stays where you were reading, and a message says so.
+It never replaces words you have not saved: then the message says the note has
+also changed, and saving puts the two together or asks. Coming back to the page
+after a while does the same for the note you have open.
+
+**Without a signal** you can open, read and search what is on the device, and
+the message says that this is what you see. What you write then stays on this
+device as an unsaved draft. The note you have open saves itself when the
+signal is back; any other keeps its *unsaved draft* mark until you open it and
+save. Pictures, History and Recently deleted need a connection, and so does
+opening Padgit itself.
+
+The first time, Padgit downloads each note once, in the background, and after
+that only the ones that changed. In a repository with thousands of notes it
+takes its time, and carries on at the next visit, so that saving never has to
+wait for it. **Settings → Keep a copy of my notes on this device** says how many
+are here, and turns the copy off. Signing out deletes it. It is never made with
+**Forget me when I close the browser**. The [privacy note](../PRIVACY.md#the-copy-of-your-notes)
+says who could read it.
 
 ## Preview and search
 
@@ -313,16 +341,19 @@ the whole task and its children. Both offer Undo.
 In **Files**, typing filters filenames instantly, and the last line of the
 list offers **Search contents for “…”**: choose it, or press **Enter**, to
 search note text as well, including local drafts. Opening a result
-keeps the list available. Search reads up to 300 text files, four at a time;
+keeps the list available. Search covers every note in the
+[copy on this device](#a-copy-of-your-notes-on-this-device), and up to 300 files
+that are not in it, read from GitHub four at a time;
 files over 1 MB and hidden folders are excluded. It reports unreadable files,
-scan limits and partial file lists rather than claiming a complete search.
-Choose it again to update results after edits, or refresh Files
-to pick up remote changes. Search creates no index or extra repository files.
+what it left out and partial file lists rather than claiming a complete search.
+It asks GitHub for newer versions first; without an answer in two seconds it
+searches what is here.
+Choose it again to update results after edits. Search creates no index or extra repository files.
 
 ## If a request fails
 
 If GitHub or the connection fails, the message stays visible until another
-action. Retry the same button: **Save** for a note, the file-list refresh
+action, and what you see is the copy on this device, where there is one. Retry the same button: **Save** for a note, the file-list refresh
 button for the list, or the file name to open it again. A request that does
 not answer times out after 30 seconds. A temporary sign-in service outage
 keeps your sign-in; a rejected refresh token still asks you to sign in again.
@@ -445,14 +476,15 @@ image embeds and external links do not count. Drafts take precedence over
 saved text. Choose a result to open its source.
 On a small screen, Linked from collapses when the keyboard needs the space.
 
-The scan reads up to 300 loaded Markdown notes and reports skipped or
-unavailable files. Refresh Files to pick up repository changes, then reopen
-Linked from. If the Markdown library fails to load, the section explains why
+It looks through every Markdown note in the
+[copy on this device](#a-copy-of-your-notes-on-this-device) and up to 300 that
+are not in it, and reports skipped or unavailable files. Reopen Linked from to
+look again. If the Markdown library fails to load, the section explains why
 it is unavailable; editing remains available.
 
 Open the **Tags** tab above Files to find Markdown notes by tag. Counts include nested
 tags (`project` includes `project/notes`) and ignore case. Opening the section
-scans up to 300 loaded Markdown notes using the shared reader; skipped or
+looks through the same notes as Linked from; skipped or
 unavailable notes are reported. Close and reopen it to refresh.
 
 **Tags** in the note's ⋯ menu shows its tags above the editor and Preview. **Add tag** writes

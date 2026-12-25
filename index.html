@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-R2qlFcWEfkIrn046+5RdGHaG3lZXTnNvyQ+07Lqtz3Y=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-DkT1v8Gyfw3ZgOCG8b0sCY0eqH6hQfp25pZ44KXhoNQ=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -61,7 +61,7 @@ body.side-hidden .side-note{display:inline}
 .cm-s-default :is(.cm-header,.cm-link,.cm-property){color:var(--accent)}
 .cm-s-default :is(.cm-comment,.cm-quote,.cm-string,.cm-hr,.cm-meta,.cm-tag,.cm-attribute,.cm-atom,.cm-error){color:var(--fg-soft)}
 #placeholder{flex:1;overflow:auto;padding:16px max(12px,50% - 360px);color:var(--fg-soft);font-size:14px}
-#placeholder:not([hidden])~*{display:none}
+#placeholder:not([hidden])~:is(.CodeMirror,textarea){display:none}
 #home-status:not(:empty)+p{display:none}
 #placeholder p{padding:0 8px;font-size:12px}
 #home-status+p{margin-top:28vh;font-size:14px;text-align:center}
@@ -1382,7 +1382,7 @@ function readBlob(sha) { return request(repoPath() + "/git/blobs/" + enc(sha)); 
 var AGENT = /\b(claude|codex|chatgpt|copilot|gemini|cursor)\b/i, AGENT_MAIL = /noreply|\[bot\]|@(anthropic|openai)\.com>/i; // N495
 function whoOf(c) {
 	var a = c?.author || {}, msg = String(c?.commit?.message || "");
-	for (var [line, name] of msg.matchAll(/^co-authored-by:\s*([^<\n]*?)\s*<[^>\n]*>/gim)) if (AGENT.test(name) && AGENT_MAIL.test(line)) return name;
+	for (var [line, name] of msg.matchAll(/^co-authored-by:([^<\n]*)<[^>\n]*>/gim)) if (AGENT.test(name) && AGENT_MAIL.test(line)) return name.trim();
 	if (a.type === "Bot" || /\[bot\]$/.test(a.login)) return String(a.login).replace(/\[bot\]$/, "");
 	if (a.login && a.login === cfg.login) return "you";
 	return a.login || c?.commit?.author?.name || "someone";
@@ -1479,12 +1479,13 @@ async function linkChanges(from, to, list, head) {
 		if (text === undefined && !(f.size > MAX_BYTES) && (f.path === from || ++far <= 300)) try { now = await readFile(f.path, head); if (now.sha === f.sha) text = now.text; } catch (e) { if (!e.refused) throw e; }
 		if (text === undefined) { unread++; return; }
 		if (f.path !== from && !mayLink(text, from) && !mayLink(text, to)) return;
-		now = relinked(text, f.path, from, to, list, next, told);
+		try { now = relinked(text, f.path, from, to, list, next, told); } catch { return unread++; } // N641
 		if (now !== text) changes.push({ path: f.path === from ? to : f.path, mode: f.mode, type: "blob", content: now });
 	});
 	return [changes, (changes.length ? " Links updated in " + many(changes.length, "note") + "." : "") + (told.stuck ? " " + many(told.stuck, "link") + " could not be updated." : "") + (unread ? " " + many(unread, "note") + " could not be checked for links." : ""), (text, path) => relinked(text, path, from, to, list, next, {})];
 }
 function active() { return document.activeElement; }
+function inView(el) { el.scrollIntoView({ block: "nearest" }); }
 function halt(e) { e.preventDefault(); }
 function rootSize(name, px) { document.documentElement.style.setProperty(name, px + "px"); }
 function rect(el) { return el.getBoundingClientRect(); }
@@ -1676,6 +1677,8 @@ function $(id) { return document.getElementById(id); }
 document.querySelectorAll("[data-i]").forEach(el => { el.prepend(icon(el.dataset.i)); }); // N570
 function tell(id, words) { $(id).textContent = words; }   // N610
 function empty(id) { $(id).replaceChildren(); }
+function noteEls(look) { return $("pin-list").querySelectorAll(look); }
+function sought() { return $("filter").value.trim().toLowerCase(); }
 function make(tag, look, words) {
 	var el = document.createElement(tag);
 	if (look) el.className = look;
@@ -1805,7 +1808,7 @@ function refreshTree(quiet) {
 		var doc = current, same = treeState === "ok" && JSON.stringify(list) === JSON.stringify(files), to;
 		function here() { return fileAt(doc.path, list); }
 		function idle() { return doc && current === doc && !doc.leaving && !moving && !beingSaved(doc.path) && !pinBusy[doc.path]; }
-		function gone() { return doc?.sha && idle() && !here() && !list.truncated && !wroteSince(doc.path, began - 3e4) && !$("pin-list").querySelector(".task-edit"); } // N509
+		function gone() { return doc?.sha && idle() && !here() && !list.truncated && !wroteSince(doc.path, began - 3e4) && !noteEls(".task-edit")[0]; } // N509
 		if (gone()) {
 			to = list.find(f => f.sha === doc.sha && !fileAt(f.path))?.path || await newPlace(doc.path, list).catch(() => null);
 			if (sequence !== treeSeq || epoch !== pinEpoch) return;
@@ -1923,7 +1926,7 @@ function cancelSearch() {
 }
 async function searchContents() {
 	cancelSearch();
-	var term = $("filter").value.trim().toLowerCase(), words = wordsOf(term);
+	var term = sought(), words = wordsOf(term);
 	if (!term) { renderTree(); return; }
 	var seq = searchSeq, epoch = pinEpoch, scope = draftKey(""), found = pathMap(), shown = 0;
 	if (!canDrag()) $("tree").focus(); // N433
@@ -1998,7 +2001,7 @@ on($("sidebar"), "keydown", e => {
 	else if (e.key === "Enter" && at < 0) searchContents();
 	else if (e.key === "Enter" && el.matches(".row") || (el.ariaExpanded || 0) === { ArrowRight: "false", ArrowLeft: "true" }[e.key]) el.click();
 	else return;
-	halt(e);
+	halt(e); showRow(active()); // N639
 });
 function renderTree() {
 	var had = active(), at = treeRows().indexOf(had);
@@ -2011,7 +2014,7 @@ function drawTree() {
 	if (searchRunning && !searchResult) return; // N475
 	$("btn-collapse").disabled = !!$("filter").value.trim(); // N246
 	tell("side-repo", configured() ? describe() : ""); // N613
-	if (searchResult && listed() && searchResult.scope === draftKey("") && searchResult.term === $("filter").value.trim().toLowerCase()) {
+	if (searchResult && listed() && searchResult.scope === draftKey("") && searchResult.term === sought()) {
 		var there = new Set(files.map(f => f.path)), hits = searchResult.hits.filter(h => there.has(h[0]) || readDraft(h[0])), n = hits.length; // N614
 		empty("tree");
 		hits.slice(0, 300).forEach(h => { $("tree").append(...hitRows(...h, wordsOf(searchResult.term))); });
@@ -2021,7 +2024,7 @@ function drawTree() {
 		return;
 	}
 	cancelSearch();
-	var host = $("tree"), term = $("filter").value.trim().toLowerCase();
+	var host = $("tree"), term = sought();
 	host.textContent = "";
 	var blobs = files.filter(isFile);
 	var made = emptyFolders(), kept = treeState === "ok" ? made.filter(p => !blobs.some(f => f.path.indexOf(p + "/") === 0)) : made;
@@ -2096,7 +2099,7 @@ function drawTree() {
 		node.files.sort((a, b) => a.name.localeCompare(b.name)).forEach(f => { host.append(fileRow(f.name, f.path, depth)); });
 	})(root, "", 0, host);
 	holdFolders();
-	if (revealPath && isOpen(revealPath) && showActiveRow()) revealPath = null;
+	if (revealPath && isOpen(revealPath) && showRow()) revealPath = null;
 }
 // N248
 var revealPath = null;
@@ -2117,8 +2120,8 @@ function revealInTree(path) {
 	if (shut.length) saveUi();
 	revealPath = path;
 }
-function showActiveRow() {
-	var tree = $("tree"), row = tree.querySelector(".row.active");
+function showRow(row = $("tree").querySelector(".row.active")) {
+	var tree = $("tree");
 	if (!row || !tree.clientHeight) return false; // N439
 	var r = rect(row), b = rect(tree), cover = 0;
 	for (var g = row.parentElement; g && g !== tree; g = g.parentElement) if (g.classList.contains("tree-group") && !g.firstElementChild.classList.contains("unheld")) cover += g.firstElementChild.offsetHeight; // N574
@@ -2422,7 +2425,7 @@ function codeLines(lines) {
 			return true;
 		}
 		[deep, rest] = inside(line, 99);
-		m = /^([ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+(?![ \t]))+)?[ \t]*(`{3,}(?!.*`)|~{3,})/.exec(rest) || ["", "", ""];
+		m = /^([ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+(?![ \t]))+)?[ \t]*(`{3,}(?!`|.*`)|~{3,})/.exec(rest) || ["", "", ""];
 		open = m[2]; at = columns(m[1] || "");
 	});
 }
@@ -2598,7 +2601,7 @@ function pickLink(i) {
 	linkRow = (i + linkNotes.length) % linkNotes.length;
 	[...linkBox.children].forEach((row, n) => { row.ariaSelected = n === linkRow; });
 	box.setAttribute("aria-controls", "link-list"); box.setAttribute("aria-activedescendant", "link-" + linkRow);
-	linkBox.children[linkRow].scrollIntoView({ block: "nearest" });
+	inView(linkBox.children[linkRow]);
 }
 function chooseLink(path) {
 	shutLinks(); takeTyped();
@@ -2706,7 +2709,7 @@ function ensureEditor() {
 	editor.on("change", (cm, change) => {
 		if (inPreview()) previewView(!!current);
 		if (!current) return;
-		$("btn-save").disabled = !unsaved();
+		saveOff();
 		if (!change || change.origin !== "setValue") {
 			current.touched = true;
 			scheduleAutosave();
@@ -2792,7 +2795,7 @@ function openLink(ref, wiki) {
 	if (treeState !== "ok") return flash("The list of notes is not loaded, so " + name + " cannot be looked up yet. Try again in a moment, or press \u21bb.", true);
 	if (files.truncated) return flash(name + " is not in the part of this large repository's list that loaded, so it cannot be created from a link. Use New note to create or open it.", true);
 	if (readOnly) return flash("There is no note called " + name + ". " + readOnly, true);
-	if (!confirm("There is no note called \u201c" + name + "\u201d yet. Create it?")) return;
+	if (!confirm("There is no note called \u201c" + target + "\u201d yet. Create it?")) return;
 	// N164
 	startNote(spelledLikeFolders(/\.md$/i.test(target) ? target : target + ".md"));
 }
@@ -2808,6 +2811,7 @@ function spelledLikeFolders(path) {
 function edited() { return editor.getValue(); }
 function dirty() { return !!(current && editor && edited() !== current.saved); }
 function unsaved() { return dirty() || !!current && !current.sha; }
+function saveOff(off = !unsaved()) { $("btn-save").disabled = off; }
 function tagNow() { return !current.sha ? "(new)" : dirty() ? "(unsaved)" : ""; }
 // N54
 function updateNoteSummary() {
@@ -2858,7 +2862,7 @@ function showNote(note, text, tag, replace) {
 	editorLock();
 	editor.clearHistory();
 	editor.refresh();
-	$("btn-save").disabled = !unsaved();
+	saveOff();
 	setCrumb(note.path, tag);
 	showDiscard(false);
 	ui.last = note.path;
@@ -2904,7 +2908,7 @@ function keptFirst() {
 var DAILY = ".obsidian/daily-notes.json", openSeq = 0, openingPath = null, begun = pathMap();
 // N561
 function turn(path) {
-	var h = document.querySelector(".held");
+	var h = $("held");
 	if (h && h.path !== path) { h.remove(); flash(""); }
 	return ++openSeq;
 }
@@ -3026,7 +3030,7 @@ function freshen(doc, read) {
 		delete pinCache[doc.path];
 		replaceText(r.text);
 		if (end) { caret(1e9); editor.scrollIntoView(null); }
-		setCrumb(doc.path); showDiscard(false); $("btn-save").disabled = true;
+		setCrumb(doc.path); showDiscard(false); saveOff(true);
 		renderPins();
 		notePinned(doc.path, r.text);
 		rememberNote(doc.path);
@@ -3096,13 +3100,13 @@ function rescueDraft(path, draft, reason) {
 }
 // N419
 function finishTask() {
-	$("pin-list").querySelector(".task-edit + button")?.click();
+	noteEls(".task-edit + button")[0]?.click();
 	keepField();
 	return current && pinBusy[current.path] && pinWriting;
 }
 // N594
 function keepField() {
-	var field = $("pin-list").querySelector(".task-edit"), mine = field?.value.trim() && field.now(), text;
+	var field = noteEls(".task-edit")[0], mine = field?.value.trim() && field.now(), text;
 	if (!mine || mine === field.was) return;
 	if (isText(text = merge3(field.was, mine, edited()))) { current.touched = true; replaceText(text); scheduleAutosave(); }
 	else keepAside(current.path, mine, mine);
@@ -3151,7 +3155,7 @@ function saveCurrent(auto) {
 	var key = draftKey(path); // N453
 	var base = doc.sha;
 	flash("Saving...");
-	$("btn-save").disabled = true;
+	saveOff(true);
 	saving = true; $("btn-save").classList.add("busy");
 	doc.pending = text;
 	doc.saveError = doc.again = "";
@@ -3186,7 +3190,7 @@ function saveCurrent(auto) {
 		if (current === doc) {
 			setCrumb(path);
 			showDiscard(false);
-			$("btn-save").disabled = !dirty();
+			saveOff(!dirty());
 			syncDraft(); // N526
 		} else try { // N67
 			var store = draftStore(), d = JSON.parse(store.getItem(key));
@@ -3202,10 +3206,10 @@ function saveCurrent(auto) {
 		flash(doc.news || (doc.merged ? MERGED : "Saved"));
 		doc.merged = 0; doc.news = "";
 	}).catch(err => {
-		$("btn-save").disabled = !unsaved();
+		saveOff();
 		doc.saveError = err.offline ? "offline" : "failed";
 		if (attempted && draftKey(path) === key) unanswered(err, path, raw);
-		if (doc.leaving < 2 && draftKey(path) === key && !readDraft(path)) try { keepDraft(path, draftWritten[key], base, doc); } catch {} // N558
+		if (doc.leaving < 2 && text !== doc.saved && draftKey(path) === key && !readDraft(path)) try { keepDraft(path, draftWritten[key], base, doc); } catch {} // N558
 		if (clashed(err, path)) {
 			return mergeTheirs(doc, key, err).catch(e => {
 				doc.merged = 0;
@@ -3265,7 +3269,7 @@ function mergeTheirs(doc, key, err) {
 		replaceText(merged);
 		if (dirty()) return saveAgain.set(doc, false);
 		doc.conflict = false; doc.merged = 0; doc.saveError = ""; // N528
-		setCrumb(doc.path); showDiscard(false); $("btn-save").disabled = true;
+		setCrumb(doc.path); showDiscard(false); saveOff(true);
 		flash("Saved");
 	});
 }
@@ -3504,7 +3508,7 @@ function dailyPath(path) {
 }
 function writeOn() {
 	if (readOnly) return;
-	var h = document.querySelector(".held");
+	var h = $("held");
 	finishTask(); previewView(false);
 	if (h?.value) {
 		current.touched = true;
@@ -3521,7 +3525,7 @@ async function todayNote() {
 	var sequence = openSeq, epoch = pinEpoch, date = new Date(), from = active(), scope = draftKey(EARLY), notice, settings, path, held = !readOnly && make("textarea", "fallback-editor held", readDraft(EARLY)?.text);
 	// N353
 	if (held) {
-		held.placeholder = held.ariaLabel = "Opening Today";
+		held.id = "held"; held.placeholder = held.ariaLabel = "Opening Today";
 		held.oninput = () => { persist(scope, { text: held.value }); };
 		$("note-content").append(held); held.focus({ preventScroll: true }); held.setSelectionRange(1e9, 1e9);
 	}
@@ -3700,7 +3704,7 @@ function startNote(path, text, daily) {
 	editor.clearHistory();
 	editor.refresh();
 	writeOn();
-	$("btn-save").disabled = false;
+	saveOff(false);
 	setCrumb(path, "(new)");
 	showDiscard(false);
 	ui.last = path; // N181
@@ -3943,7 +3947,7 @@ function parserFor(text) {
 		Object.entries(rules).forEach(([k, re]) => { if (re.source?.[0] === "^" && !re.global) (rules[k] = RegExp(re, re.flags + "y")).exec = function (s) { this.lastIndex = 0; return RegExp.prototype.exec.call(this, s); }; });
 	});
 	noteParser = noteParser || new marked.Marked({ extensions: [{
-		name: "mark", level: "inline", start: s => s.indexOf("=="),
+		name: "mark", level: "inline", start: s => s.slice(0, 5e3).indexOf("=="), // N640
 		tokenizer(s, before) {
 			var m = /==(?=[^\s=])([^]{0,2000}?[^\s=])==(?!=)/y.exec(s), last = before[before.length - 1];
 			if (m && last && /[\w=]$/.test(last.raw)) return { type: "text", raw: "==", text: "==" }; // N457
@@ -3951,7 +3955,7 @@ function parserFor(text) {
 		},
 		renderer(t) { return "<mark>" + this.parser.parseInline(t.tokens) + "</mark>"; }
 	}, {
-		name: "footref", level: "inline", start: s => s.indexOf("[^"),
+		name: "footref", level: "inline",
 		tokenizer: s => { var m = /^\[\^([^\]\s]+)\]/.exec(s); if (m && footnotes.has(m[1])) return { type: "footref", raw: m[0], id: m[1] }; },
 		renderer: t => number("r", t.id)
 	}, {
@@ -3982,15 +3986,15 @@ function previewView(show, force) {
 	var source = cached && !dirty() ? cached.text : editor ? edited() : "";
 	// N266
 	if (show && path && !cached && !dirty()) pinCache[path] = { text: source, sha: current.sha, base: current.base };
-	var is = [draftKey(path), source, readOnly, dirty(), !!pinReloading[path]], was = show && inPreview() ? drawn : [], folds = () => [...$("pin-list").querySelectorAll("details")];
+	var is = [draftKey(path), source, readOnly, dirty(), !!pinReloading[path]], was = show && inPreview() ? drawn : [], folds = () => [...noteEls("details")];
 	if (!force && is.every((x, i) => x === was[i])) return;
 	// N336
-	var same = was[0] === is[0], kept = same && keptLines(was[1].split("\n"), source.split("\n")) || [], field = same && !force && $("pin-list").querySelector(".task-edit");
+	var same = was[0] === is[0], kept = same && keptLines(was[1].split("\n"), source.split("\n")) || [], field = same && !force && noteEls(".task-edit")[0];
 	if (field && !((field.line = kept[field.line]) >= 0)) return;
 	var open = same ? folds().map(d => d.open) : [], hold = same && holdStill(was[1], source, kept);
 	drawn = show ? is : [];
 	shutLinks();
-	var seq = ++previewSeq, shown = $("pin-list").querySelectorAll("img"), had = pictures = shown.length ? [...shown] : pictures;
+	var seq = ++previewSeq, shown = noteEls("img"), had = pictures = shown.length ? [...shown] : pictures;
 	bodyClass.toggle("preview-view", show);
 	$("preview").hidden = !show;
 	$("btn-preview").ariaPressed = show;
@@ -4041,9 +4045,10 @@ function previewView(show, force) {
 		});
 		bindFootnotes(fragment);
 		calloutify(fragment);
+		fragment.normalize(); // N642
 		// N187
 		var walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT), nodes = [], node;
-		while ((node = walker.nextNode())) if (!node.parentElement || !node.parentElement.closest("pre,code,a,[data-loading]")) nodes.push(node);
+		while ((node = walker.nextNode())) if (!node.parentElement?.closest("pre,code,a,[data-loading]")) nodes.push(node);
 		nodes.forEach(node => {
 			var re = /!?\[\[([^[\]\n]+)\]\]/g, match, at = 0, parts = document.createDocumentFragment();
 			while ((match = re.exec(node.textContent))) {
@@ -4072,7 +4077,7 @@ function previewView(show, force) {
 }
 // N404
 function showMissing() {
-	$("pin-list").querySelectorAll("a").forEach(a => {
+	noteEls("a").forEach(a => {
 		if (!a.leads) return;
 		var gone = listed() && !files.truncated && !a.leads();
 		a.classList.toggle("missing", gone); a.title = gone ? "Not in this repository yet." : a.said;
@@ -4166,7 +4171,7 @@ function goTo(at, end) {
 	if (inPreview()) {
 		var hit = pieces(text, true).find(p => p[0] + p[1].length > at && p[0] < end), el = hit && hit[1].parentElement, fold;
 		while (el && (fold = el.closest("details:not([open])"))) fold.open = true;
-		if (el && (el = el.closest("h1,h2,h3,h4,h5,h6,p,li,td,th,pre,summary,blockquote"))) { at = Math.max(at, hit[0]); el.tabIndex = -1; el.focus({ preventScroll: true }); el.scrollIntoView({ block: "nearest" }); } // N638
+		if (el && (el = el.closest("h1,h2,h3,h4,h5,h6,p,li,td,th,pre,summary,blockquote"))) { at = Math.max(at, hit[0]); el.tabIndex = -1; el.focus({ preventScroll: true }); inView(el); } // N638
 	}
 	goSpot({ at: at, y: thirdDown(), text: text });
 	if (!inPreview()) { editor.focus(); caret(at); editor.scrollIntoView(); }
@@ -4311,11 +4316,10 @@ function checklistLines(source) {
 				at = end;
 			});
 		}
-		var offset = 0;
+		var offset = 0, first = 0;
 		noteParser.lexer(text).forEach(token => {
 			if (!token.raw) return;
 			if (text.slice(offset, offset + token.raw.length) !== token.raw) throw Error("Unsupported Markdown source");
-			var first = text.slice(0, offset).split("\n").length - 1;
 			if (token.type === "list") parse(token, first, 0);
 			else if (token.type === "blockquote") {
 				var inner = token.raw.replace(/\n+$/, "").split("\n").map(line => {
@@ -4325,7 +4329,7 @@ function checklistLines(source) {
 				});
 				scan(inner.join("\n"), map.slice(first, first + inner.length), depth + 1);
 			}
-			offset += token.raw.length;
+			offset += token.raw.length; first += token.raw.split("\n").length - 1;
 		});
 	}
 	try {
@@ -4461,7 +4465,7 @@ on(window, "beforeprint", () => {
 	if (!current || !editor) return;
 	document.title = withoutMd(nameOf(current.path));
 	if (!inPreview()) tell("print-text", edited());
-	foldedAway = [...$("pin-list").querySelectorAll("details:not([open])")];
+	foldedAway = [...noteEls("details:not([open])")];
 	foldedAway.forEach(d => { d.open = true; });
 });
 on(window, "afterprint", printed);
@@ -4527,7 +4531,7 @@ function linksIn(raw) {
 	all.forEach((l, i) => { if (l.wiki && !(i >= first)) { l.front = true; found[i] = l; } }); // N631
 	(function walk(t) {
 		if (!t || typeof t !== "object" || t.escaped) return;
-		var [ref, n] = (t.href || "").split(mark), text = t.type === "html" ? t.raw.replace(/<!--[^]*?(-->|$)|<(pre|code|script|style)\b[^]*?<\/\2>|<[^>]*>/gi, "") : t.type === "text" && !t.tokens && t.text;
+		var [ref, n] = (t.href || "").split(mark), text = t.type === "html" ? t.raw.replace(/<!--[^]*?(-->|$)|<(pre|code|script|style)\b[^]*?(<\/\2>|$)|<[^<>]*>/gi, "") : t.type === "text" && !t.tokens && t.text;
 		if (/^\d+Z$/.test(n)) Object.assign((comment ? held : found)[parseInt(n)] = all[parseInt(n)], { ref: ref.replace(/&amp;/g, "&"), embed: t.type === "image" });
 		if (text) text.split("%%").forEach((part, i) => {
 			if (i) { comment = !comment; held = []; }
@@ -4630,7 +4634,7 @@ function renderNoteTags(){
 	if($("tags-panel").open)renderTags();
 }
 function renderTags(){
-	var counts=pathMap();Object.keys(tagIndex).forEach(path=>{var seen=new Set();tagIndex[path].forEach(t=>{var parts=t.toLowerCase().split("/");while(parts.length){seen.add(parts.join("/"));parts.pop();}});seen.forEach(t=>{(counts[t]||(counts[t]=[])).push(path);});});
+	var counts=pathMap();Object.keys(tagIndex).forEach(path=>{var seen=new Set();tagIndex[path].forEach(t=>{var parts=t.toLowerCase().split("/",9);while(parts.length){seen.add(parts.join("/"));parts.pop();}});seen.forEach(t=>{(counts[t]||(counts[t]=[])).push(path);});}); // N643
 	empty("tag-counts");empty("tag-notes");
 	Object.keys(counts).sort().forEach(tag=>{var b=make("button", "", "#"+tag+" ("+counts[tag].length+")");b.ariaPressed = tagChoice===tag;b.onclick=()=>{tagChoice=tagChoice===tag?"":tag;renderTags();};$("tag-counts").append(b);});
 	if(tagChoice)(counts[tagChoice]||[]).forEach(path=>{var b=make("button", "", path);b.onclick=()=>{openFile(path);shutFiles();};$("tag-notes").append(b);});
@@ -4786,12 +4790,12 @@ function hideUndo() {
 	$("pin-undo").hidden = true;
 }
 // N196
-function untick(text) { return text.replace(/^((?: {0,3}> ?)*[ \t]*[-*]\s+)\[[xX]\]/gm, "$1[ ]"); }
+function untick(text) { return text.replace(/^([ \t>]*[-*]\s+)\[[xX]\]/gm, "$1[ ]"); }
 // N349
 function putBack(u, text) {
 	function back(s) { var lines = s.split("\n"); u.gone.forEach(g => { lines.splice(g.index, 0, g.line); }); return lines.join("\n"); } // N197
 	var now = untick(text) + "\n", left = untick(u.left), all = back(u.left);
-	return now.startsWith(untick(all) + "\n") ? text : now.startsWith(left.replace(/\s*$/, "") + "\n") ? back(text) : merge3(u.left, all, text);
+	return now.startsWith(untick(all) + "\n") ? text : now.startsWith(left.trimEnd() + "\n") ? back(text) : merge3(u.left, all, text);
 }
 function offerAgain(u, undoing) {
 	var text = isOpen(u.path) && (pinCache[u.path] || {}).text, now = isText(text) && putBack(u, text);
@@ -4910,6 +4914,7 @@ function sendPin(path) {
 			return saveCurrent();
 		}
 		pinReloading[path] = true;
+		if (!kept) delete unheard[path]; // N644
 		if (clashed(err)) err.message = "Not saved: " + nameOf(path) + " has changed on GitHub in the same place." + (kept ? "" : " This is the version there.");
 		if (kept) {
 			if (again = (err.offline || err.status) && readDraft(path)?.text === kept.text && tryAgain(err)) { draftWritten[draftKey(path)] = kept.text; saveAgain.set({ ...cached, path, saved: was, stale: was === 0, again }, true); }
@@ -5226,7 +5231,7 @@ function forget() {
 			editor.refresh();
 			if (typing && editor.scrollIntoView) editor.scrollIntoView(null, 40);
 			if (linkBox.isConnected) placeLinks(linkTyped.length + 2);
-			else if ($("preview").contains(active())) active().scrollIntoView({block:"nearest"});
+			else if ($("preview").contains(active())) inView(active());
 		}
 		lastHeight = vv.height;
 	}
@@ -5345,7 +5350,7 @@ $("btn-tree").onclick = () => {
 	if (wide()) { ui.sideHidden = !ui.sideHidden; saveUi(); }
 	else bodyClass.toggle("tree-open");
 	sideLayout();
-	if (current && (wide() ? !ui.sideHidden : bodyClass.contains("tree-open")) && showActiveRow()) revealPath = null; // N471
+	if (current && (wide() ? !ui.sideHidden : bodyClass.contains("tree-open")) && showRow()) revealPath = null; // N471
 };
 $("scrim").onclick = () => {
 	shutFiles();
@@ -5434,7 +5439,7 @@ async function loadRecent() {
 				text = noteBody(text);
 				var b = rows[path], r = last[path], at = r ? r.at : was.at?.[path], title = /^#{1,6}\s+(.+)$/m.exec(text);
 				b.textContent = (title ? title[1] : path) + (readDraft(path) ? " (unsaved)" : "");
-				b.append(make("small", "", path + " · " + text.replace(/^#{1,6}\s+.*$/gm, "").replace(/^\s*[-*+] \[( |x)\]/gim, (_, x) => x === " " ? "☐" : "☑").replace(/\s+/g, " ").trim().slice(0, 120) + (Number.isFinite(at) ? " · " + new Date(at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "") + (r ? " · by " + r.who : "")));
+				b.append(make("small", "", path + " · " + text.replace(/^#{1,6}\s+.*$/gm, "").replace(/^[ \t]*[-*+] \[( |x)\]/gim, (_, x) => x === " " ? "☐" : "☑").replace(/\s+/g, " ").trim().slice(0, 120) + (Number.isFinite(at) ? " · " + new Date(at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "") + (r ? " · by " + r.who : "")));
 				if (fresh.includes(path)) { b.className = "fresh"; b.lastChild.prepend(make("b", "", "New · ")); }
 			}, path => { rows[path].textContent = path + " — preview unavailable"; });
 		}));
@@ -5599,7 +5604,7 @@ function quickRender() {
 function quickSelect() {
 	[...$("quick-results").children].forEach((row, i) => { row.ariaSelected = i === quickIndex; });
 	var row = $("quick-" + quickIndex);
-	if (row) { $("quick-query").setAttribute("aria-activedescendant", row.id); row.scrollIntoView({ block: "nearest" }); }
+	if (row) { $("quick-query").setAttribute("aria-activedescendant", row.id); inView(row); }
 	else $("quick-query").removeAttribute("aria-activedescendant");
 }
 function quickChoose() {
@@ -5648,7 +5653,7 @@ on(window, "online", () => {
 	if (treeState === "failed") refreshTree(); else freshList();
 	saveCurrent(true);
 });
-on($("note-workspace"), "input", e => { var h = document.querySelector(".held"); if (h && h !== e.target) callOff(); }); // N561
+on($("note-workspace"), "input", e => { var h = $("held"); if (h && h !== e.target) callOff(); }); // N561
 on(window, "beforeunload", e => {
 	if (dirty()) { halt(e); e.returnValue = ""; }
 });

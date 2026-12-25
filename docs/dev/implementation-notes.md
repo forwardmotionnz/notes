@@ -1079,7 +1079,8 @@ A restored draft is saved only when the person chooses to.
 
 ## N196
 
-A tick is not a move: text compares with its boxes cleared.
+A tick is not a move: text compares with its boxes cleared. The signs before a box are read one by one: with "> " and ">" as two ways to
+   say the same, a line with thirty of them took half a minute, and each further one doubled it.
 
 ## N197
 
@@ -2527,7 +2528,8 @@ not what was there before a save
 
 ## N495
 
-a person called Claude is not an agent
+A person called Claude is not an agent. The name is what stands between the colon and the <, its spaces taken off afterwards: an
+   expression that left them out itself tried every way to share them out, seconds for a line of 2,500.
 
 ## N496
 
@@ -2755,7 +2757,9 @@ A save of a note that has gone meanwhile: 404, 409 and 422 are documented, not w
 
 Another tab with the same note open, done with its own words, may take the draft away in the same moment in which this one writes it
    (storage is handed from tab to tab with a few milliseconds' delay): the save of a note that has been left was then refused with "Your
-   text is kept as a draft", and there was none.
+   text is kept as a draft", and there was none. Only if there was something to save: `draftWritten` is what was typed here last, and
+   without unsaved words that is older than the ticks made since and the lines of others. Kept as a draft of the newest version, it was
+   written over all of them as soon as there was a signal again.
 
 ## N559
 
@@ -3077,3 +3081,33 @@ Without a signal, a note is shown as the list has it, from the copy on this devi
 Safari brings an element that gets the focus into view a moment later, and so went back from the words in a long paragraph to its beginning
    (https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/focus#preventscroll). It is told not to; what lies far to the right in a
    wide table is brought into view here instead, and how far down is for the next line to say.
+
+## N639
+
+Chrome as it was in 2025 (143) takes a row that gets the focus for visible when a folder held at the top of the list covers it: three rows
+   in ten were. Newer versions, and Safari, count the folders (`scroll-margin-top`), and then there is nothing to do here.
+
+## N640
+
+The library asks where the next == is at every piece of a paragraph, each time with all of the rest. So the search has an end: without
+   one, a page of links of 300 KB in one paragraph took six seconds to draw, and again at every tick and every start of the app. A
+   highlight that comes after more than 5,000 letters without any other sign stays as typed. For the numbers of footnotes there is no
+   such search: the library stops before every [ by itself.
+
+## N641
+
+One note that the library cannot read (it gives up on 2,000 quotes inside one another) must not keep all the others from being renamed.
+
+## N642
+
+Safari's engine cuts a text of more than 65,536 letters into several (https://bugs.webkit.org/show_bug.cgi?id=55898), and a link on a
+   cut stayed as typed. This joins them again.
+
+## N643
+
+A tag is counted at its first nine levels. One of 10,000 levels made a button for each, with all of its words: 100 MB on the page.
+
+## N644
+
+A tick that could not be saved is taken back and not sent again, so nothing of it waits for an answer. It used to count as sent (N593):
+   the note said "Save outcome unknown", and leaving it saved once more, which with N558 wrote an old text over GitHub's.

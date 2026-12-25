@@ -50,6 +50,7 @@ const FILES = () => ({ 'big.md': BIG, 'todo.md': '# Today\n', 'inbox.md': 'small
     contentType: 'application/json', body: JSON.stringify({ message: 'This API returns blobs up to 1 MB in size.',
       errors: [{ resource: 'Blob', field: 'data', code: 'too_large' }] }) }));
   await H.clickRow(p, 'inbox.md');
+  await p.waitForFunction(() => /1 MB/.test(document.getElementById('status').textContent), null, { timeout: 5000 }).catch(() => {});   // the note on the device shows first
   t.check('a "too large" refusal is explained, not blamed on the installation',
     /1 MB/.test(await H.status(p)) && !/installed/i.test(await H.status(p)), await H.status(p));
   await H.settle(p, 300);   // N62: the version kept on the device shows until GitHub refuses the one it has now

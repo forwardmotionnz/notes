@@ -49,7 +49,7 @@ async function useToken(p,token=TOKEN,forget=false) {
 {
   const {p,ctx,gh,pat}=await setup();
   await useToken(p); await p.waitForFunction(()=>typeof isSetUp==='function'&&isSetUp()&&treeState==='ok'&&files.length);
-  await p.evaluate(()=>openFile('a.md')); await p.waitForFunction(()=>current?.path==='a.md');
+  await p.evaluate(()=>openFile('a.md')); await p.waitForFunction(()=>current?.path==='a.md'&&!opening&&!pinScanning&&!checking&&!readActive&&!readQueue.length); await H.settle(p,300);   // the notes are on the device: only Save asks GitHub next
   pat.revoked=true;
   await H.setEditor(p,'typed after revoking\n'); await p.click('#btn-save'); await H.settle(p,600);
   t.check('a revoked or expired token signs out, saying to make a new one',/expired or been revoked/i.test(await p.textContent('#view-signin'))&&!(await p.evaluate(()=>signedIn())),await p.textContent('#signin-error'));

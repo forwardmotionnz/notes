@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-MtLoBDLPEgFn8YSzbuVgFd63cNhSiFlOqiAkimZh/vY=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-OfjSuylUPJvvEPs3rXzjHPUVYXmeuz078e86kno/iew=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -305,7 +305,7 @@ body.read-only .row-add{display:none}
 #status.err{max-width:none}
 header{flex-wrap:wrap;gap:2px;padding:4px 6px;padding-top:max(4px,env(safe-area-inset-top));min-height:52px}
 #crumb{order:0;flex:1 1 0;flex-basis:0;font-size:15.5px;margin-left:2px}
-#crumb .dir{display:none}
+#crumb .dir,body.has-note #ephemeral,.read-only #btn-pin{display:none}   /* N657 */
 header button{padding:0 8px}
 header button.ib{width:38px;min-height:38px}
 header svg.i{width:20px;height:20px}
@@ -386,6 +386,7 @@ mark{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:rgba(2
 #bar button{flex:1;flex-direction:column;gap:2px;min-height:50px;padding:0;border:0;border-radius:0;color:var(--dim);font-size:11px;--icon:20px}
 #bar button:not(:active){background:none} /* N425 */
 }
+@media (max-height:449px){.typing #note-tabs,.typing #backlinks,.typing #note-summary{display:none}}   /* N658 */
 @media (max-width:820px){#filter{font-size:16px}.task-tools>button{width:36px;min-height:36px}#btn-switcher{display:none}}
 /* N600 */
 .callout{--c:var(--c-note);margin:1em auto;padding:10px 14px;border-left:3px solid var(--c);border-radius:0 var(--radius) var(--radius) 0;background:var(--soft);background:color-mix(in srgb,var(--c) 9%,var(--bg))}
@@ -478,7 +479,7 @@ applyTheme(theme);
 		<span id="degraded" title="CodeMirror did not load, so syntax highlighting is off. Editing and saving work normally.">plain</span>
 		<span id="readonly" title="">read-only</span>
 		<span id="ephemeral" title="Session only: you are not remembered on this computer and will be signed out when the browser closes.">session</span>
-		<span id="status"></span>
+		<span id="status" role="status"></span>
 		<button id="btn-discard" hidden title="Throw away your unsaved changes and load the version on GitHub">Discard</button>
 		<button id="btn-copy" hidden title="Save your version as a new note beside it, and load the version on GitHub">Save as copy</button>
 		<button id="btn-save" aria-label="Save" title="Save now (Ctrl/Cmd+S); notes also save when you pause" disabled><i class="dot" aria-hidden="true"></i><span class="to-save">Save</span><span class="saved" aria-hidden="true">Saved</span><span class="saving" aria-hidden="true">Saving…</span></button>
@@ -566,7 +567,7 @@ applyTheme(theme);
 </dialog>
 <dialog id="history" aria-labelledby="history-title"><h2 id="history-title">History</h2><p id="history-status" role="status"></p><div id="history-list"></div><button id="history-close">Close</button></dialog>
 <dialog id="outline" aria-labelledby="outline-title"><h2 id="outline-title">Headings</h2><div id="outline-list"></div><p id="outline-status" role="status"></p><button id="outline-close">Close</button></dialog>
-<dialog id="settings">
+<dialog id="settings" aria-label="Padgit">
 	<!-- N601 -->
 	<div id="view-signin">
 		<div class="dlg-body">
@@ -628,7 +629,7 @@ applyTheme(theme);
 					<div class="who-sub">Signed in with GitHub</div>
 				</div>
 			</div>
-			<p id="repos-loading" hidden>Looking for your repositories…</p>
+			<p id="repos-loading" tabindex="-1" autofocus hidden>Looking for your repositories…</p>
 			<p id="repos-failed" class="note err" hidden><span id="repos-failed-text"></span>
 				<button id="f-retry">Try again</button></p>
 			<div id="firstrun" hidden>
@@ -808,9 +809,10 @@ function load(key, fallback) {
 		return raw ? Object.assign({}, fallback, JSON.parse(raw)) : fallback;
 	} catch { return fallback; }
 }
+function stored() { return load(CFG_KEY, {}); }
 // N5
 function persist(key, val) {
-	if (DEMO || otherSignIn() || key !== CFG_KEY && !(signedIn() && load(CFG_KEY, {}).token)) return; // N334
+	if (DEMO || otherSignIn() || key !== CFG_KEY && !(signedIn() && stored().token)) return; // N334
 	try {
 		(tabOnly ? sessionStorage : localStorage).setItem(key, JSON.stringify(val));
 		var other = tabOnly ? localStorage : sessionStorage;
@@ -839,7 +841,7 @@ function dropDraft(path, text) { // N562
 }
 // N334
 function keepDraft(path, text, sha, from) { // N559
-	if (!DEMO && (otherSignIn() || !load(CFG_KEY, {}).token)) return;
+	if (!DEMO && (otherSignIn() || !stored().token)) return;
 	var key = keyOf(path), was = readDraft(path), sent = [unheard[path], inflight?.key === key && inflight.raw, pinActive[path]?.raw].flat().filter(raw => raw?.length < 2e5); // N645
 	if (was && was.text !== text && was.text !== draftKept[key]) keepAside(path, was.text, draftKept[key]);
 	draftStore().setItem(key, JSON.stringify({ text, sha, at: Date.now(), ...sent[0] && { sent }, ...!sha && from && !from.stale && { was: from.was ?? from.saved, daily: from.daily } }));
@@ -919,7 +921,7 @@ var kept = cfg.token && [cfg.who], starting; // N344, N422
 function saveCfg() {
 	if (!signedIn() || otherSignIn()) return;
 	persist(CFG_KEY, cfg);
-	var s = load(CFG_KEY, {});
+	var s = stored();
 	kept = s.token && [s.who];
 }
 // N8
@@ -1026,12 +1028,12 @@ function applyTokens(t) {
 // N110
 function takeTokens() {
 	if (otherSignIn()) return startAgain();
-	var stored = load(CFG_KEY, {});
-	if (stored.token && stored.token !== cfg.token) {
-		cfg.token = stored.token;
-		cfg.refresh = stored.refresh || "";
-		cfg.expires = stored.expires || 0;
-		cfg.pat = !!stored.pat;
+	var s = stored();
+	if (s.token && s.token !== cfg.token) {
+		cfg.token = s.token;
+		cfg.refresh = s.refresh || "";
+		cfg.expires = s.expires || 0;
+		cfg.pat = !!s.pat;
 		return true;
 	}
 	return false;
@@ -1104,18 +1106,19 @@ function currentToken() {
 function signedOutError() { return failure("Signed out. Sign in again to continue.", { status: 401, signedOut: true }); }
 // N22
 function signOutLocally(spent) {
-	var stored = load(CFG_KEY, {});
-	if (stored.refresh ? stored.refresh === spent : stored.token === cfg.token) forgetStored(CFG_KEY);
+	var { refresh, token } = stored();
+	keepField(); // N653
+	if (refresh ? refresh === spent : token === cfg.token) forgetStored(CFG_KEY);
 	resetReads();
 	dropTokens();
 }
 function dropTokens() { cfg.token = cfg.refresh = ""; cfg.expires = 0; kept = false; }
 // N344
-function otherSignIn() { var s = load(CFG_KEY, {}); return !DEMO && (kept ? !s.token || s.who !== kept[0] : !signedIn() && !!s.token); }
+function otherSignIn() { var s = stored(); return !DEMO && (kept ? !s.token || s.who !== kept[0] : !signedIn() && !!s.token); }
 function startAgain() {
 	if (starting) return;
 	starting = true;
-	var s = load(CFG_KEY, {}), over = kept && (s.token ? s.login !== cfg.login : !load(UI_KEY, 0)); // N426
+	var s = stored(), over = kept && (s.token ? s.login !== cfg.login : !load(UI_KEY, 0)); // N426
 	dropTokens(); era++; current = null;
 	if (over) history.replaceState(null, "", redirectUri()); // N491
 	location.reload();
@@ -1386,7 +1389,7 @@ function whoOf(c) {
 	for (var [line, name] of msg.matchAll(/^co-authored-by:([^<\n]*)<[^>\n]*>/gim)) if (AGENT.test(name) && AGENT_MAIL.test(line)) return name.trim();
 	if (a.type === "Bot" || /\[bot\]$/.test(a.login)) return String(a.login).replace(/\[bot\]$/, "");
 	if (a.login && a.login === cfg.login) return "you";
-	return a.login || c?.commit?.author?.name || "someone";
+	return a.login || (c?.commit?.author?.name || "").replace(/^you$/i, "") || "someone";
 }
 var changedIn = pathMap(); // N496
 async function recentChanges(live) {
@@ -1544,7 +1547,7 @@ async function readNote(path) {
 // N322
 var COPY = "padgit-notes", copyBox = null, copied = new Set(), copyOn = false, KEPT = " These are the notes kept on this device.";
 function copyWanted() { try { return !localStorage.getItem("notes.nocopy"); } catch { return false; } }
-function mayCopy() { return !DEMO && !tabOnly && signedIn() && copyWanted() && load(CFG_KEY, {}).token === cfg.token; }
+function mayCopy() { return !DEMO && !tabOnly && signedIn() && copyWanted() && stored().token === cfg.token; }
 // N323
 function openCopy() {
 	var mine = copyBox = Promise.race([caches.open(COPY).then(async box => {
@@ -2275,8 +2278,7 @@ async function uploadImage(file, dropAt) {
 		if (!file?.size || file.size > MAX_BYTES) throw Error("Choose an image up to 1 MB.");
 		var bin = binaryOf(new Uint8Array(await file.arrayBuffer())), ext = pictureType(bin).replace("jpeg", "jpg");
 		if (!ext) throw Error("Choose a PNG, JPEG, GIF or WebP image.");
-		var config = await readFile(".obsidian/app.json"), settings = config.sha ? JSON.parse(config.text) : {};
-		if (!isObject(settings)) throw Error("Invalid Obsidian attachment settings.");
+		var CONF = ".obsidian/app.json", config = await readFile(CONF), settings = config.sha ? settingsIn(CONF, config) : {};
 		var folder = imageFolder(settings.attachmentFolderPath,path);
 		destination = inFolder(folder, "image-" + random(12) + "." + ext);
 		if (!here()) return;
@@ -2334,6 +2336,8 @@ function imageDropOffset(e) {
 function imageEvent(e) {
 	var transfer=e.clipboardData||e.dataTransfer, picked=transfer&&[...transfer.files||[]];
 	if(!picked||!picked.length)return;
+	// N659
+	if (e.clipboardData?.getData("text/plain") && new DOMParser().parseFromString(e.clipboardData.getData("text/html"), "text/html").body.textContent.trim()) return;
 	halt(e);e.stopPropagation();
 	if(picked.length!==1)return flash("Add one image at a time.",true);
 	uploadImage(picked[0],e.type==="drop"?imageDropOffset(e):undefined);
@@ -2855,6 +2859,7 @@ function setCrumb(path, tag) {
 	$("crumb").replaceChildren(make("span", "dir", path.replace(/[^/]+$/, "")), make("span", "name", nameOf(path)), pin); // N522
 	if (tag) $("crumb").append(make("span", "tag", tag));
 }
+function sayWhere() { $("crumb").replaceChildren(make("span", "", describe())); }
 // N394
 function showNote(note, text, tag, replace) {
 	ensureEditor();
@@ -2880,7 +2885,7 @@ function shutNote() {
 	setLock();
 	showDiscard(false);
 	$("btn-save").disabled = $("btn-rename").hidden = $("btn-delete").hidden = $("btn-download").hidden = true;
-	tell("crumb", describe());
+	sayWhere();
 	showHome();
 }
 // N395
@@ -3375,7 +3380,8 @@ function merge3(base, mine, theirs, both) {
 // N177
 async function saveCopy() {
 	var doc = current, err;
-	if (!doc || !doc.conflict || saving || moving) return;
+	if (!doc || !doc.conflict || moving) return;
+	if (saving) return flash("Something else is still being saved. Press Save as copy again in a moment.", true);
 	var text = edited(), raw = rawFor(text, doc.base), to = doc.copy ||= copyName(doc.path, "my copy"), made = "Your version is saved as " + to;
 	flash("Saving your version as " + to + "...");
 	moving = true;
@@ -3541,7 +3547,10 @@ async function todayNote() {
 	// N353
 	if (held) {
 		held.id = "held"; held.placeholder = held.ariaLabel = "Opening Today";
-		held.oninput = () => { held.value ? persist(scope, { text: held.value }) : dropDraft(EARLY); };
+		held.oninput = () => {
+			held.value ? persist(scope, { text: held.value }) : dropDraft(EARLY);
+			if ((readDraft(EARLY)?.text || "") !== held.value) flash("This browser has no room to keep these words. Stay here until Today is open.", true); // N660
+		};
 		$("note-content").append(held); held.focus({ preventScroll: true }); held.setSelectionRange(1e9, 1e9);
 	}
 	function here() { return sequence === openSeq && epoch === era && signedIn(); }
@@ -3554,8 +3563,7 @@ async function todayNote() {
 	}
 	async function find() {
 		var file = await read(DAILY), name;
-		settings = file.sha ? JSON.parse(file.text) : { folder: "Daily" };
-		if (!isObject(settings)) throw Error("Daily note settings are not a JSON object.");
+		settings = file.sha ? settingsIn(DAILY, file) : { folder: "Daily" };
 		startsFrom(settings, describe());
 		var format = settings.format || "YYYY-MM-DD", folder = settings.folder ?? "";
 		if (!isText(format)) throw Error("Daily note date format must be text.");
@@ -3594,8 +3602,9 @@ async function todayNote() {
 	} catch (err) {
 		if (here()) flash("Today could not open. " + (err.message || "Could not reach GitHub.") + " Press Today to retry.", true);
 	} finally {
+		var early = readDraft(EARLY)?.text, typed = held ? held.isConnected && held.value : early;
+		if (typed) $("status").append(readOnly || typed !== early ? " You had typed: " + typed : " What you typed is kept.");
 		if (held?.isConnected) {
-			if (readDraft(EARLY)) $("status").append(" What you typed is kept.");
 			if (held === active()) from.focus();
 			held.remove();
 		}
@@ -3607,6 +3616,11 @@ function dailyLabel() {
 	var on = !!current && dailyRepo === describe() && dailyTemplate === current.path.slice(0, -3);
 	$("btn-daily").lastChild.textContent = on ? "Stop using for new daily notes" : "Use for new daily notes";
 	return on;
+}
+function settingsIn(path, file) {
+	try { var found = JSON.parse(file.text); } catch {}
+	if (!isObject(found)) throw Error(path + " has a mistake in it. Correct it in Obsidian or on GitHub.");
+	return found;
 }
 function startsFrom(settings, repo) {
 	dailyTemplate = isText(settings.template) ? settings.template.replace(/\.md$/i, "") : ""; dailyRepo = repo;
@@ -4216,7 +4230,7 @@ function keepSpot(leaving) {
 	if (!current || !editor || !signedIn()) return;
 	var old = ui.spots || {}, spots = ui.spots = {}, top = inPreview() && $("preview").scrollTop <= 0;
 	tabPaths().forEach(p => { spots[keyOf(p)] = p !== current.path ? old[keyOf(p)] : top ? 0 : spotNow().at; });
-	if (leaving && load(CFG_KEY, {}).token === cfg.token) persist(UI_KEY, Object.assign(load(UI_KEY, ui), { spots: spots }));
+	if (leaving && stored().token === cfg.token) persist(UI_KEY, Object.assign(load(UI_KEY, ui), { spots: spots }));
 }
 // N270
 var CALLOUTS = { note: "note", info: "note", todo: "note", abstract: "abstract", summary: "abstract", tldr: "abstract",
@@ -4981,7 +4995,7 @@ async function signInWithToken() {
 		var u = await fetchUser(token), repos = await listRepos(token);
 		if (!repos.length) return no("This token cannot reach any repository. On GitHub, give it your notes repository, then try again.");
 		tabOnly = $("f-session-in").checked;
-		if (u.login !== cfg.login) { cfg.owner = cfg.repo = cfg.branch = ""; cfg.pins = ["todo.md"]; } // N649
+		if (u.login !== cfg.login) { current = null; cfg.owner = cfg.repo = cfg.branch = ""; cfg.pins = ["todo.md"]; } // N649
 		Object.assign(cfg, { token, refresh: "", expires: 0, pat: true, who: random(9) });
 		setUser(u); $("f-pat").value = "";
 		location.replace(redirectUri());
@@ -5064,6 +5078,7 @@ function loadRepoList() {
 		if (!choice) sel.append(new Option("Choose a repository", ""));
 		repos.forEach((r, i) => { sel.append(new Option(r.full + (r.private ? "" : "  (public)"), i, false, r.full === choice)); }); // N636
 		sel.disabled = false;
+		if (!isSetUp()) sel.focus(); // N656
 		repoPicked();
 		// N133
 		if (!isSetUp() && repos.length === 1 && repos[0].private) saveSettings();
@@ -5161,14 +5176,14 @@ function showPointed(newRepo, told) {
 		resetTags();
 	}
 	if (current) setCrumb(current.path, tagNow());
-	else tell("crumb", describe());
+	else sayWhere();
 	drawPinTabs();
 	drawPins();
 	refreshTree().then(() => { if (newRepo) openRoute(); });
 }
 // N92
 function followSettings() {
-	var s = load(CFG_KEY, {});
+	var s = stored();
 	cfg.login = s.login || cfg.login;
 	if (!s.owner || !s.repo || !s.branch) return;
 	var pins = Array.isArray(s.pins) ? s.pins : cfg.pins, pinsChanged = JSON.stringify(pins) !== JSON.stringify(cfg.pins), newRepo;
@@ -5689,7 +5704,7 @@ function start() {
 		openSettings();
 		return;
 	}
-	tell("crumb", describe());
+	sayWhere();
 	drawPins();
 	var opened = false, asked = openSeq;
 	function open() {

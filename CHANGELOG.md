@@ -161,6 +161,12 @@ in the [development ledger](docs/dev/MVP.md)).
 - While **Save as copy** is on its way, another note can be opened and written in, and a double tap no longer ends with the copy "exists already". If the answer is lost, the copy that is there counts, and no second one is made. After **Discard**, nothing can be typed until the other version is there; it used to vanish with what was thrown away.
 - Notes with words that are not saved yet always stand in **Recent** and on Home, marked *(unsaved)*, also with their tab closed or many notes later.
 - The buttons for lists, headings and quotes leave the cursor at the end of the line, to write on. The line used to stay selected, so the next key replaced it. They turn one kind of list into another too; a number or a tick box used to be put in front of the bullet.
+- Words half typed in a task's field are kept when your sign-in ends at that moment: they are in the note, unsaved, once you have signed in again.
+- Cells copied in a spreadsheet, or words copied in a word processor, are pasted as words. Padgit used to upload the picture of them that comes along.
+- On a phone, the *read-only* badge and a long repository name no longer lie over one another or run under the Settings button, and with the phone on its side and its keyboard up there is room for three lines to write in; there was none.
+- The first dialog after signing in no longer starts on **Sign out**, so pressing Enter does not ask whether to sign out. A screen reader reads out the messages at the top.
+- A change made by somebody whose git name is "you" is no longer taken for one of your own.
+- When Today cannot open, words you had typed for it are shown if they cannot be kept, and a mistake in Obsidian's settings for daily notes or attachments is named by its file.
 - Renaming a note in one tab while another is saving it is no conflict any more, and the same box ticked on two devices no longer makes a commit with nothing in it.
 - In Safari, long notes show and tick about thirty times faster: 100 KB took 1.8 seconds to draw, at every tick again, and now takes 0.06.
 - In Safari, turning a phone, or making a window wider or narrower, no longer leaves the header half in the layout it had before.

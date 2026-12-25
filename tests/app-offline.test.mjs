@@ -10,9 +10,12 @@ const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8'
 const WATCH = `let puts = 0; const answered = [], put = Cache.prototype.put, respond = FetchEvent.prototype.respondWith; addEventListener("message", e => e.source.postMessage({ puts, answered }));
 Cache.prototype.put = function (...a) { puts++; return put.apply(this, a); }; FetchEvent.prototype.respondWith = function (r) { answered.push(this.request.url); return respond.call(this, r); };\n`;
 /* now: how the site answers: 'ok', 'gone' (not at all, as without a signal), 'slow' (once let go), 'half' (the page begins, and stops there), 'cut' (it begins,
-   and the connection breaks), or a number (that error). libs: the same for the
+   and the connection breaks), 'end' (the same, but the site did not say how much there is, so no browser can tell), or a number (that error). libs: the same for the
    libraries, or a function of the path that gives an answer or nothing. sw: put before sw.js, or 404. asked: what was asked for; own: by sw.js itself. */
+// One answer for each connection: when one that is used again is gone, the network part of Playwright's WebKit for Linux falls over now and then
+// (seen here in 11 of 20 runs side by side, and in none of 10 like this), and all it kept goes with it.
 const site = {}; H.setSite(async (req, res) => {
+  res.setHeader('Connection', 'close');
   const path = new URL(req.url, H.APP()).pathname, lib = path.startsWith('/libs/'), say = (status, contentType, body, headers) => { res.writeHead(status, { 'Content-Type': contentType, ...headers }); res.end(body); return true; };
   site.asked.push({ path, lib, own: req.headers['sec-fetch-dest'] === 'empty', from: req.headers.referer || '' });
   if ((lib ? site.libs : site.now) === 'gone') { req.socket.destroy(); return true; }
@@ -20,6 +23,7 @@ const site = {}; H.setSite(async (req, res) => {
   if (lib) { const a = typeof site.libs === 'function' && site.libs(path) || H.library(path); return say(a.status || 200, a.contentType || 'application/javascript', a.body, { 'access-control-allow-origin': '*' }); }
   if (typeof site.now === 'number') return say(site.now, 'text/html', '<title>The site says no</title>'); if (site.now === 'slow') await site.gate;
   if (['half', 'cut'].includes(site.now) && path === '/notes/') { const page = near(read('index.html')); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(page) }); res.write(page.slice(0, 120000)); if (site.now === 'cut') setTimeout(() => req.socket.destroy(), 300); return true; }
+  if (site.now === 'end' && path === '/notes/') { req.socket.end('HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n' + near(read('index.html')).slice(0, 120000)); return true; }
   if (path.endsWith('/sw.js')) return site.sw === 404 ? say(404, 'text/plain', 'no') : say(200, 'text/javascript', WATCH + site.sw + near(read('sw.js'))); return false;
 });
 const version = n => H.setPageEdit(html => near(html.replace('<title>Padgit', `<title>Padgit ${n}`))), title = p => p.title();
@@ -54,7 +58,7 @@ const opened = (p, path) => p.waitForFunction(path => current?.path === path && 
   // A slow answer: the page kept here after three seconds; what arrives later is for the next time.
   let go; site.gate = new Promise(r => { go = r; }); site.now = 'slow'; version(3); const began = Date.now(); await p.reload({ timeout: 9000, waitUntil: 'commit' }).catch(() => {}); await list(p); const took = Date.now() - began;   // not "load": Safari's engine waits with that for the manifest, which is slow too
   t.check('a site that does not answer is waited for three seconds, no longer', await title(p) === 'Padgit 2' && took > 2500 && took < 6500, `${await title(p)} ${took}`); go(); t.check('and what it said then is kept for the next time', await ready(p, 'Padgit 3')); site.now = 'gone'; await p.reload(); t.check('(it is)', await title(p) === 'Padgit 3', await title(p));
-  for (const [now, words] of [['half', 'stops in the middle of the page'], ['cut', 'breaks off in the middle of it']]) { site.now = now; await p.reload({ timeout: 9000, waitUntil: 'commit' }).catch(() => {}); await list(p).catch(() => {}); t.check(`a connection that ${words}: the page kept here, whole`, await title(p) === 'Padgit 3' && await p.evaluate(() => !!window.cfg && treeState === 'ok').catch(() => false), await title(p).catch(e => e.message)); }
+  for (const [now, words] of [['half', 'stops in the middle of the page'], ['cut', 'breaks off in the middle of it'], ['end', 'breaks off, and the browser cannot tell']]) { site.now = now; await p.reload({ timeout: 9000, waitUntil: 'commit' }).catch(() => {}); await list(p).catch(() => {}); t.check(`a connection that ${words}: the page kept here, whole`, await title(p) === 'Padgit 3' && await p.evaluate(() => !!window.cfg && treeState === 'ok').catch(() => false), await title(p).catch(e => e.message)); }
   site.now = 503; await p.reload(); t.check('a site in trouble: the page kept here', await title(p) === 'Padgit 3', await title(p)); site.now = 404; await p.reload(); t.check('one that is no longer there says so', await title(p) === 'The site says no', await title(p));
   site.now = 'ok'; await p.reload(); await list(p); t.check('neither was kept', await ready(p, 'Padgit 3')); await c.close();
 }

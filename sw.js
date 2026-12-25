@@ -13,11 +13,14 @@ const CDN = "https://cdnjs.cloudflare.com/";
 
 const kept = url => caches.match(url, { cacheName: NAME }).catch(() => {}); // a store that cannot be read is an empty one
 
+/* Not all of the page: a connection broke off in the middle, and no browser can always tell. */
+const cut = page => page.includes(CDN) && !page.trimEnd().endsWith("</html>");
+
 /* The page as the site has it now, with all it needs, in place of the one before. */
 async function keep(answer) {
 	const page = await answer.text(), box = await caches.open(NAME);
 	const needs = new Map([...page.matchAll(RegExp('"(' + CDN + '[^"\\s]+)"(?: integrity="([^"]+)")?', "g"))].map(m => [m[1], m[2]]));
-	if (!needs.size) return; // not the app: an error, a notice
+	if (!needs.size || cut(page)) return; // not the app: an error, a notice; or not all of it
 	await Promise.all([...needs].map(async ([url, integrity]) => {
 		if (!await box.match(url)) await box.put(url, await fetch(url, { integrity, referrerPolicy: "no-referrer" }));
 	}));
@@ -29,7 +32,7 @@ async function keep(answer) {
 
 /* What the site answers, so that a new version is there at once; the page kept here if there is no answer, or not all of it, in 3 seconds. */
 async function newest(net) {
-	const whole = net.then(async answer => { await answer.clone().arrayBuffer(); return answer; });
+	const whole = net.then(async answer => cut(await answer.clone().text()) ? null : answer);
 	const late = new Promise(done => { setTimeout(done, 3000); }).then(() => kept(HOME)).then(page => page || net);
 	const answer = await Promise.race([whole, late]).catch(() => null);
 	return answer && answer.status < 500 ? answer : await kept(HOME) || net;

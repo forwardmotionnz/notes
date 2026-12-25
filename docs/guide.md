@@ -581,6 +581,7 @@ last one leads to the home screen.
 ## Adding images
 
 Use **Image** above the editor, paste an image, or drop one into the text.
+Cells or words copied in a spreadsheet or a word processor go in as words.
 PNG, JPEG, GIF and WebP files are supported, one at a time. A photo or
 screenshot over 1 MB is made smaller in your browser before upload (a PNG
 stays a PNG if it fits, otherwise it becomes a JPEG) and the status says so;

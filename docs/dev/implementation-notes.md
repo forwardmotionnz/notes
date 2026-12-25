@@ -3149,7 +3149,8 @@ The copy may be there although no answer said so. If it is this text, all is wel
 On a shared computer somebody else may sign in with a token over the open page: with a repository of their own, and without the pins of
    the one before, whose unsaved words were on the screen, one press of Discard from being gone. They stay kept in this browser for that
    person (Sign out deletes them, and asks first). Until it is known whose token it is, it is handed to the two requests that ask, and
-   nothing else on the page uses it.
+   nothing else on the page uses it. The page then starts again, and is put away for a moment, which saves (N214): there is no open note
+   any more then, or its words would go out with the wrong person's token.
 
 ## N650
 
@@ -3170,7 +3171,7 @@ A note chosen in a list takes the focus as well: the list has gone, and the focu
 ## N653
 
 Edit waits for a tick that is on its way. If somebody writes into a task meanwhile, those words go into the note first: the field goes
-   with the Preview.
+   with the Preview. So they do when a sign-in ends with a field open: a moment later nothing can be kept under that person's name.
 
 ## N654
 
@@ -3181,3 +3182,28 @@ GitHub's answers can be some seconds behind: it shows the text from before a sav
 
 Two devices, or two tabs, have begun the same day, and both wrote in the same place: nobody is asked, and both go in, line by line, theirs
    first. A line that was written on in stays whole. An empty line at the end of theirs would stand between the two, so it goes.
+
+## N656
+
+The dialog opens before the list of repositories is there, when all it has to press is Sign out: the focus went there, stayed, and Enter
+   asked whether to sign out. It waits on the words that say what is going on, and goes to the list as soon as there is one.
+
+## N657
+
+A narrow header has no room for everything beside the note's name. "Session" can wait for Home; a star cannot be set where nothing can
+   be written.
+
+## N658
+
+A phone on its side with its keyboard up shows about 190 pixels of the page, and this left 12 of them for writing. Now it is three lines.
+   Whether it is saved stands in the header as well.
+
+## N659
+
+Word processors and spreadsheets put a picture of what was copied beside the words, and the words are what is wanted. A picture copied
+   from a page comes with HTML too, but with no words in it; a picture file comes with its name as text, but no HTML.
+
+## N660
+
+The field that takes words before Today is open is all there is of them if the browser has no room. If Today then cannot open, or only
+   be read, they are shown in the message, to copy.

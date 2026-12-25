@@ -1,7 +1,7 @@
 /* Words that are not saved yet: where somebody finds them again, that they go on by themselves after a tick, and that the next person on a
    shared computer neither sees nor sends them (the last fresh review of saving and signing in, 2026-12-24). */
 import * as H from './harness.mjs';
-import { tab, device, hold, noSignal, API, PHONE, said, text, path, footer, until, at, go, drafts, none, type, saved, putting, reading, fails, killed, signal, scenes } from './saving.mjs';
+import { tab, device, hold, noSignal, API, PHONE, said, text, path, footer, until, at, go, drafts, none, type, saved, putting, reading, fails, killed, signal, scenes, FILES } from './saving.mjs';
 const t = H.suite('unsaved-words'); await H.start();
 const J = JSON.stringify, scene = scenes(t), repo = (who, name) => ({ owner: { login: who }, name, full_name: who + '/' + name, default_branch: 'main', private: true });
 
@@ -23,6 +23,11 @@ await scene('Words in both, and one saves', async () => {   // the first one's s
   const { gh, c, p: a } = await device({ 'Plan.md': '# Plan\n\n', 'B.md': '# B\n' }); await go(a, 'Plan.md'); await H.settle(a, 200); const b = await tab(c); await go(b, 'Plan.md'); await H.settle(b, 200); for (const p of [a, b]) await p.evaluate(() => { AUTOSAVE_MS = 1e6; });
   await type(a, 'FIRST paragraph.'); await a.waitForTimeout(300); await type(b, 'SECOND paragraph.'); await b.waitForTimeout(300); const was = await drafts(a), put = await hold(c, putting); await a.evaluate(() => { saveNow(); }); await until(a, () => put.n > 0); await a.waitForTimeout(300); const then = await drafts(a), told = await said(a); put.free(); await saved(a);
   t.check('two tabs with words in the same note, and one of them saves: the words of the other stay where they are, and nothing is set aside for it once more', /SECOND/.test(was['Plan.md']) && Object.keys(was).length === 2 && J(then) === J(was) && !/kept as/.test(told) && /FIRST/.test(gh.files['Plan.md']), J([was, then, told, gh.files['Plan.md']])); await c.close();
+});
+await scene('The other tab\u2019s words, and the place of the copy', async () => {   // review of 05eb95a, 2026-12-25
+  const { gh, c, p: a } = await device({ 'Plan.md': '# Plan\n\n', 'B.md': '# B\n' }), cut = await noSignal(c); cut.back(); await go(a, 'Plan.md'); const b = await tab(c); await go(b, 'Plan.md'); await H.settle(b, 200); cut.lost(); await type(a, 'FIRST'); await a.waitForTimeout(300); await go(a, 'B.md'); await type(b, 'second'); await b.waitForTimeout(300); const aside = J(await drafts(b));
+  cut.back(); await signal(b); await until(b, () => /second/.test(gh.files['Plan.md'])); await saved(b); await go(a, 'Plan.md'); await until(a, async () => /second/.test(await text(a))); cut.lost(); await type(b, '\nthird'); await b.waitForTimeout(300); await type(a, '\nfourth'); await a.waitForTimeout(400); const kept = J(await drafts(a));
+  t.check('words kept beside the note are not written over by the next ones, once their tab has opened the note anew', /FIRST/.test(aside) && ['FIRST', 'third', 'fourth'].every(w => kept.includes(w)), J([aside, kept])); await c.close();
 });
 await scene('Another repository and back', async () => {
   const { gh, c, p } = await device({ 'B.md': '# B\n' }, { gh: { repos: [repo('roldaof', 'obsidian-vault'), repo('roldaof', 'team-notes')] }, before: (c, gh) => { gh.history[0].files = {}; } }), choose = async name => { if (!await H.dialogOpen(p)) await p.click('#btn-settings'); await p.waitForSelector('#f-save:not([disabled])'); await p.selectOption('#f-repo', { label: 'roldaof/' + name }); await p.click('#f-save'); await p.waitForFunction(name => cfg.repo === name && !document.getElementById('settings').open && treeState === 'ok', name); };
@@ -69,4 +74,14 @@ for (const who of ['the same person', 'somebody else']) await scene('A task half
   await p.evaluate(() => { const was = setUser; window.setUser = u => { was(u); if (cfg.login === 'mia') { finishTask(); saveNow(true); } }; }); await p.click('#pat summary'); await p.fill('#f-pat', MIA); await p.click('#f-pat-go'); await until(p, () => p.evaluate(() => cfg.owner === 'mia' && treeState === 'ok').catch(() => false)); await H.settle(p, 400);
   const kept = await p.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('notes.draft')).map(([k, v]) => [k, JSON.parse(v).text]))); t.check('and if somebody else signs in there: kept for the one who typed them, and under no other name', J(kept) === J({ 'notes.draft.v1:ann/notes@main:Diary.md': '# Diary\n\n- [ ] call the doctor\n' }), J(kept)); t.check('nor sent with the new token', sent.length > 0 && sent.every(x => /^(GET|OPTIONS)/.test(x)), J(sent)); await c.close();
 });
+/* ===== words of the visit before, taken out in one stroke (review of 05eb95a, 2026-12-25) ===== */
+await scene('Restored words, taken out in one stroke', async () => {
+  const { c, p } = await device(FILES, PHONE), cut = await noSignal(c); await go(p, 'A.md'); await type(p, 'a silly remark'); await until(p, async () => /remark/.test((await drafts(p))['A.md'] || '')); await killed(p); cut.back(); const q = await tab(c); await go(q, 'A.md'); const back = await text(q); await H.setEditor(q, FILES['A.md']); await q.waitForTimeout(300); const left = await drafts(q); await go(q, 'B.md'); await go(q, 'A.md');
+  t.check('restored words that are taken out in one stroke do not come back', /remark/.test(back) && none(left) && await text(q) === FILES['A.md'] && !/Restored/.test(await said(q)), J([back, left, await text(q), await said(q)])); await c.close();
+});
+await scene('Restored words, taken out in one tab and gone on with in another', async () => {
+  const { c, p } = await device(FILES), cut = await noSignal(c); await go(p, 'A.md'); await type(p, 'one'); await until(p, async () => /one/.test((await drafts(p))['A.md'] || '')); await killed(p); cut.back(); const a = await tab(c), b = await tab(c); await go(a, 'A.md'); await go(b, 'A.md'); cut.lost(); await type(a, ' and two'); await until(a, async () => /two/.test((await drafts(a))['A.md'] || '')); await H.setEditor(b, FILES['A.md']); await b.waitForTimeout(300);
+  t.check('but not if another tab has written on in them since: those are kept', Object.values(await drafts(a)).some(x => x.endsWith('one and two')), J([await drafts(a), await said(b)])); await c.close();
+});
+
 await H.stop(); t.finish();

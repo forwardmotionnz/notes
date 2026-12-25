@@ -49,6 +49,26 @@ for (const way of ['the note left', 'Enter, then the note left']) { // A tick ha
   t.check('the storage is full and there is no signal: a note with words in a task\'s field is not left', await path(p) === 'Jobs.md' && (await text(p)).includes(PAINT) && why === 'Save this note first: its local draft could not be kept.', JSON.stringify([await path(p), await text(p), why])); cut.back(); await signal(p); t.check('and they are saved when the signal is back', await until(p, () => gh.files['Jobs.md'].includes(PAINT)), JSON.stringify([gh.files, await said(p)])); await c.close();
 }
 
+/* ===== two tasks reworded, the second tapped before the first one was saved (review of 05eb95a, 2026-12-25) ===== */
+const J = JSON.stringify, VAN = 'book the van for Friday', BOTH = JOBS.replace('buy paint', PAINT).replace('book the van', VAN), next = p => p.locator('.task-text', { hasText: 'book the van' }).click();
+const one = p => p.evaluate(() => [[...document.querySelectorAll('#pin-list .task-edit')].map(x => x.value).join('|'), document.activeElement?.className === 'task-edit', [...document.querySelectorAll('#pin-list .task-text')].map(x => x.textContent.trim()).join('|')].join(' / '));
+const fill = (p, words) => p.locator('.task-edit:focus').fill(words, { timeout: 3000 }).catch(() => {});
+for (const way of ['a third one is ticked', 'an agent writes in the note', 'Home is pressed', 'the answer to the first save is lost, and another note opened']) {
+  const { gh, c, p } = await jobs('Jobs.md', PHONE), lost = await lose(c, putting); if (/lost/.test(way)) lost.next(1); await field(p); await next(p); const then = await one(p); await fill(p, VAN); let want = BOTH;
+  if (/ticked/.test(way)) { await H.tick(p, 'ring the shop'); want = want.replace('[ ] ring', '[x] ring'); }
+  if (/agent/.test(way)) { await until(p, () => gh.files['Jobs.md'].includes(PAINT)); await saved(p); edits(gh, 'Jobs.md', x => x + '- [ ] call Ana\n'); want += '- [ ] call Ana\n'; await p.evaluate(async () => { listedAt = 0; await refreshTree(true); }); await until(p, () => p.evaluate(() => /call Ana/.test(document.getElementById('pin-list').textContent))); }
+  if (/Home/.test(way)) await p.evaluate(() => { goHome(); }); if (/another/.test(way)) await go(p, 'B.md'); if (/ticked|agent/.test(way)) await p.locator('.task-edit').last().press('Enter');
+  t.check(`the words of a second task are tapped while the first one is still being reworded (${way}): the first is saved, and only the second is open`, then === `book the van / true / ring the shop|${PAINT}`, then);
+  t.check('and the words of both are on GitHub', await until(p, () => gh.files['Jobs.md'] === want), J([gh.files['Jobs.md'], await drafts(p), await said(p)])); await saved(p); t.check('nothing is left over', none(await drafts(p)), J(await drafts(p))); await c.close();
+}
+for (const words of ['buy paint', '']) { // Tapped, and nothing written, or all of it taken out: as Cancel does.
+  const { gh, c, p } = await jobs(); await field(p); await fill(p, words); await next(p); await H.settle(p, 200); t.check(`the first one was left ${words ? 'as it was' : 'empty'}: it is closed, and nothing is saved`, await one(p) === 'book the van / true / ring the shop|buy paint' && gh.files['Jobs.md'] === JOBS && !commits(gh).length, J([await one(p), gh.files['Jobs.md'], commits(gh)])); await c.close();
+}
+{ // It cannot be saved: an agent has changed that very task.
+  const { gh, c, p } = await jobs(); await field(p); edits(gh, 'Jobs.md', x => x.replace('buy paint', 'buy paint (blue)')); await p.click('#btn-refresh'); await saved(p); await next(p);
+  t.check('the first one cannot be saved: it stays open, says why, and the second is not opened', await one(p) === `${PAINT} / true / ring the shop|book the van` && /Not saved: the task you are writing has changed on GitHub/.test(await said(p)), J([await one(p), await said(p)])); await c.close();
+}
+
 /* ===== tried again, whatever becomes of the note meanwhile ===== */
 const two = async (files = {}, opts) => { const d = await device({ 'A.md': '# A\n\n', 'B.md': '# B\n', ...files }, opts); await go(d.p, 'B.md'); await go(d.p, 'A.md'); await H.settle(d.p, 200); return d; };
 { // The note is left with its second save still to come, and that one fails.

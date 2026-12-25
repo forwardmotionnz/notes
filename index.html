@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-OfjSuylUPJvvEPs3rXzjHPUVYXmeuz078e86kno/iew=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-++ZSTgMdeIXPVTLVQIVZetKmMC4hvXrbWzsW5YkZEMk=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -842,7 +842,8 @@ function dropDraft(path, text) { // N562
 // N334
 function keepDraft(path, text, sha, from) { // N559
 	if (!DEMO && (otherSignIn() || !stored().token)) return;
-	var key = keyOf(path), was = readDraft(path), sent = [unheard[path], inflight?.key === key && inflight.raw, pinActive[path]?.raw].flat().filter(raw => raw?.length < 2e5); // N645
+	var key = keyOf(path), was = readDraft(path), room = 2e5; // N645, N663
+	var sent = [...new Set([unheard[path], inflight?.key === key && inflight.raw, pinActive[path]?.raw].flat().reverse())].filter(raw => raw && (room -= raw.length) > 0).reverse();
 	if (was && was.text !== text && was.text !== draftKept[key]) keepAside(path, was.text, draftKept[key]);
 	draftStore().setItem(key, JSON.stringify({ text, sha, at: Date.now(), ...sent[0] && { sent }, ...!sha && from && !from.stale && { was: from.was ?? from.saved, daily: from.daily } }));
 	draftKept[key] = text;
@@ -862,7 +863,7 @@ function copyName(path, what, mine) {
 // N7
 function syncDraft() {
 	if (!current || !signedIn()) return;
-	var d = !dirty() && readDraft(current.path), own = d && [ownDraft[keyOf(current.path)], current.saved, d.was].includes(d.text);
+	var d = !dirty() && readDraft(current.path), own = d && [ownDraft[keyOf(current.path)], current.saved, current.kept, d.was].includes(d.text);
 	if (!dirty() && (current.sha || d && !own)) {
 		// N107
 		if (own) dropDraft(current.path);
@@ -1108,7 +1109,8 @@ function signedOutError() { return failure("Signed out. Sign in again to continu
 function signOutLocally(spent) {
 	var { refresh, token } = stored();
 	keepField(); // N653
-	if (refresh ? refresh === spent : token === cfg.token) forgetStored(CFG_KEY);
+	if (tabOnly) try { sessionStorage.setItem(CFG_KEY, "{}"); } catch {} // N370
+	else if (refresh ? refresh === spent : token === cfg.token) forgetStored(CFG_KEY);
 	resetReads();
 	dropTokens();
 }
@@ -1136,8 +1138,8 @@ on(window, "storage", e => {
 });
 // N23
 var API = "https://api.github.com", apiRetryAt = 0, allowance = Infinity; // N493
-function unanswered(err, path, raw) { if (!err.status || err.status >= 500) (unheard[path] ||= []).push(raw); else if (!clashed(err)) delete unheard[path]; } // N593
-function clashed(err, path) { return (err.status === 409 || err.status === 422) && !err.writeBlocked && (err.asked || delete written[path]); } // N329
+function unanswered(err, path, raw) { if (!err.status || err.status >= 500) unheard[path] = [...new Set(unheard[path]).add(raw)].slice(-20); else if (!clashed(err)) delete unheard[path]; } // N593, N663
+function clashed(err, path) { return (err.status === 409 || err.status === 422) && !err.writeBlocked && (err.asked || unheard[path] || delete written[path]); } // N329
 function rateLimitError() {
 	return failure("GitHub is limiting requests. Wait " + Math.max(1, Math.ceil((apiRetryAt - Date.now()) / 1000)) + " seconds, then try again.", { status: 429 });
 }
@@ -1418,7 +1420,7 @@ function putFile(path, message, content, sha) {
 function writeFile(path, text, sha) {
 	var epoch = era;
 	return putFile(path, (sha ? "Update " : "Create ") + path, toBase64(text), sha).then(made => {
-		if (epoch === era) { keepText(made, text); wrote(path, made); } // N497
+		if (epoch === era) { keepText(made, text); wrote(path, made, false, sha || undefined); } // N497
 		return { sha: made };
 	}, async err => {
 		if (err.status === 404 && sha && !(await readFile(path)).sha) err.status = 409; // N557
@@ -1584,12 +1586,14 @@ function setSha(path, sha) {
 }
 // N329
 var written = pathMap();
-function wrote(path, sha, told) {
+function wrote(path, sha, told, before) {
 	delete begun[path]; if (!told) delete unheard[path];
-	written[path] = { sha: sha, at: Date.now(), was: [fileAt(path)?.sha].concat(wroteSince(path, Date.now() - 3e4) ? written[path].was : []) }; setSha(path, sha);
+	written[path] = { sha: sha, at: Date.now(), was: [fileAt(path)?.sha, before].concat(wroteSince(path, Date.now() - 3e4) ? written[path].was : []) }; setSha(path, sha);
 	if (moveChannel && !told) moveChannel.postMessage({ kind: "saved", repo: describe(), path: path, sha: sha }); // N499
 }
 function wroteSince(path, since) { return written[path]?.at >= since; }
+// N667
+function late(path) { return wroteSince(path, Date.now() - 3e4) && failure("GitHub does not show your last save yet. Try again in half a minute.", { status: 500 }); }
 function behind(path, sha) { return wroteSince(path, Date.now() - 3e4) && written[path].was.includes(sha); } // N500
 // N324
 var readCache = new Map(), readBytes = 0, NOTE_READ_MAX = 16 * 1024 * 1024;
@@ -2918,7 +2922,11 @@ function turn(path) {
 	if (h && h.path !== path) { h.remove(); flash(""); }
 	return ++openSeq;
 }
-function callOff() { turn(""); opening = null; if (current) current.leaving = false; flash(""); }
+function callOff() {
+	turn(""); opening = null;
+	if (current) { current.leaving = false; setLock(); }
+	flash("");
+}
 // N476
 function openThen(path, act) {
 	var open = isOpen(path) && !opening || openFile(path), n = openSeq;
@@ -2982,11 +2990,11 @@ function openFile(path, discarding, navigating) {
 		readView(false);
 		var draft = readDraft(path), blank = draft && draft.text === draft.was, was = draft && !draft.sha && (draft.daily || draft.sent || !r.sha) ? draft.was : null, spot = tabPaths().includes(path) && ui.spots && +ui.spots[keyOf(path)] || .5;
 		if (draft && (draft.text === r.text || blank && r.sha)) { dropDraft(path); draft = null; }
-		if (!draft) delete unheard[path];
-		else if ((unheard[path] ||= draft.sent || draft.daily && !blank && [draft.text])?.includes?.(rawFor(r.text, r.base))) draft.sha = r.sha; // N593
+		if (!draft) { delete unheard[path]; delete draftKept[keyOf(path)]; } // N418
+		else if ((unheard[path] ||= draft.sent || (draft.daily && !blank ? [draft.text] : undefined))?.includes(rawFor(r.text, r.base))) draft.sha = r.sha; // N593
 		if (!pinBusy[path]) delete pinCache[path]; // N450
 		// N58
-		if (draft) showNote({ path: path, sha: r.sha && draft.sha || null, saved: was ?? (r.sha ? r.text : "\u0000"), base: r.base, daily: draft.daily, stale: was == null && r.sha && draft.sha !== r.sha, touched: draft.text === ownDraft[keyOf(path)] && (!draft.sha || !!r.sha) },
+		if (draft) showNote({ path: path, kept: draft.text, sha: r.sha && draft.sha || null, saved: was ?? (r.sha ? r.text : "\u0000"), base: r.base, daily: draft.daily, stale: was == null && r.sha && draft.sha !== r.sha, touched: draft.text === ownDraft[keyOf(path)] && (!draft.sha || !!r.sha) },
 			draft.text, r.sha ? "(unsaved draft)" : blank ? "(new)" : "(new, unsaved draft)", navigating);
 		else showNote({ path: path, sha: r.sha, saved: r.text, base: r.base }, r.text, "", navigating);
 		if (blank) draft = null;
@@ -3171,11 +3179,12 @@ function saveNow(auto) {
 	var attempted = false;
 	// N64
 	var ready = unheard[path] ? readFile(path).then(async r => {
+		if (keyOf(path) !== key) return; // write() says so
 		if (r.sha && r.text === raw) { wrote(path, r.sha); return r; }
 		if (unheard[path].includes(r.text)) onGitHub(doc, noteOf(r)); // N525
 		else {
-			var to = !r.sha && !doc.sha && await newPlace(path, await listTree());
-			if (to) { doc.news = movedTo(path, to); followMove(path, to); }
+			var to = !r.sha && !doc.sha && await newPlace(path, null, unheard[path]);
+			if (to && current === doc) { doc.news = movedTo(path, to); followMove(path, to); }
 			if (to || r.sha !== doc.sha) throw failure("The file changed since the last save.", { status: 409 });
 		}
 	}, err => {
@@ -3184,8 +3193,7 @@ function saveNow(auto) {
 		throw err;
 	}) : null;
 	function write() {
-		// N172
-		if (keyOf(path) !== key) throw Error("The repository changed before retrying. Reopen the draft in its original repository and try again. If a conflict appears, copy your text before using Discard.");
+		if (keyOf(path) !== key) throw 0; // N172
 		attempted = true;
 		return writeFile(path, raw, doc.sha);
 	}
@@ -3214,16 +3222,19 @@ function saveNow(auto) {
 		doc.merged = 0; doc.news = "";
 	}).catch(err => {
 		saveOff();
+		if (elsewhere()) return;
 		doc.saveError = err.offline ? "offline" : "failed";
-		if (attempted && keyOf(path) === key) unanswered(err, path, raw);
-		if (doc.leaving < 2 && text !== doc.saved && keyOf(doc.path) === key && !readDraft(path)) try { keepDraft(path, ownDraft[key], base, doc); } catch {} // N558
+		if (attempted) unanswered(err, path, raw);
+		if (doc.leaving < 2 && text !== doc.saved && doc.path === path && !readDraft(path)) try { keepDraft(path, ownDraft[key], base, doc); } catch {} // N558
 		if (clashed(err, path)) {
 			return mergeTheirs(doc, key, err).catch(e => {
 				doc.merged = 0;
-				if (doc.path !== path && keyOf(path) === key) return saveAgain.set(doc, auto); // N598
+				if (elsewhere()) return;
+				if (doc.path !== path) return saveAgain.set(doc, auto); // N598
 				if (e === err && doc.sha) { // N420
-					flash(nameOf(path) + " is no longer there. Looking for where it went...");
-					refreshTree(true).then(() => { if (doc.path === path) { doc.again = tryAgain({}); saveAgain.set(doc, true); } });
+					flash("Looking for " + nameOf(path) + " on GitHub...");
+					delete written[path]; // N329
+					refreshTree(true).then(() => wait(doc.looks = 2 * doc.looks || 1500)).then(() => { if (doc.path === path) { saveAgain.set(doc, true); saveWaiting(true); } });
 					return;
 				}
 				if (e && (e === err || (doc.again = tryAgain(e)) || e.signedOut)) return fail(e);
@@ -3248,6 +3259,8 @@ function saveNow(auto) {
 	});
 	inflight = { key, done, raw };
 	if (readDraft(path)?.text === text) syncDraft(); // N645
+	// N669
+	function elsewhere() { return keyOf(path) !== key && !flash("Not saved: " + path + " in " + key.slice(DRAFT_PREFIX.length).split("@")[0] + ". Your text is kept there as a draft.", true); }
 }
 // N417
 async function saveWaiting(back) {
@@ -3260,8 +3273,8 @@ async function saveWaiting(back) {
 function oldText(sha) { return readBlob(sha).then(b => noteOf({ text: fromBase64(b.content) }).text); }
 // N125
 async function mergeTheirs(doc, key, err) {
-	if (doc.merged > 3 || doc.stale && !doc.sha) throw 0;
-	if (doc.merged) await wait(999); // N654
+	if (doc.merged > 3 || doc.stale && !doc.sha) throw late(doc.path) || 0;
+	if (doc.merged) await wait(doc.merged * 700); // N654
 	// N347
 	var r = await readNote(doc.path), old = doc.stale && await oldText(doc.sha);
 	if (keyOf(doc.path) !== key) throw 0;
@@ -3285,15 +3298,24 @@ async function mergeTheirs(doc, key, err) {
 // N348
 // N560
 function together(path, was, mine, theirs, begun) {
-	var [a, b] = [mine, theirs].sort((a, b) => a.length - b.length), kept = (a, b) => keptLines(a, b) || [], lines = x => x.split("\n").filter(Boolean), g = lines(theirs);
+	var [a, b] = [mine, theirs].sort((a, b) => a.length - b.length), sent = (unheard[path] || []).map(plainText);
 	// N645
-	was = [...(unheard[path] || []).map(plainText), mine].reduce((was, text) => {
-		var o = lines(was), t = lines(text), there = kept(o, g), left = kept(o, t), from = new Set(there), came = kept(g, t).filter((at, i) => at >= 0 && !from.has(i));
-		return (came.length || t.length < o.length) && new Set([-1, ...left, ...came]).size > t.length && left.every((at, i) => at >= 0 || !(there[i] >= 0)) ? text : was;
-	}, was);
+	sent.forEach(text => { if (contained(was, text, theirs) || contained(was, text, theirs, untick) || merge3(was, text, theirs) === theirs) was = text; });
 	// N646
-	return b.startsWith(a) && (was === "\u0000" || a.startsWith(was)) ? b : merge3(was, mine, theirs, begun && was !== "\u0000");
+	if (a !== was && b.startsWith(a) && (was === "\u0000" || a.startsWith(was))) {
+		var at = a.lastIndexOf("\n") + 1, line = a.slice(at);
+		if (a === b || (a === theirs ? !line || !wordless(line) : b[a.length] === "\n" || !line && was === "\u0000" || !wordless(line) && !/^[\p{L}\p{N}]{2}/u.test(b.slice(a.length - 1)) && sent.includes(a))) return b;
+		return theirs.replace(/\n?$/, "\n") + mine.slice(at); // N662
+	}
+	return merge3(was, mine, theirs, begun && was !== "\u0000");
 }
+// N665
+function contained(was, text, theirs, as) {
+	var [o, t, g] = [was, text, theirs].map(x => (as ? as(x) : x).split("\n").filter(Boolean)), kept = (a, b) => keptLines(a, b) || [];
+	var there = kept(o, g), left = kept(o, t), from = new Set(there), came = kept(g, t).filter((at, i) => at >= 0 && !from.has(i));
+	return came.some(at => !as || !wordless(t[at])) && new Set([-1, ...left, ...came]).size > t.length && left.every((at, k) => at >= 0 || !(there[k] >= 0));
+}
+function wordless(text) { return text.split("\n").every(l => !l.replace(/^[\s>]+/, "").replace(ITEM, "").replace(/^#+/, "").trim()); }
 function sendRest(doc) {
 	var path = doc.path, d = readDraft(path);
 	if (!d || d.text === doc.saved || d.text !== ownDraft[keyOf(path)] || pinBusy[path]) return false;
@@ -3319,6 +3341,7 @@ function moved(at, old, text) {
 function replaceText(text, undo) {
 	if (text === edited()) return syncDraft();
 	var to = moved(caret(), edited(), text), spot = !inPreview() && spotNow();
+	if (/^(\n|$)/.test(edited().slice(caret()))) to += /^.*/.exec(text.slice(to))[0].length; // N664
 	editor.setValue(text);
 	if (!undo) editor.clearHistory();
 	caret(to);
@@ -3347,8 +3370,8 @@ function keptLines(o, x, most) {
 }
 // N175
 function merge3(base, mine, theirs, both) {
-	if (mine === theirs) return mine;
-	var o = base.split("\n"), n = o.length, a = side(mine), b = side(theirs), out = "", i, j;
+	if (mine === theirs || base === theirs) return mine;
+	var o = base.split("\n"), n = o.length, w = o.flatMap(l => ["", l + "\n"]).concat(""), a = side(mine), b = side(theirs), out = "", i, j;
 	if (!a || !b) return null;
 	// N398
 	function side(text) {
@@ -3357,24 +3380,33 @@ function merge3(base, mine, theirs, both) {
 			if (i < n && m[i] < 0) continue;
 			var put = x.slice(at, at = i < n ? m[i] : x.length).map(l => l + "\n"), even = put.length === i - p, all = put.join("");
 			for (var k = p; k < i; k++) s.push(even || !all && k === p ? "" : [], even ? put[k - p] : k > p ? "" : all);
-			s.push(p === i ? all : even || !all ? "" : [], was(2 * i + 1));
+			s.push(p === i ? all : even || !all ? "" : [], w[2 * i + 1]);
 			p = i + 1; at++;
 		}
 		return m && s;
 	}
-	function was(k) { return k % 2 ? o[k >> 1] + "\n" : ""; }
 	// N176
 	for (i = 0; i < n; i = j) {
 		var da = false, db = false;
-		for (j = i; j < n && o[j] === o[i]; j++) { da = da || a[2 * j + 1] !== was(2 * j + 1); db = db || b[2 * j + 1] !== was(2 * j + 1); }
+		for (j = i; j < n && o[j] === o[i]; j++) { da = da || a[2 * j + 1] !== w[2 * j + 1]; db = db || b[2 * j + 1] !== w[2 * j + 1]; }
 		if (j - i > 1 && da && db && !both) return null;
 	}
-	for (i = 0; i <= 2 * n; i++) {
-		if (a[i] === was(i)) out += b[i];
-		else if (b[i] === was(i) || a[i] + "" === b[i] + "") out += a[i];
-		else if (both) out += (b[i] + "").replace(/\n\n$/, "\n") + a[i]; // N655
-		else return null;
+	// N666
+	for (i = 0; i <= 2 * n; i = j) {
+		for (j = i; j <= 2 * n && (a[j] !== w[j] || b[j] !== w[j]); j++);
+		if (i === j) { out += w[j++]; continue; }
+		var [x, y, z] = [a, b, w].map(s => s.slice(i, j).join(""));
+		if (has(x, y)) { out += y; continue; }
+		if (has(y, x)) { out += x; continue; }
+		for (; i < j; i++) {
+			if (a[i] === w[i]) out += b[i];
+			else if (b[i] === w[i] || a[i] + "" === b[i] + "") out += a[i];
+			else if (both || isText(a[i]) && isText(b[i]) && wordless(w[i]) && (wordless(a[i]) || wordless(b[i]))) // N655, N662
+				out += (b[i] + "").replace(/\n\n$/, "\n") + (a[i] + "").split("\n").filter(l => !l || !y.split("\n").includes(l) || !untick(z).split("\n").includes(untick(l))).join("\n");
+			else return null;
+		}
 	}
+	function has(x, y) { return x.split("\n").length >= z.split("\n").length && contained(z, x, y); }
 	return out.slice(0, -1);
 }
 // N177
@@ -3603,7 +3635,7 @@ async function todayNote() {
 		if (here()) flash("Today could not open. " + (err.message || "Could not reach GitHub.") + " Press Today to retry.", true);
 	} finally {
 		var early = readDraft(EARLY)?.text, typed = held ? held.isConnected && held.value : early;
-		if (typed) $("status").append(readOnly || typed !== early ? " You had typed: " + typed : " What you typed is kept.");
+		if (typed) $("status").append(readOnly || typed !== early ? " First copy what you had typed: " + typed : " What you typed is kept.");
 		if (held?.isConnected) {
 			if (held === active()) from.focus();
 			held.remove();
@@ -3798,7 +3830,7 @@ function carry(maps, from, to) { maps.forEach(m => { if (from in m) { m[to] = m[
 function movedTo(path, to) { return nameOf(path) + " was moved on GitHub: it is now " + to + "."; }
 // N70
 function followMove(from, to) {
-	wrote(to, (fileAt(from) || fileAt(to) || {}).sha, true); delete written[from];
+	wrote(to, (fileAt(from) || fileAt(to) || {}).sha, true); written[to].was = []; delete written[from]; // N329
 	carry([tagIndex, pinFound, pinSeen, unheard].concat(pinBusy[from] || pinBusy[to] ? [] : pinCache), from, to); drawTags();
 	// N480
 	var d = readDraft(from), open = isOpen(from), key = keyOf(to), mine = [ownDraft, draftKept];
@@ -4018,7 +4050,7 @@ function readView(show, force) {
 	var is = [keyOf(path), source, readOnly, dirty(), !!pinReading[path]], was = show && inPreview() ? drawn : [], folds = () => [...noteEls("details")];
 	if (!force && is.every((x, i) => x === was[i])) return;
 	// N336
-	var same = was[0] === is[0], kept = same && keptLines(was[1].split("\n"), source.split("\n")) || [], field = same && !force && noteEls(".task-edit")[0];
+	var same = was[0] === is[0], kept = same && keptLines(was[1].split("\n"), source.split("\n")) || [], field = same && (force ? force.now && force : noteEls(".task-edit")[0]); // N668
 	if (field && !((field.line = kept[field.line]) >= 0)) return;
 	var open = same ? folds().map(d => d.open) : [], hold = same && holdStill(was[1], source, kept);
 	drawn = show ? is : [];
@@ -4411,7 +4443,7 @@ function bindChecklist(source, path, marker, count, field) {
 		if (!text.textContent.trim()) text.textContent = task.text;
 		lab.append(box); row.append(lab, text, tools); li.prepend(row);
 		task.edit = was => {
-			var input = make("input", "task-edit"); input.value = was ? was.value : task.text; input.line = task.index; input.ariaLabel = "Task text"; input.was = source;
+			var other = !was && noteEls(".task-edit")[0], input = make("input", "task-edit"); input.value = was ? was.value : task.text; input.line = task.index; input.ariaLabel = "Task text"; input.was = source;
 			input.now = () => { var lines = source.split("\n"); lines[task.index] = task.line.slice(0, task.line.length - task.text.length) + input.value; return lines.join("\n"); };
 			var done = button("Save task text", "Save", () => {
 				if (!input.value.trim()) return;
@@ -4421,7 +4453,13 @@ function bindChecklist(source, path, marker, count, field) {
 			});
 			input.onkeydown = e => { if (e.isComposing) return; if (e.key === "Enter") { halt(e); done.click(); } if (e.key === "Escape") readView(true, true); };
 			row.replaceChildren(input, done, button("Cancel editing task", "Cancel", () => { readView(true, true); }));
-			if (was) input.setSelectionRange(was.selectionStart, was.selectionEnd); else input.focus();
+			if (was) return input.setSelectionRange(was.selectionStart, was.selectionEnd);
+			input.focus();
+			// N668
+			if (!other) return;
+			if (!other.value.trim() || other.now() === other.was) return readView(true, input);
+			other.nextSibling.click();
+			if (other.className) { row.replaceChildren(lab, text, tools); other.focus(); }
 		};
 		function move(direction) {
 			var siblings = tasks.filter(t => t.list === list), at = siblings.indexOf(task), other = siblings[at + direction];
@@ -4820,7 +4858,7 @@ function hideUndo() {
 	$("pin-undo").hidden = true;
 }
 // N196
-function untick(text) { return text.replace(/^([ \t>]*[-*]\s+)\[[xX]\]/gm, "$1[ ]"); }
+function untick(text) { return text.replace(/^([ \t>]*([-*+]|\d+[.)])\s+)\[[xX]\]/gm, "$1[ ]"); }
 // N349
 function putBack(u, text) {
 	function back(s) { var lines = s.split("\n"); u.gone.forEach(g => { lines.splice(g.index, 0, g.line); }); return lines.join("\n"); } // N197
@@ -4903,9 +4941,10 @@ function sendPin(path) {
 		job.tries = (job.tries || 0) + 1;
 		if (era === epoch) unanswered(err, path, job.raw);
 		// N335
-		if (clashed(err, path) && job.tries < 5 && era === epoch) return wait(job.tries > 2 && 999).then(() => readNote(path)).then(async r => {
+		if (clashed(err, path) && job.tries < 5 && era === epoch) return wait(~-job.tries * 700).then(() => readNote(path)).then(async r => {
+			if (era !== epoch) throw 0;
 			if (!r.sha && (sha || unheard[path])) { // N420
-				var to = await newPlace(path, await listTree());
+				var to = await newPlace(path, null, !sha && unheard[path]);
 				while (pinBusy[to] || beingSaved(to)) await wait(99); // N480
 				if (era !== epoch) throw 0;
 				if (to) {
@@ -4918,6 +4957,7 @@ function sendPin(path) {
 			var mine = pinCache[path], next = pinNext[path], was = mine.was === 0 ? await oldText(sha) : mine.was, text = era === epoch && isText(was) && (r.sha ? together(path, was, mine.text, r.text, !mine.sha) : (err.status === 409 || unheard[path]) && mine.text), raw = isText(text) && rawFor(text, r.base);
 			if (!raw || overLimit(raw)) throw 0;
 			job.mixed ||= r.sha && r.text !== was && !unheard[path]?.includes(rawFor(r.text, r.base));
+			if (r.sha !== mine.sha) delete unheard[path]; // N654
 			job.raw = raw; job.text = text; job.there = text === r.text && r;
 			if (next) { job.onFail = job.onFail.concat(next.onFail); job.recovery = job.recovery || next.recovery; }
 			if (job.recovery) keep(mine.text, text, r.sha);
@@ -4926,13 +4966,13 @@ function sendPin(path) {
 			takeOpen(path, r);
 			drawPins();
 		}).then(() => sendPin(path), e => giveUp(e || err));
-		return giveUp(err);
+		return giveUp(clashed(err, path) && late(path) || err);
 	});
 	// N478
 	function keep(text, now, sha) { var d = readDraft(path); if (!d || d.text === text) try { keepDraft(path, now, sha, d); } catch {} }
 	function giveUp(err) {
 		// N200
-		if (era !== epoch) { fail(err); return; }
+		if (era !== epoch) return void (err.message && fail(err));
 		var waiting = pinNext[path], kept = waiting?.recovery ? waiting : job.recovery && job, cached = pinCache[path], was = cached?.was, text, failed = job.onFail.concat(waiting?.onFail || []), again, began = Date.now();
 		delete pinNext[path];
 		delete pinBusy[path];
@@ -4981,7 +5021,7 @@ function showSignIn(message, info) {
 	$("why-setup").hidden = filledIn();
 	$("why-csp").hidden = !filledIn() || brokerAllowed();
 	$("f-session-in").checked = tabOnly;
-	[["signin-info", info], ["signin-error", message]].forEach(([id, words]) => { $(id).hidden = !words; tell(id, words || ""); }); // N547
+	if (message || info || !$("settings").open) [["signin-info", info], ["signin-error", message]].forEach(([id, words]) => { $(id).hidden = !words; tell(id, words || ""); }); // N547
 	openDialog("settings");
 }
 // N635
@@ -5501,10 +5541,16 @@ async function lastCommits(most, path) {
 	return commits;
 }
 // N358
-async function newPlace(path, list) {
-	var [last] = await lastCommits(1, path), changed = last ? await commitFiles(last.sha, () => true) : [], to = movedBy(last, changed, path);
+async function newPlace(path, list, sent) {
+	if (repoEmpty) return ""; // N661
+	var [last] = await lastCommits(1, path), changed = last ? await commitFiles(last.sha, () => true) : [], to = movedBy(last, changed, path), was;
 	whole(!last || to || changed.some(f => f.filename === path && f.status === "removed")); // N590
-	return to && !fileAt(to, list) ? newPlace(to, list) : to;
+	// N661
+	if (to && sent) {
+		was = await readAt(path, last.parents?.[0]?.sha);
+		if (!sent.some(raw => toBase64(raw) === was?.content.replace(/\s/g, ""))) return "";
+	}
+	return to && !fileAt(to, list ||= await listTree()) ? newPlace(to, list) : to;
 }
 function madeAt(c) { return Date.parse(c.commit?.committer?.date); }
 function movedBy(commit, changed, path) {

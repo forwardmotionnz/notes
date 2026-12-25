@@ -1,8 +1,8 @@
 /* What the second fresh review of signing in found, 2026-12-24: a tab with "Forget me" beside one that is remembered, a browser that
    keeps nothing, coming back from GitHub's page, and iOS 15. */
 import * as H from './harness.mjs';
-import { tab, device, hold, noSignal, API, BROKER, PHONE, said, text, footer, until, at, go, drafts, type, quick, saved, putting } from './saving.mjs';
-const t = H.suite('signin-review'); await H.start();
+import { tab, device, hold, noSignal, API, BROKER, PHONE, said, text, path, footer, until, at, go, drafts, type, quick, saved, putting } from './saving.mjs';
+const t = H.suite('signin-review'), J = JSON.stringify; await H.start();
 const signedIn = p => p.evaluate(() => signedIn()), again = p => until(p, async () => !await p.isDisabled('#f-signin'), 5000), why = p => p.textContent('#signin-error');
 
 /* ===== a tab signed in with "Forget me", and one beside it that is remembered ===== */
@@ -11,6 +11,12 @@ for (const what of ['stars a note', 'renews its sign-in']) {
   const { gh, c, a, b } = await both(); await go(b, 'B.md'); await H.settle(b, 200); if (what === 'stars a note') { await b.click('#btn-pin'); await until(b, () => /pinned: true/.test(gh.files['B.md'])); } else await b.evaluate(() => { cfg.expires = Date.now() - 1000; listedAt = 0; return refreshTree(true); }); await saved(b); await a.waitForTimeout(500);
   t.check(`a tab with "Forget me" ${what}: the remembered one beside it stays signed in`, await signedIn(a) && await a.evaluate(() => window.before === true && !!JSON.parse(localStorage.getItem('notes.config.v2') || '{}').token), JSON.stringify(await a.evaluate(() => [Object.keys(localStorage), window.before])));
   await type(a, 'words'); t.check('and goes on saving', await until(a, () => /words/.test(gh.files['A.md'])), JSON.stringify([gh.files, await said(a)])); await c.close();
+}
+{ // It runs out there: the remembered one has nothing to do with that. Nor does that tab become somebody else's: what was typed in it would be gone from the screen.
+  const { gh, c, a, b } = await both(); await go(b, 'B.md'); await H.settle(b, 200); gh.refresh.get(await b.evaluate(() => cfg.refresh)).used = true; await b.evaluate(() => { cfg.expires = Date.now() - 1000; }); await type(b, 'half a thought'); await b.waitForSelector('#view-signin:not([hidden])'); await a.waitForTimeout(700);
+  t.check('a tab with "Forget me" runs out: the remembered one beside it stays signed in', await signedIn(a) && await a.evaluate(() => window.before === true && !!JSON.parse(localStorage.getItem('notes.config.v2') || '{}').token), J(await a.evaluate(() => [Object.keys(localStorage), window.before, signedIn()])));
+  await type(a, 'words'); await until(a, () => /words/.test(gh.files['A.md'])); await saved(a); await a.evaluate(() => { cfg.expires = Date.now() - 1000; listedAt = 0; return refreshTree(true); }); await b.waitForTimeout(600); await b.evaluate(() => { dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); }); await b.waitForTimeout(400);
+  t.check('and the tab that ran out waits at the sign-in, with what was typed in it', !await signedIn(b) && await path(b) === 'B.md' && /half a thought/.test(await text(b)) && await b.isVisible('#view-signin') && await b.isChecked('#f-session-in'), J(await b.evaluate(() => [signedIn(), current?.path, current && edited(), Object.keys(sessionStorage)]))); await c.close();
 }
 { // Sign out there names what it takes away here.
   const { c, a, b } = await both(); await c.route(API, r => putting(r.request()) ? r.abort() : r.fallback()); await type(a, 'words not saved'); await until(a, async () => /not saved/.test(Object.values(await drafts(a)).join())); const asked = []; b.on('dialog', d => asked.push(d.message())); await b.click('#btn-settings'); await Promise.all([b.waitForNavigation(), b.click('#f-forget')]);
@@ -40,6 +46,20 @@ const AUTHORIZE = 'https://github.com/login/oauth/authorize**';
 { // A browser set to keep nothing for this site.
   const gh = H.fakeGitHub(), c = await H.context(gh); await c.addInitScript(() => { for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new DOMException('The operation is insecure.', 'SecurityError'); } }); }); const p = await H.page(c); await p.waitForSelector('#f-signin:not([disabled])'); await p.click('#f-signin');
   t.check('a browser that keeps nothing for the page: Sign in says why it does not work, and what to do', await until(p, async () => await why(p) === 'This browser keeps nothing for this page, and signing in needs that. Allow cookies and site data for it, then try again.'), await why(p)); t.check('it does not go to GitHub for nothing', !/github\.com/.test(p.url()) && !p.errors.length, JSON.stringify([p.url(), p.errors])); await c.close();
+}
+
+/* ===== a sign-in that runs out (review of 05eb95a, 2026-12-25) ===== */
+{ // "Forget me" is asked for again by nobody: the choice was made, and this may be a shared computer.
+  const { gh, c, p } = await device({ 'A.md': '# A\n\n' }, { sign: { remember: false } }), box = () => p.isChecked('#f-session-in'); await go(p, 'A.md'); for (const v of gh.refresh.values()) v.used = true; gh.expireAll(); await type(p, 'half a thought'); await p.waitForSelector('#view-signin:not([hidden])'); const at = await box(); p.on('dialog', d => d.accept().catch(() => {})); await p.reload(); await p.waitForSelector('#f-signin:not([disabled])');
+  t.check('a sign-in with "Forget me" runs out, and the tab is loaded again: the box is still ticked', at && await box(), J([at, await box()])); await Promise.all([p.waitForURL(u => !u.search.includes('code=') && u.toString().startsWith(H.APP()), { timeout: 8000 }), p.click('#f-signin')]); await p.waitForFunction(() => window.treeState === 'ok' || typeof treeState !== 'undefined' && treeState === 'ok'); await H.settle(p, 300);
+  t.check('and nothing of it is left in the browser\u2019s lasting storage; the words are there', await p.evaluate(() => tabOnly && !Object.keys(localStorage).some(k => /draft|config/.test(k))) && /half a thought/.test(J(await drafts(p)) + await p.evaluate(() => JSON.stringify(sessionStorage))), J(await p.evaluate(() => [tabOnly, Object.keys(localStorage), Object.keys(sessionStorage)])));
+  await p.click('#btn-settings'); await Promise.all([p.waitForNavigation(), p.click('#f-forget')]); await p.waitForSelector('#f-signin:not([disabled])'); t.check('after Sign out the next person starts with the box as it always was', !await box() && await p.evaluate(() => !Object.keys(sessionStorage).some(k => /config/.test(k))), J(await p.evaluate(() => Object.keys(sessionStorage)))); await c.close();
+}
+{ // The reason stays while somebody is on GitHub's page to make a new token, and comes back.
+  const PAT = 'github_pat_11ONE0123456789_abcdefghijklmnopqrstuvwxyz', gh = H.fakeGitHub({ files: { 'A.md': '# A\n\n' } }), one = { repos: ['roldaof/obsidian-vault'], write: true }; gh.pats = new Map([[PAT, one]]); const c = await H.context(gh), p = await H.page(c); p.setDefaultTimeout(8000); await p.waitForSelector('#f-signin:not([disabled])'); await p.evaluate(() => { document.getElementById('pat').open = true; }); await p.fill('#f-pat', PAT); await Promise.all([p.waitForNavigation(), p.click('#f-pat-go')]);
+  await p.waitForFunction(() => treeState === 'ok' && files.length); await quick(p); await go(p, 'A.md'); one.revoked = true; await type(p, 'half a thought'); await p.waitForSelector('#view-signin:not([hidden])'); await until(p, async () => /expired or been revoked/.test(await why(p))); const first = await why(p); await p.waitForTimeout(400);
+  for (const v of ['hidden', 'visible']) { await p.evaluate(v => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, v); await p.waitForTimeout(200); }
+  t.check('a token has run out: the dialog still says so when somebody comes back from making a new one', /expired or been revoked/.test(first) && await why(p) === first && await p.isVisible('#signin-error'), J([first, await why(p)])); await c.close();
 }
 
 /* ===== iOS 15, which has no AbortSignal.timeout (Safari has it from 16 on: https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static) ===== */

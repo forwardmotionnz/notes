@@ -11,7 +11,7 @@ const c = await H.context(gh), p = await H.page(c); p.setDefaultTimeout(60000);
 const held = async act => { await p.evaluate(() => { let last = performance.now(); window.gap = 0; clearInterval(window.beat); window.beat = setInterval(() => { const now = performance.now(); window.gap = Math.max(window.gap, now - last); last = now; }, 10); }); await act(); await H.settle(p, 300); return Math.round(await p.evaluate(() => window.gap)); };
 await H.signIn(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning && !recentLoading); await H.settle(p, 300);
 
-const open = async path => { await p.evaluate(path => openFile(path), path); await p.waitForFunction(path => current?.path === path && !openingPath, path); await H.preview(p); };
+const open = async path => { await p.evaluate(path => openFile(path), path); await p.waitForFunction(path => current?.path === path && !opening, path); await H.preview(p); };
 let ms = await held(() => open('links.md')); t.check('a page of links, 300 KB in one paragraph, opens without holding the page', ms < LIMIT, ms + ' ms'); t.check('and is all there', await p.locator('#pin-list a').count() === 13000);
 ms = await held(async () => { await H.tick(p, 'read them'); await p.waitForFunction(() => !Object.keys(pinBusy).length); }); t.check('a tick in it neither', ms < LIMIT && gh.files['links.md'].includes('- [x] read them'), ms + ' ms');
 

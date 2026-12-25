@@ -816,9 +816,9 @@ export const editorValue = p => p.evaluate(
 export const still = p => p.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'),
   null, { timeout: 5000 }).catch(() => {});
 // Notes open in Preview; switches the open note to Edit, for suites that type into it.
-export const edit = p => p.evaluate(() => { if (document.body.classList.contains('preview-view')) previewView(false); });
+export const edit = p => p.evaluate(() => { if (document.body.classList.contains('preview-view')) readView(false); });
 export const setEditor = (p, v) => p.evaluate(v => {
-  if (document.body.classList.contains('preview-view')) previewView(false);
+  if (document.body.classList.contains('preview-view')) readView(false);
   const ta = document.querySelector('#cm-stub, .fallback-editor');
   ta.value = v; ta.dispatchEvent(new Event('input', { bubbles: true }));
 }, v);
@@ -886,7 +886,7 @@ export const tick = (p, name) => p.getByRole('checkbox', { name, exact: true }).
 // Fixture setup for persisted pin lists; pin/unpin UI is covered by pinned-tree.
 export const setPins = (p, pins) => p.evaluate(pins => {
   cfg.pins = pins.split(',').map(p=>p.trim().replace(/^\/+/, '')).filter(Boolean);
-  saveCfg(); persist(UI_KEY,ui); renderPinTabs(); renderPins();
+  saveCfg(); persist(UI_KEY,ui); drawPinTabs(); drawPins();
 }, pins);
 export const status = p => p.evaluate(() => document.getElementById('status').textContent);
 export const dialogOpen = p => p.evaluate(() => document.getElementById('settings').open);

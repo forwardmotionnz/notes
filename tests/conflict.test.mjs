@@ -3,6 +3,7 @@
    to keep both: theirs as the file, mine as a new note beside it. Nothing
    either side wrote is lost, and nothing is guessed. */
 import * as H from './harness.mjs';
+import { API, fails, hold, lose, noSignal, putting, reading, until, type } from './saving.mjs';
 
 const t = H.suite('conflict');
 await H.start();
@@ -186,13 +187,13 @@ for (const where of ['device', 'GitHub', 'nowhere']) {
   // against GitHub's text instead would quietly undo their change. N62: with
   // the copy on the device it is known; N347: GitHub is asked for it by its sha.
   const { gh, ctx, p } = await ready({ 'inbox.md': BASE, 'other.md': 'x\n' });
-  const key = await p.evaluate(() => draftKey(current.path));
+  const key = await p.evaluate(() => keyOf(current.path));
   const sha = await p.evaluate(() => current.sha);
   await H.clickRow(p, 'other.md');
   const theirs = 'ONE (theirs)\ntwo\nthree\nfour\nfive\n';
   elsewhere(gh, theirs);
   await p.evaluate(([k, sha]) => localStorage.setItem(k, JSON.stringify({ text: 'one\ntwo\nthree\nfour\nFIVE (mine)\n', sha, at: Date.now() })), [key, where === 'nowhere' ? 'sha000000000000' : sha]);
-  if (where !== 'device') await p.evaluate(() => resetNoteReads());
+  if (where !== 'device') await p.evaluate(() => resetReads());
   await H.clickRow(p, 'inbox.md');
   await save(p);
   if (where !== 'nowhere') {
@@ -305,6 +306,23 @@ for (const where of ['device', 'GitHub', 'nowhere']) {
   await ctx.close();
 }
 
+/* ===== review (2026-12-24): another note is opened before the copy is made ===== */
+{
+  const { gh, ctx, p } = await ready({ 'inbox.md': BASE, 'other.md': 'other\n' });
+  elsewhere(gh, 'one\ntwo (theirs)\nthree\nfour\nfive\n');
+  await H.setEditor(p, 'one\ntwo (mine)\nthree\nfour\nfive\n');
+  await save(p);
+  let go; const gate = new Promise(r => { go = r; });
+  await ctx.route('https://api.github.com/repos/**/contents/**', async r => { if (r.request().method() === 'PUT') await gate; return r.fallback(); });
+  await p.click('#btn-copy'); await p.waitForFunction(() => moving); await H.clickRow(p, 'other.md'); await p.waitForFunction(() => current?.path === 'other.md' && !opening);
+  go(); await p.waitForFunction(() => !moving); await H.settle(p, 500);
+  t.check('left before the copy is made: it is made all the same', gh.files['inbox (my copy).md'] === 'one\ntwo (mine)\nthree\nfour\nfive\n', JSON.stringify(Object.keys(gh.files)));
+  t.check('and the person is told, and stays where they are', /^Your version is saved as inbox \(my copy\)\.md; inbox\.md shows theirs\./.test(await status(p)) && await p.evaluate(() => current.path) === 'other.md', await status(p));
+  t.check('the note is not left in conflict', !(await drafts(p)).length, JSON.stringify(await drafts(p)));
+  await H.clickRow(p, 'inbox.md'); await H.settle(p, 300); t.check('opened again, it shows theirs', await H.editorValue(p) === 'one\ntwo (theirs)\nthree\nfour\nfive\n' && !await p.locator('#btn-copy').isVisible(), await H.editorValue(p));
+  await ctx.close();
+}
+
 /* ===== review: one of several identical lines removed on both sides ===== */
 {
   // Which copy each side meant is unknowable (git keeps two here, a naive
@@ -335,6 +353,36 @@ for (const where of ['device', 'GitHub', 'nowhere']) {
   t.check('name taken meanwhile: the next try uses a free name', gh.files['inbox (my copy 2).md'] === 'one\ntwo (mine)\nthree\nfour\nfive\n',
     JSON.stringify(Object.keys(gh.files)));
   await ctx.close();
+}
+
+/* ===== review (2026-12-24): the copy is made, but not everything after it goes well; and Discard on a slow line ===== */
+const MINE = 'one\ntwo (mine)\nthree\nfour\nfive\n', THEIRS = 'one\ntwo (theirs)\nthree\nfour\nfive\n', COPY = 'inbox (my copy).md', writable = p => p.evaluate(() => !document.querySelector('#cm-stub').readOnly);
+const clash = async () => { const d = await ready(); elsewhere(d.gh, THEIRS); await H.setEditor(d.p, MINE); await save(d.p); return d; };
+{
+  const { gh, ctx, p } = await clash(), lost = await lose(ctx, putting); lost.next(1);
+  await p.click('#btn-copy'); await until(p, () => lost.n > 0); await p.waitForFunction(() => !moving); await H.settle(p, 500); if (await p.isVisible('#btn-copy')) { await p.click('#btn-copy'); await H.settle(p, 600); }
+  t.check('the copy is made, but the answer is lost: it is found, and no second one is made', Object.keys(gh.files).sort().join() === COPY + ',inbox.md' && gh.files[COPY] === MINE && gh.files['inbox.md'] === THEIRS, JSON.stringify(gh.files));
+  t.check('and it says so, with theirs in the note', await H.editorValue(p) === THEIRS && /^Your version is saved as inbox \(my copy\)\.md; inbox\.md shows theirs\./.test(await status(p)) && !(await drafts(p)).length && await writable(p), JSON.stringify([await H.editorValue(p), await status(p), await drafts(p)])); await ctx.close();
+}
+{
+  const { gh, ctx, p } = await clash(); let cut, once = true; await ctx.route(API, r => { if (once && putting(r.request())) { once = false; cut.lost(); } return r.fallback(); }); cut = await noSignal(ctx); cut.back();   // the signal goes with the answer to the copy
+  await p.click('#btn-copy'); await until(p, () => COPY in gh.files); await p.waitForFunction(() => !moving); await until(p, async () => /Could not reach/.test(await status(p))); await H.settle(p, 200);
+  t.check('the copy is made, and then there is no signal: it says both, and does not say that the note shows theirs', /Could not reach GitHub.* Your version is saved as inbox \(my copy\)\.md\.$/.test(await status(p)) && !/shows theirs/.test(await status(p)) && await H.editorValue(p) === MINE, JSON.stringify([await status(p), await H.editorValue(p)]));
+  t.check('and the note can be written in', await writable(p) && await p.isVisible('#btn-copy')); cut.back(); await p.evaluate(() => { dispatchEvent(new Event('online')); }); await H.settle(p, 500); t.check('with the signal back it still can', await writable(p)); if (await p.isVisible('#btn-copy')) await p.click('#btn-copy'); await until(p, async () => await H.editorValue(p) === THEIRS); await H.settle(p, 300);
+  t.check('Save as copy again: the one that is there will do', Object.keys(gh.files).sort().join() === COPY + ',inbox.md' && gh.files[COPY] === MINE && await H.editorValue(p) === THEIRS && await writable(p) && !(await drafts(p)).length, JSON.stringify([gh.files, await status(p)])); await ctx.close();
+}
+{
+  const { gh, ctx, p } = await clash(), lost = await lose(ctx, putting), read = await fails(ctx, reading(COPY)); lost.next(1); read.next(1); await p.click('#btn-copy'); await until(p, () => read.n > 0); await p.waitForFunction(() => !moving); await H.settle(p, 200);
+  const waits = await p.isVisible('#btn-copy') && COPY in gh.files; await p.evaluate(() => refreshTree(true)); const named = await p.evaluate(x => !!fileAt(x), COPY); await p.click('#btn-copy'); await until(p, async () => await H.editorValue(p) === THEIRS); await H.settle(p, 300);
+  t.check('the copy is made, but its answer is lost and it cannot be read; it is in the list when Save as copy is pressed again: that one will do', waits && named && Object.keys(gh.files).sort().join() === COPY + ',inbox.md' && gh.files[COPY] === MINE && await H.editorValue(p) === THEIRS && !(await drafts(p)).length, JSON.stringify([waits, named, gh.files, await status(p)])); await ctx.close();
+}
+{
+  const { gh, ctx, p } = await clash(), read = await hold(ctx, reading('inbox.md')); await p.click('#btn-discard'); await until(p, () => read.n > 0); const shut = !await writable(p); await type(p, 'A NEW PARAGRAPH'); const then = await H.editorValue(p); read.free(); await until(p, async () => await H.editorValue(p) === THEIRS); await H.settle(p, 300);
+  t.check('Discard on a slow line: nothing can be typed that would go with it', shut && then === MINE, JSON.stringify([shut, then])); t.check('and once their version is there, it can be written in', await writable(p) && await H.editorValue(p) === THEIRS && gh.files['inbox.md'] === THEIRS && !(await drafts(p)).length, JSON.stringify([await H.editorValue(p), await drafts(p)])); await ctx.close();
+}
+{
+  const { gh, ctx, p } = await clash(); await noSignal(ctx); await p.click('#btn-discard'); await until(p, async () => /Could not reach/.test(await status(p))); await H.settle(p, 300);
+  t.check('Discard without a signal: mine is still there, and can be written in', await writable(p) && await H.editorValue(p) === MINE && (await drafts(p)).length === 1 && await p.isVisible('#btn-copy') && gh.files['inbox.md'] === THEIRS, JSON.stringify([await H.editorValue(p), await status(p), await drafts(p)])); await ctx.close();
 }
 
 await H.stop();

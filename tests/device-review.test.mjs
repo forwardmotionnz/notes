@@ -40,7 +40,7 @@ for (const [put, get] of [[900, 150], [150, 400]]) { // GitHub answers for one n
 { // The first request for the list fails; it is asked for again.
   const { gh, c, p } = await device({ 'Diary.md': '# Diary\n\nold words\n', 'b.md': '# b\n' }); await go(p, 'Diary.md'); await H.settle(p, 300); await p.close();
   gh.files['New idea.md'] = '# New idea\n\nzebra crossing\n'; gh.files['Diary.md'] = '# Diary\n\nnew words, walrus\n'; gh.touch('elsewhere'); let bad = 1; await c.route(API, r => bad && /git\/trees/.test(r.request().url()) ? r.fulfill({ status: 502, contentType: 'text/plain', body: 'Bad gateway' }) : r.fallback());
-  const q = await H.page(c); q.setDefaultTimeout(8000); await open(q, 'Diary.md'); await q.waitForFunction(() => treeState === 'failed'); bad = 0; await q.fill('#filter', 'zebra'); await q.press('#filter', 'Enter'); await q.waitForFunction(() => !searchRunning);
+  const q = await H.page(c); q.setDefaultTimeout(8000); await open(q, 'Diary.md'); await q.waitForFunction(() => treeState === 'failed'); bad = 0; await q.fill('#filter', 'zebra'); await q.press('#filter', 'Enter'); await q.waitForFunction(() => !searching);
   t.check('the list failed at launch: a search asks for it again', (await H.rows(q)).join().includes('New idea.md'), JSON.stringify([await H.rows(q), await q.textContent('#search-status')])); await c.close();
 }
 {
@@ -49,7 +49,7 @@ for (const [put, get] of [[900, 150], [150, 400]]) { // GitHub answers for one n
 }
 { // Slow: a search waits for the list that is on its way (two seconds at most).
   const { gh, c, p } = await device({ 'b.md': '# b\n' }); await p.close(); gh.files['New idea.md'] = '# New idea\n\nzebra crossing\n'; gh.touch('elsewhere'); await c.route(API, async r => { if (/git\/trees/.test(r.request().url())) await new Promise(d => setTimeout(d, 1200)); return r.fallback(); });
-  const q = await H.page(c); q.setDefaultTimeout(8000); await q.waitForFunction(() => files.length > 0); await q.fill('#filter', 'zebra'); await q.press('#filter', 'Enter'); await q.waitForFunction(() => !searchRunning); t.check('the list still on its way at launch: a search waits for it', (await H.rows(q)).join().includes('New idea.md'), JSON.stringify(await H.rows(q))); await c.close();
+  const q = await H.page(c); q.setDefaultTimeout(8000); await q.waitForFunction(() => files.length > 0); await q.fill('#filter', 'zebra'); await q.press('#filter', 'Enter'); await q.waitForFunction(() => !searching); t.check('the list still on its way at launch: a search waits for it', (await H.rows(q)).join().includes('New idea.md'), JSON.stringify(await H.rows(q))); await c.close();
 }
 { // An answer for one note that comes just after another was saved is kept.
   const { gh, c, p } = await device({ 'Shopping.md': '# Shopping\n\n- milk\n', 'Meeting.md': '# Meeting\n\nTuesday 10:00, room 4\n' }); await go(p, 'Shopping.md'); await H.settle(p, 300); await H.edit(p); gh.files['Meeting.md'] = '# Meeting\n\nWednesday 9:00, room 7\n'; gh.touch('elsewhere');
@@ -99,7 +99,7 @@ for (const how of ['the list is fetched again', 'the page was put away and looke
   await go(p, 'b.md'); await H.settle(p, 200); await hold(c, r => r.method() === 'GET'); await go(p, 'Trips/Trip.md'); t.check('moved here while another tab knew an older version of it: the newest is kept', (await text(p)).includes('7:30'), await text(p)); await c.close();
 }
 { // Written without a signal; another device changed another part meanwhile.
-  const T = '# Trip\n\n## Packing\n\n- socks\n\n## Money\n\n- cash\n', { gh, c, p } = await device({ 'Trip.md': T, 'b.md': '# b\n' }, PHONE); await go(p, 'Trip.md'); await H.settle(p, 300); await H.edit(p); const net = await noSignal(c); await H.setEditor(p, T.replace('- socks', '- socks\n- boots')); await p.evaluate(() => { saveCurrent(true); }); await p.waitForFunction(() => !saving && current.saveError === 'offline');
+  const T = '# Trip\n\n## Packing\n\n- socks\n\n## Money\n\n- cash\n', { gh, c, p } = await device({ 'Trip.md': T, 'b.md': '# b\n' }, PHONE); await go(p, 'Trip.md'); await H.settle(p, 300); await H.edit(p); const net = await noSignal(c); await H.setEditor(p, T.replace('- socks', '- socks\n- boots')); await p.evaluate(() => { saveNow(true); }); await p.waitForFunction(() => !saving && current.saveError === 'offline');
   gh.files['Trip.md'] = T.replace('- cash', '- cash\n- card'); gh.touch('elsewhere'); net.back(); await p.evaluate(() => { dispatchEvent(new Event('online')); }); t.check('both go together once the signal is back', await until(p, () => gh.files['Trip.md'] === T.replace('- socks', '- socks\n- boots').replace('- cash', '- cash\n- card')) && !await p.evaluate(() => current.conflict), JSON.stringify([gh.files['Trip.md'], await said(p)])); await c.close();
 }
 { // The signal comes back while the page is away, and the browser says nothing of it.
@@ -143,7 +143,7 @@ for (const [get, put, at] of [[600, 100, 100], [150, 400, 200]]) { // A box tick
 {
   const { gh, c, p } = await device({ 'Meeting.md': '# Meeting\n\nTuesday 10:00, room 4\n', 'b.md': '# b\n\n[[Meeting]]\n' }, PHONE); await go(p, 'Meeting.md'); await H.settle(p, 300); const net = await noSignal(c); await away(p);
   t.check('back at the page without a signal: it says that these are the notes kept here', await until(p, async () => KEPT.test(await said(p))), await said(p)); net.back(); await away(p); t.check('and stops saying it once GitHub has answered', await until(p, async () => !KEPT.test(await said(p))), await said(p));
-  net.lost(); await p.evaluate(() => { listedAt = 0; }); await p.evaluate(() => { document.getElementById('filter').value = 'Tuesday'; return searchContents(); }); await p.waitForFunction(() => !searchRunning); t.check('a search without a signal says so too', KEPT.test(await said(p)), await said(p)); await c.close();
+  net.lost(); await p.evaluate(() => { listedAt = 0; }); await p.evaluate(() => { document.getElementById('filter').value = 'Tuesday'; return searchContents(); }); await p.waitForFunction(() => !searching); t.check('a search without a signal says so too', KEPT.test(await said(p)), await said(p)); await c.close();
 }
 { // Not over what tells you what to do.
   const { gh, c, p } = await device({ 'Plan.md': '# Plan\n\nTuesday\n', 'b.md': '# b\n' }); await go(p, 'Plan.md'); await H.settle(p, 300); await H.edit(p); gh.files['Plan.md'] = '# Plan\n\nWednesday\n'; gh.touch('elsewhere'); await H.setEditor(p, '# Plan\n\nThursday\n'); await p.click('#btn-save'); await until(p, async () => /^Conflict/.test(await said(p)));
@@ -235,7 +235,7 @@ for (const due of [true, false]) { // a tab that slept through it, and is looked
 { // Forget me taken back: what was counted meanwhile lies in the store of that choice.
   const { gh, c, p } = await device({ 'a.md': '# a\n', 'b.md': '# b\n' }, { sign: { remember: false } }); t.check('(counted in the store of the choice)', await p.evaluate(() => !!sessionStorage.getItem('notes.pace') && !localStorage.getItem('notes.pace'))); await p.click('#btn-settings'); await p.waitForSelector('#f-save:not([disabled])'); await p.uncheck('#f-session'); await p.click('#f-save'); await filled(p); await H.settle(p, 200);
   gh.files['c.md'] = '# c\n'; gh.touch('elsewhere'); await away(p); await until(p, async () => (await H.rows(p)).join().includes('c.md')); await filled(p); await H.settle(p, 300);
-  t.check('Forget me taken back stays taken back while notes are read', await p.evaluate(() => !sessionOnly && !!JSON.parse(localStorage.getItem('notes.config.v2') || '{}').token && !sessionStorage.getItem('notes.config.v2')), await p.evaluate(() => JSON.stringify([sessionOnly, Object.keys(localStorage), Object.keys(sessionStorage)]))); await c.close();
+  t.check('Forget me taken back stays taken back while notes are read', await p.evaluate(() => !tabOnly && !!JSON.parse(localStorage.getItem('notes.config.v2') || '{}').token && !sessionStorage.getItem('notes.config.v2')), await p.evaluate(() => JSON.stringify([tabOnly, Object.keys(localStorage), Object.keys(sessionStorage)]))); await c.close();
 }
 
 { // Words typed on an older version, opened over the device's copy of the newer one: GitHub's answer is no leave to write over it.
@@ -267,6 +267,6 @@ for (const how of ['the page looked at again', 'the page left open']) { // The s
 for (const what of ['match', 'keys']) {
   const { gh, c, p } = await device({ 'Diary.md': '# Diary\n\nold words\n', 'b.md': '# b\n' }); await go(p, 'Diary.md'); await H.settle(p, 300); await p.close(); gh.files['New.md'] = '---\npinned: true\n---\n# New\n\nzebra\n'; gh.touch('elsewhere');
   const q = await c.newPage(); q.setDefaultTimeout(15000); q.on('dialog', d => d.accept()); await q.addInitScript(what => { Cache.prototype[what] = () => new Promise(() => {}); }, what); await q.goto(H.APP());
-  t.check(`storage that never answers (${what}): the note opens`, await open(q, 'Diary.md', 9000), await said(q)); t.check('a new pinned note is found', await until(q, () => q.evaluate(() => isPinned('New.md')), 15000)); await q.fill('#filter', 'zebra'); await q.press('#filter', 'Enter'); t.check('and a search ends', await q.waitForFunction(() => !searchRunning, null, { timeout: 15000 }).then(() => true, () => false) && (await H.rows(q)).join().includes('New.md'), await q.textContent('#search-status')); await c.close();
+  t.check(`storage that never answers (${what}): the note opens`, await open(q, 'Diary.md', 9000), await said(q)); t.check('a new pinned note is found', await until(q, () => q.evaluate(() => isPinned('New.md')), 15000)); await q.fill('#filter', 'zebra'); await q.press('#filter', 'Enter'); t.check('and a search ends', await q.waitForFunction(() => !searching, null, { timeout: 15000 }).then(() => true, () => false) && (await H.rows(q)).join().includes('New.md'), await q.textContent('#search-status')); await c.close();
 }
 await H.stop(); t.finish();

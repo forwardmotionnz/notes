@@ -12,8 +12,8 @@ async function open(files = {}) {
   return { gh, c, p, agent, anew, errors: () => p.errors.filter(e => !/409|422|ERR_FAILED/.test(e)) };
 }
 const slow = p => p.evaluate(() => { AUTOSAVE_MS = 1e7; }), type = async (p, words, line = 8) => { await p.evaluate(line => { editor.focus(); editor.setCursor(line, editor.getLine(line).length); }, line); await p.waitForTimeout(60); await p.keyboard.type(words); };
-const go = async (p, path) => { await p.evaluate(path => { openFile(path); }, path); await p.waitForFunction(path => current?.path === path && !openingPath, path); };
-const done = async p => { await p.waitForFunction(() => !saving && [...saveAgain.keys()].every(d => d.again) && !Object.keys(pinBusy).length && !Object.keys(pinReloading).length); await H.settle(p, 250); };
+const go = async (p, path) => { await p.evaluate(path => { openFile(path); }, path); await p.waitForFunction(path => current?.path === path && !opening, path); };
+const done = async p => { await p.waitForFunction(() => !saving && [...saveAgain.keys()].every(d => d.again) && !Object.keys(pinBusy).length && !Object.keys(pinReading).length); await H.settle(p, 250); };
 const drafts = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('notes.draft')).map(k => JSON.parse(localStorage.getItem(k))));
 const words = p => p.evaluate(() => editor.getValue()), MERGED = /^Merged with the changes made on GitHub, and saved\.$/;
 // Holds back the first write until told.
@@ -28,7 +28,7 @@ const sent = async (h, p, n = 1) => { for (let i = 0; i < 100 && h.put.length < 
 }
 { // The same, and the note opened again before they are there.
   const { gh, c, p } = await open(), h = await hold(c); await p.evaluate(() => { AUTOSAVE_MS = 300; }); await type(p, ' First words.'); await sent(h, p); await p.keyboard.type(' Last words.'); await p.waitForTimeout(60); await go(p, 'Other.md'); await p.evaluate(() => { openFile('Jobs.md'); }); await p.waitForTimeout(100); h.go();
-  await p.waitForFunction(() => current?.path === 'Jobs.md' && !openingPath); await done(p); t.check('opened again at once: every word is there, saved, once', await words(p) === JOBS.replace('My part.', 'My part. First words. Last words.') && gh.files['Jobs.md'] === await words(p) && await p.evaluate(() => !dirty() && current.sha === fileAt('Jobs.md').sha), JSON.stringify([await words(p), gh.files['Jobs.md'], await H.status(p)])); await c.close();
+  await p.waitForFunction(() => current?.path === 'Jobs.md' && !opening); await done(p); t.check('opened again at once: every word is there, saved, once', await words(p) === JOBS.replace('My part.', 'My part. First words. Last words.') && gh.files['Jobs.md'] === await words(p) && await p.evaluate(() => !dirty() && current.sha === fileAt('Jobs.md').sha), JSON.stringify([await words(p), gh.files['Jobs.md'], await H.status(p)])); await c.close();
 }
 { // Left at once while GitHub has a newer version, changed in another place.
   const { gh, c, p, agent, errors } = await open(); await slow(p); agent(s => s.replace('Their part.', 'Their part, longer.')); await type(p, ' And mine.'); await go(p, 'Other.md'); await done(p);
@@ -74,7 +74,7 @@ const sent = async (h, p, n = 1) => { for (let i = 0; i < 100 && h.put.length < 
 }
 { // While the words of one note are on their way, the pencil of another works.
   const { c, p } = await open(), h = await hold(c); await p.evaluate(() => { AUTOSAVE_MS = 300; }); await type(p, ' First words.'); await sent(h, p); await p.keyboard.type(' Last words.'); await p.waitForTimeout(60); await go(p, 'Other.md'); h.go(); let late; const gate = new Promise(r => { late = r; });
-  await c.route(API, async r => { if (r.request().method() !== 'PUT') return r.fallback(); h.put.push('second'); await gate; return r.fallback(); }); await sent(h, p, 2); const busy = await p.evaluate(() => Object.keys(pinBusy)); await p.evaluate(() => { previewView(true); }); await p.click('#btn-preview'); await p.waitForTimeout(150);
+  await c.route(API, async r => { if (r.request().method() !== 'PUT') return r.fallback(); h.put.push('second'); await gate; return r.fallback(); }); await sent(h, p, 2); const busy = await p.evaluate(() => Object.keys(pinBusy)); await p.evaluate(() => { readView(true); }); await p.click('#btn-preview'); await p.waitForTimeout(150);
   t.check('the pencil waits for the open note only', busy.join() === 'Jobs.md' && !await p.evaluate(() => inPreview()), JSON.stringify(busy)); late(); await done(p); await c.close();
 }
 await H.stop(); t.finish();

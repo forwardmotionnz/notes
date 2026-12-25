@@ -11,7 +11,7 @@ async function setup(ctxOpts = {}) {
   const gh = H.fakeGitHub({ files: { ...FILES } });
   const ctx = await H.context(gh, { noCdn: true, ...ctxOpts });
   const p = await H.page(ctx); await H.signIn(p); p.setDefaultTimeout(5000);
-  await p.waitForFunction(() => !accessPending && treeState === 'ok' && !pinScanning);
+  await p.waitForFunction(() => !checking && treeState === 'ok' && !pinScanning);
   return { gh, ctx, p };
 }
 const offer = p => p.locator('#tree #btn-search');
@@ -32,10 +32,10 @@ const toolsHeight = p => p.evaluate(() => document.getElementById('search-tools'
 
   t.check('it looks like an action, in the accent colour', await offer(p).evaluate(b => { const st = getComputedStyle(b), probe = document.createElement('span'); probe.style.color = 'var(--accent)'; document.body.append(probe); const accent = getComputedStyle(probe).color; probe.remove(); return st.color === accent && st.paddingTop === '3px'; }));
   // Review: from the keyboard, the focus stays on it when the results replace the list.
-  await offer(p).focus(); await p.keyboard.press('Enter'); await p.waitForFunction(() => !searchRunning); await H.settle(p, 100);
+  await offer(p).focus(); await p.keyboard.press('Enter'); await p.waitForFunction(() => !searching); await H.settle(p, 100);
   t.check('from the keyboard, the focus stays on the offer when results arrive', await p.evaluate(() => document.activeElement?.id === 'btn-search'));
   await p.fill('#filter', 'needl'); await p.fill('#filter', 'needle'); await H.settle(p, 100);
-  await offer(p).click(); await p.waitForFunction(() => !searchRunning);
+  await offer(p).click(); await p.waitForFunction(() => !searching);
   const found = await H.rows(p);
   t.check('choosing it searches note contents', found.includes('alpha.md') && found.includes('needle.md'), JSON.stringify(found));
   t.check('the result count shows', /2 matches/.test(await p.textContent('#search-status')) && await toolsHeight(p) > 0);
@@ -46,7 +46,7 @@ const toolsHeight = p => p.evaluate(() => document.getElementById('search-tools'
   await p.fill('#filter', 'inside'); await H.settle(p, 100);
   const said = await p.textContent('#tree');
   t.check('no file name matches: it says so, and still offers the search', /No file names match/.test(said) && !/No notes here yet/.test(said) && /Search contents for “inside”/.test(await lastLine(p)), said);
-  await p.press('#filter', 'Enter'); await p.waitForFunction(() => !searchRunning);
+  await p.press('#filter', 'Enter'); await p.waitForFunction(() => !searching);
   t.check('Enter in the find box still searches contents', (await H.rows(p)).includes('alpha.md'));
 
   // Review: while there is no file list, the search cannot run, so it is not offered. N62: the list kept on the device will do.
@@ -57,7 +57,7 @@ const toolsHeight = p => p.evaluate(() => document.getElementById('search-tools'
   t.check('nor when it could not be loaded', await offer(p).count() === 0);
   await p.evaluate(() => { files = was; renderTree(); });
   t.check('with the list kept on the device, it is offered', await offer(p).count() === 1);
-  await offer(p).click(); await p.waitForFunction(() => !searchRunning);
+  await offer(p).click(); await p.waitForFunction(() => !searching);
   t.check('and it searches', (await H.rows(p)).includes('alpha.md'), JSON.stringify(await H.rows(p)));
   await p.evaluate(() => { treeState = 'ok'; renderTree(); });
   await p.fill('#filter', ''); await H.settle(p, 100);

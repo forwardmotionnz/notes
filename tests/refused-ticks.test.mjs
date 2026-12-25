@@ -8,7 +8,7 @@ async function open(files = { 'Jobs.md': LIST }, opts = {}) {
   const gh = H.fakeGitHub({ files: { 'Other.md': '# Other\n', ...files } }), c = await H.context(gh, opts), modes = opts.real ? await H.realEditor(c) : null, p = await H.page(c);
   p.setDefaultTimeout(6000); await H.signIn(p); if (modes) await modes(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); await H.preview(p, 'Jobs.md'); await H.settle(p, 300);
   const agent = change => { gh.files['Jobs.md'] = change(gh.files['Jobs.md']); gh.touch('agent'); };
-  const box = name => p.getByRole('checkbox', { name, exact: true }), done = () => p.waitForFunction(() => !Object.keys(pinBusy).length && !Object.keys(pinReloading).length && !saving);
+  const box = name => p.getByRole('checkbox', { name, exact: true }), done = () => p.waitForFunction(() => !Object.keys(pinBusy).length && !Object.keys(pinReading).length && !saving);
   const text = () => p.evaluate(() => editor.getValue()), errors = () => p.errors.filter(e => !/409/.test(e));
   return { gh, c, p, agent, box, done, text, errors };
 }
@@ -50,7 +50,7 @@ const NEWS = '- [ ] from the agent';
   t.check('refused for ever: a few tries, then the box shows what GitHub has', n > 1 && n < 8 && !await box('two').isChecked() && gh.files['Jobs.md'] === LIST && (await H.status(p)) !== 'Saved', JSON.stringify([n, await H.status(p)])); await c.close();
 }
 { // The same line on both sides: theirs, and Undo cannot take it away.
-  const { gh, c, p, agent, box, done, text } = await open(undefined, { real: true }); await H.edit(p); await p.evaluate(() => { AUTOSAVE_MS = 60000; editor.focus(); editor.replaceRange('typed before ', { line: 2, ch: 0 }); saveCurrent(); }); await done(); await H.preview(p);
+  const { gh, c, p, agent, box, done, text } = await open(undefined, { real: true }); await H.edit(p); await p.evaluate(() => { AUTOSAVE_MS = 60000; editor.focus(); editor.replaceRange('typed before ', { line: 2, ch: 0 }); saveNow(); }); await done(); await H.preview(p);
   agent(s => s.replace('- [ ] two', '- [ ] two, by noon').replace('End', 'End\n\nTheir last words.')); await box('two').click(); await done(); await H.settle(p, 300);
   t.check('a tick that cannot be put together with theirs is refused with the reason', /^Not saved: Jobs\.md has changed on GitHub in the same place\. This is the version there\.$/.test(await H.status(p)), await H.status(p));
   t.check('both changed the same line: theirs shows, unticked', await box('two, by noon').count() === 1 && !await box('two, by noon').isChecked() && /two, by noon/.test(gh.files['Jobs.md']));
@@ -67,19 +67,19 @@ const NEWS = '- [ ] from the agent';
   const { gh, c, p, agent, box, done } = await open(); agent(s => s.replace('Intro', 'Intro, longer')); let late, asked = 0, sent = 0; const gate = new Promise(r => { late = r; }), theirs = gh.files['Jobs.md'];
   const answer = { path: 'Jobs.md', sha: gh.sha('Jobs.md'), size: Buffer.byteLength(theirs), encoding: 'base64', content: Buffer.from(theirs).toString('base64') };
   await c.route(API, async r => { const how = r.request().method(); if (how === 'PUT') sent++; if (!sent && how === 'GET' && r.request().url().includes('/contents/Jobs.md')) { asked++; await gate; return r.fulfill({ json: answer }); } return r.fallback(); });
-  await p.evaluate(() => { refreshTree(); }); for (let i = 0; i < 60 && !asked; i++) await p.waitForTimeout(50); await p.evaluate(() => { openFile('Jobs.md'); }); await H.settle(p, 300); const opening = await p.evaluate(() => openingPath);
-  await box('two').click(); await p.waitForFunction(() => !Object.keys(pinBusy).length); const saved = gh.files['Jobs.md']; late(); await p.waitForFunction(() => !openingPath); await done(); await H.settle(p, 300);
+  await p.evaluate(() => { refreshTree(); }); for (let i = 0; i < 60 && !asked; i++) await p.waitForTimeout(50); await p.evaluate(() => { openFile('Jobs.md'); }); await H.settle(p, 300); const opening = await p.evaluate(() => opening);
+  await box('two').click(); await p.waitForFunction(() => !Object.keys(pinBusy).length); const saved = gh.files['Jobs.md']; late(); await p.waitForFunction(() => !opening); await done(); await H.settle(p, 300);
   t.check('a tick made while a newer version was being read stays', opening === 'Jobs.md' && sent === 2 && saved === theirs.replace('- [ ] two', '- [x] two') && gh.files['Jobs.md'] === saved && await box('two').isChecked() && (await p.textContent('#preview')).includes('longer'), JSON.stringify([opening, sent, gh.files['Jobs.md'], await box('two').isChecked()])); await c.close();
 }
 { // On to Edit while a tick is on its way, and typed there: the words stay, and both go in.
   const { gh, c, p, agent, box, done, text } = await open(undefined, { real: true }); agent(s => s.replace('Intro', 'Intro, longer')); const h = await hold(c); await box('two').click(); await H.settle(p, 100);
   await H.edit(p); await p.evaluate(() => { AUTOSAVE_MS = 60000; editor.focus(); editor.setCursor(editor.lineCount(), 0); }); await p.keyboard.type('Typed meanwhile.'); h.go(); await done(); await H.settle(p, 300);
   t.check('words typed in Edit while a refused tick goes in again stay', (await text()).includes('Typed meanwhile.'), JSON.stringify(await text()));
-  await p.evaluate(() => { saveCurrent(); }); await done(); await H.settle(p, 300);
+  await p.evaluate(() => { saveNow(); }); await done(); await H.settle(p, 300);
   t.check('and are saved with it', gh.files['Jobs.md'] === LIST.replace('Intro', 'Intro, longer').replace('- [ ] two', '- [x] two') + 'Typed meanwhile.', JSON.stringify(gh.files['Jobs.md'])); await c.close();
 }
 { // GitHub cannot be reached: nothing typed before is lost to Undo.
-  const { c, p, box, done, text } = await open(undefined, { real: true }); await H.edit(p); await p.evaluate(() => { AUTOSAVE_MS = 60000; editor.focus(); editor.replaceRange('typed before ', { line: 2, ch: 0 }); saveCurrent(); }); await done(); await H.preview(p);
+  const { c, p, box, done, text } = await open(undefined, { real: true }); await H.edit(p); await p.evaluate(() => { AUTOSAVE_MS = 60000; editor.focus(); editor.replaceRange('typed before ', { line: 2, ch: 0 }); saveNow(); }); await done(); await H.preview(p);
   await c.route(API, r => r.request().method() === 'PUT' ? r.abort() : r.fallback()); await box('two').click(); await done(); await H.settle(p, 200);
   await H.edit(p); await p.evaluate(() => editor.focus()); await p.keyboard.press('Control+z'); await H.settle(p, 100);
   t.check('a tick that did not get through leaves Undo in Edit as it was', await text() === LIST, JSON.stringify(await text())); await c.close();
@@ -192,7 +192,7 @@ const PINNED = '---\npinned: true\n---\n', star = p => p.click('#btn-pin');
   t.check('it goes in although another note is open by then', /- \[x\] two/.test(gh.files['Jobs.md']) && /The end/.test(gh.files['Jobs.md']) && await p.evaluate(() => editor.getValue()) === '# Other\n', JSON.stringify([gh.files['Jobs.md'], await p.evaluate(() => editor.getValue())])); await c.close();
 }
 { // A box that cannot be ticked just now does not stay ticked.
-  const { gh, c, p, box } = await open(); await p.evaluate(() => { accessPending = true; }); await box('two').click(); await H.settle(p, 100);
+  const { gh, c, p, box } = await open(); await p.evaluate(() => { checking = true; }); await box('two').click(); await H.settle(p, 100);
   t.check('a tick that is not taken does not show', !await box('two').isChecked() && gh.files['Jobs.md'] === LIST && /Checking whether/.test(await H.status(p)), await H.status(p)); await c.close();
 }
 { // A task's new words are on their way while more is typed in Edit: whatever becomes of either, nothing typed goes.
@@ -201,8 +201,8 @@ const PINNED = '---\npinned: true\n---\n', star = p => p.click('#btn-pin');
     await c.route(API, async r => { if (r.request().method() !== 'PUT' || n++) return r.fallback(); await gate; return fails ? r.fulfill({ status: 503, json: { message: 'Unavailable' } }) : r.fallback(); });
     await typing(p, 'three', 'three words of mine'); await field(p).press('Enter'); await H.settle(p, 100); await H.edit(p);
     await p.evaluate(() => { AUTOSAVE_MS = 60000; editor.focus(); editor.setCursor(editor.lineCount(), 0); }); await p.waitForTimeout(60); await p.keyboard.type('Typed meanwhile.');
-    if (saved) { await p.evaluate(() => { saveCurrent(); }); await p.waitForFunction(() => !saving); t.check(`(${what}: the words typed after them are saved)`, gh.files['Jobs.md'] === LIST + 'Typed meanwhile.', JSON.stringify(gh.files['Jobs.md'])); }
-    go(); await done(); await H.settle(p, 300); if (!saved) { await p.evaluate(() => { saveCurrent(); }); await done(); await H.settle(p, 200); }
+    if (saved) { await p.evaluate(() => { saveNow(); }); await p.waitForFunction(() => !saving); t.check(`(${what}: the words typed after them are saved)`, gh.files['Jobs.md'] === LIST + 'Typed meanwhile.', JSON.stringify(gh.files['Jobs.md'])); }
+    go(); await done(); await H.settle(p, 300); if (!saved) { await p.evaluate(() => { saveNow(); }); await done(); await H.settle(p, 200); }
     const both = LIST.replace('three', 'three words of mine') + 'Typed meanwhile.'; t.check(`a task's words ${what}: both are kept`, gh.files['Jobs.md'] === both && await text() === both, JSON.stringify([gh.files['Jobs.md'], await text(), await H.status(p)])); await c.close();
   }
 }

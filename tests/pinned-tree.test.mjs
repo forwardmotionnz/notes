@@ -52,7 +52,7 @@ for (const width of [1280,390]) {
  const ctx=await H.context(gh),p=await H.page(ctx);await H.signIn(p);p.setDefaultTimeout(5000);
  await H.setPins(p,'todo.md, other.md');
  await p.evaluate(()=>openFile('other.md'));await p.evaluate(()=>openFile('todo.md'));
- await p.evaluate(()=>resetNoteReads());   // not on the device (N62): GitHub is the only place it can come from
+ await p.evaluate(()=>resetReads());   // not on the device (N62): GitHub is the only place it can come from
  await p.route('**/contents/other.md?*',r=>r.fulfill({status:503,body:'{}'}));
  await p.locator('#pin-tabs button').nth(1).click();
  await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('temporarily unavailable'));

@@ -79,7 +79,7 @@ const BACK = [
 // Puts text and cursor in place, presses the keys and gives back text and cursor.
 const put = (p, marked) => p.evaluate(marked => {
   let a = marked.search(/[¦‹]/), text = marked.replace(/[¦‹]/, ''), b = text.indexOf('›'); if (b < 0) b = a; else text = text.replace('›', '');
-  editor.setValue(text); current.saved = text; current.touched = false; clearTimeout(autosaveTimer); AUTOSAVE_MS = 60000; editor.focus();
+  editor.setValue(text); current.saved = text; current.touched = false; clearTimeout(saveTimer); AUTOSAVE_MS = 60000; editor.focus();
   if (editor.setSelection) editor.setSelection(editor.posFromIndex(a), editor.posFromIndex(b)); else editor.getWrapperElement().setSelectionRange(a, b);
   if (editor.clearHistory) editor.clearHistory();
 }, marked);
@@ -272,7 +272,7 @@ if (H.engine() === 'chromium') {
   gh.files['Log.md'] = '# Log\n\nfirst\n\nlast\n\nagent\n'; gh.touch('agent');
   await p.evaluate(() => { editor.setValue('# Log\n\nfirst\n\nlast\n'); current.saved = '# Log\n\nfirst\n\nlast\n'; editor.focus(); editor.replaceRange('mine ', { line: 2, ch: 0 }); editor.setCursor({ line: 2, ch: 10 }); AUTOSAVE_MS = 60000; });
   let go2; const gate = new Promise(r => { go2 = r; }); await c.route('https://api.github.com/**', async r => { if (r.request().method() === 'GET' && r.request().url().includes('/contents/Log.md')) await gate; return r.fallback(); });
-  await p.evaluate(() => { saveCurrent(); }); await H.settle(p, 200); await cdp.send('Input.imeSetComposition', { text: 'cd', selectionStart: 2, selectionEnd: 2 }); await H.settle(p, 30); go2(); await p.waitForFunction(() => !saving); await H.settle(p, 400);
+  await p.evaluate(() => { saveNow(); }); await H.settle(p, 200); await cdp.send('Input.imeSetComposition', { text: 'cd', selectionStart: 2, selectionEnd: 2 }); await H.settle(p, 30); go2(); await p.waitForFunction(() => !saving); await H.settle(p, 400);
   t.check('a merge with a newer version meanwhile', (await words(p)).includes('mine firstcd') && (await words(p)).includes('agent'), JSON.stringify(await words(p)));
   // A note shown from the copy on the device, while GitHub is still asked for it; and the page put away.
   await go('Plan.md'); await H.settle(p, 300); gh.files['Home.md'] = '# Home\n\nfrom the agent\n'; gh.touch('agent');
@@ -284,5 +284,18 @@ if (H.engine() === 'chromium') {
   t.check('the page put away: the word is saved too', gh.files['Log.md'].endsWith('put away abcd'), JSON.stringify(gh.files['Log.md']));
   t.check('no page errors but the one conflict met on purpose', p.errors.filter(e => !/409/.test(e)).length === 0, p.errors.join(' | '));
   await c.close();
+}
+
+/* The same keyboard, in the day's note: a word is begun while a tick made in Preview is still on its way (Today does not wait for it, as the pencil does).
+   What is answered then must not take the letters away (the last fresh review of saving, 2026-12-24). */
+if (H.engine() === 'chromium') for (const how of ['the tick is saved', 'an agent has changed the note too', 'the tick fails, and an agent has changed the note']) {
+  const DAY = 'Daily/' + new Date().toLocaleDateString('sv') + '.md', gh = H.fakeGitHub({ files: { [DAY]: '# Day\n\n- [ ] ring the shop\n\nNotes\n', 'B.md': '# B\n' } }), c = await H.context(gh, { touch: true, viewport: { width: 900, height: 900 } }), modes = await H.realEditor(c);
+  const p = await H.page(c); p.setDefaultTimeout(8000); await H.signIn(p); await modes(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); const cdp = await c.newCDPSession(p); await H.preview(p, DAY); await H.settle(p, 300);
+  let go, puts = 0; const gate = new Promise(r => { go = r; }), PUT = r => r.method() === 'PUT' && /\/contents\//.test(r.url()); await c.route('https://api.github.com/**', async r => { if (!PUT(r.request()) || puts++) return r.fallback(); await gate; return how.startsWith('the tick fails') ? r.fulfill({ status: 502, headers: { 'access-control-allow-origin': '*' }, body: 'Bad gateway' }) : r.fallback(); });
+  if (how !== 'the tick is saved') { gh.files[DAY] = gh.files[DAY].replace('Notes', 'Notes of the agent'); gh.touch(); }
+  await H.tick(p, 'ring the shop'); for (let i = 0; i < 100 && !puts; i++) await p.waitForTimeout(30); await p.click('#btn-today'); await p.waitForFunction(() => !inPreview() && editor.hasFocus()); await p.waitForTimeout(150);
+  for (const w of ['f', 'fl', 'flo', 'flow']) { await cdp.send('Input.imeSetComposition', { text: w, selectionStart: w.length, selectionEnd: w.length }); await p.waitForTimeout(40); }
+  const known = await p.evaluate(() => editor.getValue()); go(); await p.waitForFunction(() => !Object.keys(pinBusy).length && !Object.keys(pinReading).length); await p.waitForTimeout(300); await cdp.send('Input.insertText', { text: 'ers ' }); await p.waitForTimeout(300); await p.evaluate(() => saveNow()); await H.settle(p, 500);
+  t.check(`a word half typed in Today while ${how}: all its letters are kept`, !/flow/.test(known) && puts > 0 && /(^|\W)flow\s*ers /.test(await words(p)), JSON.stringify([known, await words(p), await H.status(p)])); await c.close();
 }
 await H.stop(); t.finish();

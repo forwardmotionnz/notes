@@ -17,7 +17,7 @@ for (const what of ['stars a note', 'renews its sign-in']) {
   t.check('Sign out in the tab with "Forget me" names the words not yet saved in the other one', /Unsaved changes to 1 file will be deleted: A\.md\./.test(asked.join()), JSON.stringify(asked)); await c.close();
 }
 { // One person, one tab: moving from one choice to the other still leaves nothing behind.
-  const { c, p } = await device({ 'A.md': '# A\n' }); await go(p, 'A.md'); await p.evaluate(() => { sessionOnly = true; saveCfg(); }); t.check('a remembered sign-in turned into "Forget me" is taken out of the browser\'s lasting storage', await p.evaluate(() => !localStorage.getItem('notes.config.v2') && !!sessionStorage.getItem('notes.config.v2')), JSON.stringify(await p.evaluate(() => [Object.keys(localStorage), Object.keys(sessionStorage)]))); await c.close();
+  const { c, p } = await device({ 'A.md': '# A\n' }); await go(p, 'A.md'); await p.evaluate(() => { tabOnly = true; saveCfg(); }); t.check('a remembered sign-in turned into "Forget me" is taken out of the browser\'s lasting storage', await p.evaluate(() => !localStorage.getItem('notes.config.v2') && !!sessionStorage.getItem('notes.config.v2')), JSON.stringify(await p.evaluate(() => [Object.keys(localStorage), Object.keys(sessionStorage)]))); await c.close();
 }
 
 { // A tab that slept while another repository was chosen in the other one, and wakes up with its sign-in to be renewed.

@@ -14,7 +14,7 @@ t.check('this repository serves padgit.com',existsSync(new URL('../CNAME',import
  const newGh=H.fakeGitHub({files:{'a.md':'hello'}}),url='https://padgit.com/',c=await H.context(newGh,{appUrl:url});
  const served=await (await c.request.get(H.APP())).text();
  await c.route('https://padgit.com/**',r=>r.fulfill({contentType:'text/html',body:served}));
- const q=await H.page(c,url);q.setDefaultTimeout(5000);await q.click('#f-signin');await q.waitForFunction(()=>typeof configured==='function'&&configured()&&treeState==='ok');await q.evaluate(()=>openFile('a.md'));
+ const q=await H.page(c,url);q.setDefaultTimeout(5000);await q.click('#f-signin');await q.waitForFunction(()=>typeof isSetUp==='function'&&isSetUp()&&treeState==='ok');await q.evaluate(()=>openFile('a.md'));
  t.check('sign-in at custom domain returns to root',q.url().split('#')[0]===url&&newGh.log.authorize[0].redirect_uri===url);
  await H.setEditor(q,'saved at new address');await q.click('#btn-save');await q.waitForFunction(()=>!saving&&!dirty());
  t.check('custom domain saves normal repository files',newGh.files['a.md']==='saved at new address');

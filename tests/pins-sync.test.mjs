@@ -199,7 +199,7 @@ async function device(gh, opts = {}) {
   const { ctx, p } = await device(gh);
   // A restored draft is never saved by pinning.
   await H.clickRow(p, 'draft.md');
-  const key = await p.evaluate(() => draftKey('draft.md')), sha = await p.evaluate(() => current.sha);
+  const key = await p.evaluate(() => keyOf('draft.md')), sha = await p.evaluate(() => current.sha);
   await H.clickRow(p, 'other.md');
   await p.evaluate(([k, sha]) => localStorage.setItem(k, JSON.stringify({ text: 'old draft I meant to discard\n', sha, at: Date.now() })), [key, sha]);
   await H.clickRow(p, 'draft.md');

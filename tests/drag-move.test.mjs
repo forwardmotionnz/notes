@@ -54,7 +54,7 @@ t.check('a note changed elsewhere since moves as it is on GitHub now', gh.files[
   gh.commits.length === commits + 1, await H.status(p));
 
 // unsaved words in this browser go with it
-await p.evaluate(() => draftStore().setItem(draftKey('drafted.md'), JSON.stringify({ text: 'new words\n', sha: files.find(f => f.path === 'drafted.md').sha, at: Date.now() })));
+await p.evaluate(() => draftStore().setItem(keyOf('drafted.md'), JSON.stringify({ text: 'new words\n', sha: files.find(f => f.path === 'drafted.md').sha, at: Date.now() })));
 await drag('drafted.md', folder('Garden')); await done();
 t.check('a note with unsaved words moves, and its words go with it', gh.files['Garden/drafted.md'] === 'old\n' &&
   await p.evaluate(() => readDraft('Garden/drafted.md')?.text === 'new words\n' && !readDraft('drafted.md')));

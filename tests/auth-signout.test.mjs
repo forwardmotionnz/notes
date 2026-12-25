@@ -11,9 +11,9 @@ const gh = H.fakeGitHub();
 const ctx = await H.context(gh);
 const a = await H.page(ctx);
 await H.signIn(a);
-await a.waitForFunction(() => configured() && treeState === 'ok' && cfg.login);
+await a.waitForFunction(() => isSetUp() && treeState === 'ok' && cfg.login);
 const b = await H.page(ctx);
-await b.waitForFunction(() => configured() && treeState === 'ok');
+await b.waitForFunction(() => isSetUp() && treeState === 'ok');
 
 let releaseUser, releaseList, sawUser, sawList, profileAttempted, listAttempted;
 const userGate = new Promise(resolve => { releaseUser = resolve; });
@@ -160,7 +160,7 @@ const seen = p => p.evaluate(() => document.body.innerText + (window.editor ? ed
 async function sleeper(c, path = 'jobs.md') { // hears nothing of the other tabs until wake()
   await c.addInitScript(() => { if (window.name === 'sleeper') addEventListener('storage', e => { if (!window.awake) e.stopImmediatePropagation(); }, true); });
   const b = await c.newPage(); b.on('dialog', d => d.accept().catch(() => {})); await b.goto(H.APP() + 'icon.svg'); await b.evaluate(() => { window.name = 'sleeper'; }); await b.goto(H.APP()); await b.waitForFunction(() => treeState === 'ok' && !pinScanning);
-  await b.evaluate(path => openFile(path), path); await b.waitForFunction(path => current?.path === path && !openingPath, path); await H.settle(b, 300); return b;
+  await b.evaluate(path => openFile(path), path); await b.waitForFunction(path => current?.path === path && !opening, path); await H.settle(b, 300); return b;
 }
 const wake = (p, then) => p.evaluate(then => { window.awake = true; dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); if (then) togglePin(); }, !!then).catch(() => {}); // the page may start again under it
 {
@@ -187,7 +187,7 @@ for (const what of ['words typed', 'a task being saved']) {
   t.check('the sign-in renewed in another tab while this one slept, then the star at once: both stay signed in, and it is saved', await a.evaluate(() => signedIn()) && await b.evaluate(() => signedIn()) && /pinned: true/.test(gh.files['jobs.md']) && await a.evaluate(() => JSON.parse(localStorage.getItem('notes.config.v2')).refresh) === fresh, JSON.stringify([await a.evaluate(() => signedIn()), await b.evaluate(() => signedIn()), gh.files['jobs.md'], await H.status(b)])); await c.close();
 }
 for (const asleep of [false, true]) {
-  const { c, a } = await two(), b = asleep ? await sleeper(c) : await H.page(c); if (!asleep) { await b.waitForFunction(() => treeState === 'ok'); await b.evaluate(() => openFile('jobs.md')); await b.waitForFunction(() => current?.path === 'jobs.md' && !openingPath); }
+  const { c, a } = await two(), b = asleep ? await sleeper(c) : await H.page(c); if (!asleep) { await b.waitForFunction(() => treeState === 'ok'); await b.evaluate(() => openFile('jobs.md')); await b.waitForFunction(() => current?.path === 'jobs.md' && !opening); }
   await signOut(a); await b.waitForTimeout(300); if (asleep) await wake(b); await H.settle(b, 500); await b.bringToFront(); for (let i = 0; i < 6; i++) { await b.keyboard.press('Escape'); await b.waitForTimeout(80); }
   t.check(`signed out in another tab${asleep ? ' while this one slept' : ''}: the note cannot be read behind the sign-in, whatever is pressed`, await b.evaluate(() => !signedIn() && document.getElementById('settings').open) && !/private errand|jobs\.md/.test(await seen(b)), (await seen(b)).slice(0, 400));
   t.check('nor its name in the address', !/jobs/.test(b.url()), b.url()); await c.close();
@@ -196,12 +196,12 @@ for (const asleep of [false, true]) {
   const { gh, c, a } = await two(), b = await H.page(c); await b.waitForFunction(() => treeState === 'ok' && !pinScanning); let choose; const chosen = new Promise(done => { choose = done; });
   for (const [p, when] of [[a, chosen], [b, new Promise(() => {})]]) await p.route(/\/user\/installations/, async r => { await when; return r.fallback(); });
   gh.expireAll(); for (const r of gh.refresh.values()) r.used = true; await a.evaluate(() => { cfg.expires = Date.now() - 1000; refreshTree(); }); await a.waitForFunction(() => !signedIn(), null, { timeout: 8000 }); await H.settle(b, 400); await H.signIn(a);
-  const asked = await b.waitForFunction(() => window.cfg && signedIn() && !configured() && document.getElementById('settings').open, null, { timeout: 8000 }).then(() => true, () => false); choose(); await b.waitForFunction(() => configured() && treeState === 'ok', null, { timeout: 8000 }).catch(() => {}); await H.settle(b, 200);
-  t.check('signed in again in one tab, and a repository chosen a little later: the other tab does not go on asking for one', asked && await b.evaluate(() => configured() && !document.getElementById('settings').open && files.length > 0), JSON.stringify([asked, await b.evaluate(() => [configured(), document.getElementById('settings').open, files.length])])); await c.close();
+  const asked = await b.waitForFunction(() => window.cfg && signedIn() && !isSetUp() && document.getElementById('settings').open, null, { timeout: 8000 }).then(() => true, () => false); choose(); await b.waitForFunction(() => isSetUp() && treeState === 'ok', null, { timeout: 8000 }).catch(() => {}); await H.settle(b, 200);
+  t.check('signed in again in one tab, and a repository chosen a little later: the other tab does not go on asking for one', asked && await b.evaluate(() => isSetUp() && !document.getElementById('settings').open && files.length > 0), JSON.stringify([asked, await b.evaluate(() => [isSetUp(), document.getElementById('settings').open, files.length])])); await c.close();
 }
 {
   // The same person signs in again in the other tab: this one goes on, with the words that were not saved.
-  const { gh, c, a } = await two(), b = await H.page(c); await b.waitForFunction(() => treeState === 'ok' && !pinScanning); await b.evaluate(() => { AUTOSAVE_MS = 1e7; return openFile('jobs.md'); }); await b.waitForFunction(() => current?.path === 'jobs.md' && !openingPath); await H.setEditor(b, '# Jobs\n\nnot saved yet\n'); await b.waitForTimeout(100);
+  const { gh, c, a } = await two(), b = await H.page(c); await b.waitForFunction(() => treeState === 'ok' && !pinScanning); await b.evaluate(() => { AUTOSAVE_MS = 1e7; return openFile('jobs.md'); }); await b.waitForFunction(() => current?.path === 'jobs.md' && !opening); await H.setEditor(b, '# Jobs\n\nnot saved yet\n'); await b.waitForTimeout(100);
   gh.expireAll(); for (const r of gh.refresh.values()) r.used = true; await a.evaluate(() => { cfg.expires = Date.now() - 1000; refreshTree(); }); await a.waitForFunction(() => !signedIn(), null, { timeout: 8000 }); await H.settle(b, 400);
   t.check('(the sign-in has run out in both)', await b.evaluate(() => !signedIn() && document.getElementById('settings').open)); await H.signIn(a); await a.waitForFunction(() => signedIn() && treeState === 'ok'); await b.waitForFunction(() => signedIn() && current, null, { timeout: 8000 }).catch(() => {}); await H.settle(b, 500);
   t.check('signed in again in one tab: the other goes on too, and shows what was not saved yet', await b.evaluate(() => signedIn() && !document.getElementById('settings').open && editor.getValue().includes('not saved yet')), JSON.stringify([await b.evaluate(() => [signedIn(), document.getElementById('settings').open, current && current.path]), await H.status(b)])); await c.close();

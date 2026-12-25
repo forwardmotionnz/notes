@@ -157,9 +157,9 @@ const MOVED = '# Day\n\n[near](../../Trips/Near.md) ![photo](../../Trips/img/pic
   t.check('moved from Files: the links follow, in one commit', gh.files['open.md'] === '# Open\n\n[[New]]\n\nEnd.\n' && gh.files['Box/New.md'] === 'x\n' && gh.commits.length === commits + 1, gh.files['open.md']);
   t.check('and the person is told so', (await H.status(p)) === 'Moved to Box/New.md. Links updated in 1 note.', await H.status(p));
   await p.waitForFunction(() => editor.getValue().includes('[[New]]')); t.check('an open note shows it', await p.evaluate(() => !dirty() && current.path === 'open.md'));
-  await p.evaluate(() => clearTimeout(autosaveTimer)); await H.setEditor(p, '# Open\n\n[[New]]\n\nEnd, and words not saved yet.\n');
-  await p.evaluate(() => { clearTimeout(autosaveTimer); return moveNote('Box/New.md', 'Newest.md'); }); await over(p); await H.settle(p, 300);
-  await p.evaluate(() => saveCurrent()); await H.settle(p, 600);
+  await p.evaluate(() => clearTimeout(saveTimer)); await H.setEditor(p, '# Open\n\n[[New]]\n\nEnd, and words not saved yet.\n');
+  await p.evaluate(() => { clearTimeout(saveTimer); return moveNote('Box/New.md', 'Newest.md'); }); await over(p); await H.settle(p, 300);
+  await p.evaluate(() => saveNow()); await H.settle(p, 600);
   t.check('and words not saved yet go in beside it', gh.files['open.md'] === '# Open\n\n[[Newest]]\n\nEnd, and words not saved yet.\n', JSON.stringify(gh.files['open.md']));
   await ctx.close();
 }
@@ -168,7 +168,7 @@ const MOVED = '# Day\n\n[near](../../Trips/Near.md) ![photo](../../Trips/img/pic
 {
   const { gh, ctx, p } = await ready({ 'todo.md': '', 'Old.md': 'x\n', 'one.md': '[[Old]]\n', 'latin.md': '[[Old]] caf\xe9\n', 'lfs.md': 'version https://git-lfs.github.com/spec/v1\noid sha256:1\nsize 1\n', 'big.md': '[[Old]]\n' + 'x'.repeat(1.1e6), 'link.md': 'Old.md' }, 'Old.md', { raw: { 'latin.md': true } });
   gh.modes = { 'one.md': '100755', 'link.md': '120000' };
-  await p.evaluate(() => { resetNoteReads(); });
+  await p.evaluate(() => { resetReads(); });
   await p.route('https://api.github.com/**/contents/one.md?**', r => r.abort());
   let said = await rename(p, 'New.md');
   t.check('a note that cannot be reached: nothing is renamed', 'Old.md' in gh.files && !('New.md' in gh.files) && gh.files['one.md'] === '[[Old]]\n' && /^Not renamed: /.test(said), said);
@@ -184,9 +184,12 @@ const MOVED = '# Day\n\n[near](../../Trips/Near.md) ![photo](../../Trips/img/pic
 {
   const files = Object.fromEntries(Array.from({ length: 305 }, (_, i) => ['n' + i + '.md', '[[Old]] ' + i + '\n'])); files['Old.md'] = 'x\n';
   const { gh, ctx, p } = await ready(files, 'Old.md', { before: c => c.addInitScript(() => localStorage.setItem('notes.nocopy', '1')) });
-  await p.waitForFunction(() => treeState === 'ok' && !pinScanning); await p.evaluate(() => resetNoteReads()); // none of them at hand
+  await p.waitForFunction(() => treeState === 'ok' && !pinScanning); await p.evaluate(() => resetReads()); // none of them at hand
   const said = await rename(p, 'New.md'); await p.waitForFunction(() => !moving, null, { timeout: 30000 });
   t.check('at most 300 notes are fetched for it, and the rest are named', Object.values(gh.files).filter(f => f.startsWith('[[New]]')).length === 300 && /5 notes could not be checked for links\.$/.test(said), said);
+  // Near GitHub's limit saving comes first, as in search: a few renames in a row could use up what was left of the hour (fresh review, 2026-12-24).
+  await p.evaluate(() => { resetReads(); allowance = 1040; }); const near = await rename(p, 'Newer.md'), read = Object.values(gh.files).filter(f => f.startsWith('[[Newer]]')).length;
+  t.check('near the hour\u2019s limit only as many as leave room for saving', 'Newer.md' in gh.files && read > 10 && read <= 40 && new RegExp(`${305 - read} notes could not be checked for links\\.$`).test(near), read + ' ' + near);
   await ctx.close();
 }
 {

@@ -144,7 +144,7 @@ in the [development ledger](docs/dev/MVP.md)).
 
 ### Fixed
 - **A note that an agent moves or deletes while you are writing in it is no conflict any more**: Padgit follows it and saves your words at its new place, ticks and stars too. Before, Discard threw them away and Save as copy put them at the old one. If it was deleted, your words stay, and Save brings the note back. Words left unsaved at its old place are there when you open it, and take nothing away from what was written at the new one.
-- On a shared computer, a tab that slept while one person signed out and another signed in starts again before it does anything: it can no longer send the first person's words with the second person's sign-in, put the first sign-in back, or leave unsaved words behind.
+- On a shared computer, a tab that slept while one person signed out and another signed in starts again before it does anything: it can no longer send the first person's words with the second person's sign-in, put the first sign-in back, or leave unsaved words behind. Somebody who signs in with a token over a page left open starts with a repository of their own, and does not see the words the other person had not saved.
 - Two tabs typing in the same note without a signal no longer write over each other's unsaved words: the other tab's are kept beside the note as *(unsaved copy)*. Nor does **Discard**, **Save as copy** or a save in one tab take away newer words of the other.
 - A new note you only looked at (Today, say) leaves nothing behind: no draft, no tab, no question when you close the page. It used to count as unsaved words, which could later stand in the way of the same day's note from another device.
 - What you typed just before opening another note now reaches GitHub also when a second note is waiting to be saved, or while Padgit is still asking whether the repository can be changed. Its tab no longer goes on saying *(unsaved)*.
@@ -153,12 +153,14 @@ in the [development ledger](docs/dev/MVP.md)).
 - Several notes written without a signal are all saved when it is back, one after another. They used to be sent together, and GitHub refused most of them.
 - A new note written without a signal can be left and opened again without one.
 - When GitHub is a few seconds behind, a note no longer goes back to an earlier version after two quick saves, or lacks its last words when opened again at once.
-- When the answer to a save is lost (a tunnel, a lift), what you typed since goes on top of what GitHub has. It could end as a conflict with your own words, as a second note if you renamed a new one, or as *Save outcome unknown* for good. Nothing is saved twice.
+- When the answer to a save is lost (a tunnel, a lift, a phone that closes the page at that moment), what you typed since goes on top of what GitHub has, also if an agent has written in the note meanwhile or GitHub is a few seconds behind. It could end as a conflict with your own words, as a second note if you renamed a new one, or as *Save outcome unknown* for good. Nothing is saved twice.
 - A large note is saved over a slow line too: it is given as much time as it needs to get there. 800 KB used to be broken off after 30 seconds, again and again.
 - A tab signed in with **Forget me** no longer signs out a remembered one beside it when you star a note there, or when its sign-in is renewed. **Sign out** names the notes with unsaved words in both.
 - **Sign in** can be pressed again after Back from GitHub's page. A browser that keeps nothing for the page says that this is why signing in does not work.
 - A new note is in Files at once, also when GitHub's list is some seconds behind.
-- While **Save as copy** is on its way, another note can be opened and written in, and a double tap no longer ends with the copy "exists already".
+- While **Save as copy** is on its way, another note can be opened and written in, and a double tap no longer ends with the copy "exists already". If the answer is lost, the copy that is there counts, and no second one is made. After **Discard**, nothing can be typed until the other version is there; it used to vanish with what was thrown away.
+- Notes with words that are not saved yet always stand in **Recent** and on Home, marked *(unsaved)*, also with their tab closed or many notes later.
+- The buttons for lists, headings and quotes leave the cursor at the end of the line, to write on. The line used to stay selected, so the next key replaced it. They turn one kind of list into another too; a number or a tick box used to be put in front of the bullet.
 - Renaming a note in one tab while another is saving it is no conflict any more, and the same box ticked on two devices no longer makes a commit with nothing in it.
 - In Safari, long notes show and tick about thirty times faster: 100 KB took 1.8 seconds to draw, at every tick again, and now takes 0.06.
 - In Safari, turning a phone, or making a window wider or narrower, no longer leaves the header half in the layout it had before.

@@ -22,7 +22,7 @@ async function open(more, opts = {}) {
   const p = await H.page(c); p.setDefaultTimeout(5000); p.asked = []; p.removeAllListeners('dialog'); p.on('dialog', d => { p.asked.push(d.message()); return p.answer ? d.accept() : d.dismiss(); });
   await H.signIn(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning);
   const show = path => H.preview(p, path), link = name => p.locator('#pin-list').getByRole('link', { name, exact: true }), at = () => p.evaluate(() => current?.path), text = () => p.textContent('#pin-list');
-  const follow = async (name, path) => { await link(name).click({ timeout: 1500 }).catch(() => {}); return p.waitForFunction(path => current?.path === path && !openingPath, path, { timeout: 1500 }).then(() => true, () => false); };
+  const follow = async (name, path) => { await link(name).click({ timeout: 1500 }).catch(() => {}); return p.waitForFunction(path => current?.path === path && !opening, path, { timeout: 1500 }).then(() => true, () => false); };
   // The words that have the focus, and how far down the page they stand.
   const place = () => p.evaluate(() => { const el = document.activeElement, r = el.getBoundingClientRect(), b = document.getElementById('preview').getBoundingClientRect(); return { words: el.id || el.textContent.trim(), top: Math.round(r.top - b.top), high: b.height, nth: [...document.querySelectorAll('#pin-list ' + el.tagName)].filter(x => x.textContent === el.textContent).indexOf(el) }; });
   return { gh, c, p, show, link, at, text, follow, place };
@@ -77,7 +77,7 @@ for (const phone of [false, true]) {
   for (const n of ['away', 'folder', 'out', 'hidden']) { await link(n).click(); await H.settle(p, 60); t.check(`${n}: not a place for a note: nothing is asked`, p.asked.length === 1 && /not a place/i.test(await H.status(p)), await H.status(p)); }
   await link('photo').click(); await H.settle(p, 60); t.check('a picture that is not there: no note is offered in its place', p.asked.length === 1 && /none\.png is not in this repository/.test(await H.status(p)), JSON.stringify([p.asked, await H.status(p)]));
   await link('plans').click(); await H.settle(p, 60); t.check('the name of a folder is no note', p.asked.length === 2 && p.asked[1].includes('“Area/Plans”') && await at() === 'Area/New.md', JSON.stringify([p.asked, await at()]));
-  p.answer = true; t.check('yes makes it where the link says, from the note\'s own folder', await follow('gone', 'Area/Plans/Gone.md'), await at()); await H.setEditor(p, '# Gone\n\nHere now.\n'); await p.evaluate(() => { current.touched = true; saveCurrent(); }); await p.waitForFunction(() => !saving && !dirty()); t.check('and saves there', 'Area/Plans/Gone.md' in gh.files);
+  p.answer = true; t.check('yes makes it where the link says, from the note\'s own folder', await follow('gone', 'Area/Plans/Gone.md'), await at()); await H.setEditor(p, '# Gone\n\nHere now.\n'); await p.evaluate(() => { current.touched = true; saveNow(); }); await p.waitForFunction(() => !saving && !dirty()); t.check('and saves there', 'Area/Plans/Gone.md' in gh.files);
   await show('Area/New.md'); t.check('the link to it is an ordinary one from then on', (await missing()).join().startsWith('Not yet') && !(await missing()).includes('gone'), String(await missing()));
   gh.files['Not yet.md'] = '# Now\n'; gh.touch('agent'); await p.evaluate(() => refreshTree()); await p.waitForFunction(() => treeState === 'ok' && !!fileAt('Not yet.md')); await H.settle(p, 100);
   t.check('also when an agent has made it meanwhile, without opening the note again', !(await missing()).includes('Not yet') && await at() === 'Area/New.md', String(await missing()));
@@ -86,8 +86,8 @@ for (const phone of [false, true]) {
 }
 
 { // Another note opened before the one a link leads to is there: that one's heading is not looked for in this one.
-  const { c, p, show, link, at } = await open(); await show('Area/Home.md'); await p.evaluate(() => { noteReadCache.clear(); Cache.prototype.match = () => Promise.resolve(); }); let go; const gate = new Promise(r => { go = r; }); await c.route(/\/contents\/Area\/Plans\/Q4\.md/, async r => { await gate; return r.fallback().catch(() => {}); });
-  await link('to week').click(); await p.evaluate(() => openFile('Top.md')); await p.waitForFunction(() => current?.path === 'Top.md' && !openingPath); go(); await H.settle(p, 500); t.check('a link followed, and another note opened before it is there: nothing is looked for in that one', await at() === 'Top.md' && !/heading/i.test(await H.status(p)) && p.errors.length === 0, JSON.stringify([await at(), await H.status(p), p.errors])); await c.close();
+  const { c, p, show, link, at } = await open(); await show('Area/Home.md'); await p.evaluate(() => { readCache.clear(); Cache.prototype.match = () => Promise.resolve(); }); let go; const gate = new Promise(r => { go = r; }); await c.route(/\/contents\/Area\/Plans\/Q4\.md/, async r => { await gate; return r.fallback().catch(() => {}); });
+  await link('to week').click(); await p.evaluate(() => openFile('Top.md')); await p.waitForFunction(() => current?.path === 'Top.md' && !opening); go(); await H.settle(p, 500); t.check('a link followed, and another note opened before it is there: nothing is looked for in that one', await at() === 'Top.md' && !/heading/i.test(await H.status(p)) && p.errors.length === 0, JSON.stringify([await at(), await H.status(p), p.errors])); await c.close();
 }
 
 { // Only part of the list, as GitHub gives it for a very large repository: what is not in it may be there all the same. https://docs.github.com/en/rest/git/trees

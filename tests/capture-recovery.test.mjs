@@ -16,8 +16,8 @@ for (const status of [0,503,429]) {
   });
   await edit(p,'one','ALPHA');await sent;
   await edit(p,'two','BETA');
-  release();await p.evaluate(()=>pinWriting);await p.waitForFunction(()=>!Object.keys(pinReloading).length);
-  const draft=await p.evaluate(()=>localStorage.getItem(draftKey('todo.md'))||'');
+  release();await p.evaluate(()=>pinWriting);await p.waitForFunction(()=>!Object.keys(pinReading).length);
+  const draft=await p.evaluate(()=>localStorage.getItem(keyOf('todo.md'))||'');
   t.check(`${status}: both edits survive as a draft`,draft.includes('ALPHA')&&draft.includes('BETA'),draft);
   t.check(`${status}: and nothing reached GitHub`,gh.files['todo.md']==='- [ ] one\n- [ ] two\n');
   fail=false;await p.evaluate(()=>apiRetryAt=0);

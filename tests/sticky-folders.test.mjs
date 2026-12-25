@@ -13,7 +13,7 @@ async function setup(ctxOpts = {}) {
   const gh = H.fakeGitHub({ files: { ...FILES } });
   const ctx = await H.context(gh, { noCdn: true, ...ctxOpts });
   const p = await H.page(ctx); await H.signIn(p); p.setDefaultTimeout(5000);
-  await p.waitForFunction(() => !accessPending && treeState === 'ok');
+  await p.waitForFunction(() => !checking && treeState === 'ok');
   for (const f of ['Projects', 'Client', 'Zoo']) await H.expand(p, f);
   return { gh, ctx, p };
 }
@@ -73,7 +73,7 @@ const scrollToRow = (p, name) => p.evaluate(name => {
     const gh = H.fakeGitHub({ files });
     const ctx = await H.context(gh, { noCdn: true, viewport: { width: w, height: h }, ...(touch ? { touch } : {}) });
     const p = await H.page(ctx); await H.signIn(p); p.setDefaultTimeout(5000);
-    await p.waitForFunction(() => !accessPending && treeState === 'ok');
+    await p.waitForFunction(() => !checking && treeState === 'ok');
     if (w <= 820) { await p.click('#btn-tree'); await H.still(p); }
     await p.evaluate(() => openFile('A/B/C/D/E/F/G/H/n35.md')); await p.waitForFunction(() => current?.sha); await H.settle(p, 200);
     const r = await p.evaluate(() => { const tree = document.getElementById('tree'), row = tree.querySelector('.row.active'), q = row.getBoundingClientRect();
@@ -89,7 +89,7 @@ const scrollToRow = (p, name) => p.evaluate(name => {
   // Review: dragging a note over a held folder still fills it with the drop colour; large text is not cut off.
   const { ctx, p } = await setup();
   const fill = await p.evaluate(() => { const r = [...document.querySelectorAll('#tree .row.dir')].find(r => r.textContent === 'Client'); r.classList.add('drop'); const c = getComputedStyle(r).backgroundColor; r.classList.remove('drop');
-    const probe = document.createElement('span'); probe.style.background = 'var(--accent-soft)'; document.body.append(probe); const want = getComputedStyle(probe).backgroundColor; probe.remove(); return c === want; });
+    const probe = document.createElement('span'); probe.style.background = 'var(--tint)'; document.body.append(probe); const want = getComputedStyle(probe).backgroundColor; probe.remove(); return c === want; });
   t.check('a folder being dropped onto shows the drop colour', fill);
   await p.addStyleTag({ content: '#tree .row{font-size:30px !important}' }); await p.evaluate(() => renderTree()); await scrollToRow(p, 'c30.md'); await H.settle(p, 100);
   const s = await pinned(p);

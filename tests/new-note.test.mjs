@@ -127,7 +127,7 @@ for (const width of [1280, 390]) {
   t.check('and its text is still there', await H.editorValue(p) === '# mine\n' && await p.evaluate(() => current.path) === 'Garden/Idea.md');
   // 3: names with a dot
   await p.evaluate(() => { current.conflict = false; });
-  await p.evaluate(() => openFile('Dr. Smith.md')); await p.waitForFunction(() => current?.path === 'Dr. Smith.md' && !openingPath);
+  await p.evaluate(() => openFile('Dr. Smith.md')); await p.waitForFunction(() => current?.path === 'Dr. Smith.md' && !opening);
   await H.noteAction(p, '#btn-rename');
   t.check('a name with a dot opens ready to move', await p.inputValue('#nn-name') === 'Dr. Smith' && /where it is now/.test(await p.textContent('#nn-path')));
   await p.selectOption('#nn-folder', 'Garden');

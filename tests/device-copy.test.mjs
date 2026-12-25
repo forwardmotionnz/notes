@@ -88,7 +88,7 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   t.check('then the version on GitHub takes its place', (await words(p)).includes('Written by the agent 7') && await p.evaluate(() => !dirty()));
   t.check('and the page stays where it was', late && early && late[0] === early[0] && Math.abs(late[1] - early[1]) < 4, JSON.stringify([early, late]));
   t.check('it says so', /changed on GitHub/i.test(await said(p)), await said(p));
-  await p.evaluate(() => previewView(false)); await p.evaluate(() => { editor.undo(); });
+  await p.evaluate(() => readView(false)); await p.evaluate(() => { editor.undo(); });
   t.check('Undo does not bring the old text back', (await H.editorValue(p)).includes('Written by the agent'));
   await filled(p); await H.settle(p, 1500);
   const k = await texts(p) || [];
@@ -169,7 +169,7 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   put = await hold(c, r => r.method() === 'PUT');
   await H.setEditor(p, '# M\n\nwords on their way\n');
   await p.evaluate(() => { openFile('n.md'); }); await open(p, 'n.md'); await p.evaluate(() => { dropDraft('m.md'); });   // another tab, done with the same words, has taken their draft away
-  await p.evaluate(() => { window.seen = []; const was = editor.setValue; editor.setValue = function (v) { if (openingPath === 'm.md') window.seen.push(v); return was.call(this, v); }; openFile('m.md'); });
+  await p.evaluate(() => { window.seen = []; const was = editor.setValue; editor.setValue = function (v) { if (opening === 'm.md') window.seen.push(v); return was.call(this, v); }; openFile('m.md'); });
   await p.waitForTimeout(500); put.free(); await open(p, 'm.md'); await H.settle(p, 1000);
   const seen = await p.evaluate(() => window.seen);
   t.check('a note chosen again while its save is on its way never shows the version before', seen.length > 0 && seen.every(v => v.includes('words on their way')), JSON.stringify(seen));
@@ -195,7 +195,7 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   // the same with a tick on its way
   await p.evaluate(() => openFile('n.md')); await open(p, 'n.md'); await H.settle(p, 800); const boxed = /\[x\] milk/.test(gh.files['n.md']);
   put = await hold(c, r => r.method() === 'PUT'); await H.tick(p, 'milk'); await p.waitForTimeout(100);
-  await p.evaluate(() => { openFile('m.md'); }); await open(p, 'm.md'); await p.evaluate(() => { window.seen = []; const was = editor.setValue; editor.setValue = function (v) { if (openingPath === 'n.md') window.seen.push(v); return was.call(this, v); }; openFile('n.md'); });
+  await p.evaluate(() => { openFile('m.md'); }); await open(p, 'm.md'); await p.evaluate(() => { window.seen = []; const was = editor.setValue; editor.setValue = function (v) { if (opening === 'n.md') window.seen.push(v); return was.call(this, v); }; openFile('n.md'); });
   await p.waitForTimeout(500); put.free(); await open(p, 'n.md'); await H.settle(p, 1000);
   const again = await p.evaluate(() => window.seen);
   t.check('nor one whose tick is on its way', again.length > 0 && again.every(v => /\[x\] milk/.test(v) !== boxed), JSON.stringify([boxed, again]));
@@ -255,7 +255,7 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   await H.settle(p, 1000);
   t.check('and the list of files', (await H.rows(p)).includes('c.md'), JSON.stringify(await H.rows(p)));
   t.check('and it says it is the copy', /could not reach GitHub.*kept on this device/i.test(await said(p)), await said(p));
-  await p.fill('#filter', 'needle'); await p.press('#filter', 'Enter'); await p.waitForFunction(() => !searchRunning);
+  await p.fill('#filter', 'needle'); await p.press('#filter', 'Enter'); await p.waitForFunction(() => !searching);
   t.check('contents can be searched', JSON.stringify(await H.rows(p)) === '["sub/b.md"]' && !/incomplete/i.test(await p.textContent('#search-status')), JSON.stringify([await H.rows(p), await p.textContent('#search-status')]));
   await p.fill('#filter', '');
   await p.evaluate(() => { document.getElementById('backlinks').open = true; });
@@ -289,7 +289,7 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   const { gh, c, p } = await device({ 'd.md': '# D\n\nfirst\n' });
   await p.evaluate(() => openFile('d.md')); await open(p, 'd.md'); await H.settle(p, 500);
   await H.setEditor(p, '# D\n\nmine\n'); gh.files['d.md'] = '# D\n\ntheirs\n'; gh.touch('agent');
-  await p.evaluate(() => { current.touched = false; clearTimeout(autosaveTimer); syncDraft(); showDiscard(true); });
+  await p.evaluate(() => { current.touched = false; clearTimeout(saveTimer); syncDraft(); showDiscard(true); });
   const slow = await hold(c, reading('d.md')); await p.click('#btn-discard'); await p.waitForTimeout(300);
   t.check('Discard waits for GitHub, not the copy', (await H.editorValue(p)).includes('mine'));
   slow.free(); await H.settle(p, 1500);
@@ -341,7 +341,7 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   let go; const gate = new Promise(r => { go = r; }), old = await p.evaluate(() => files.map(f => ({ ...f })));
   await c.route('**/git/trees/**', async r => { await gate; return r.fulfill({ json: { sha: 'x', truncated: false, tree: old } }); }, { times: 1 });
   await p.click('#btn-refresh');
-  await H.setEditor(p, '# A\n\nfirst\nsecond\n'); await p.waitForFunction(() => !accessPending); await p.click('#btn-save'); await p.waitForFunction(() => !saving && !dirty());
+  await H.setEditor(p, '# A\n\nfirst\nsecond\n'); await p.waitForFunction(() => !checking); await p.click('#btn-save'); await p.waitForFunction(() => !saving && !dirty());
   await p.evaluate(() => openFile('b.md')); await open(p, 'b.md');   // left before the list arrives
   go(); await H.settle(p, 800);
   const slow = await hold(c, reading('a.md')); await p.evaluate(() => { openFile('a.md'); }); await open(p, 'a.md');
@@ -358,18 +358,18 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   // Search, Tags, Linked from and Recent ask for the list first when it is not fresh; the search it was asked for goes on.
   const { gh, c, p } = await device({ 'a.md': '# A\n', 'b.md': '# B\n' });
   gh.files['b.md'] = '# B\n\nnewly needled\n'; gh.touch('agent'); await p.evaluate(() => { listedAt = 0; });
-  await p.fill('#filter', 'needled'); await p.press('#filter', 'Enter'); await H.settle(p, 800); await p.waitForFunction(() => !searchRunning);
+  await p.fill('#filter', 'needled'); await p.press('#filter', 'Enter'); await H.settle(p, 800); await p.waitForFunction(() => !searching);
   t.check('search finds what was written on GitHub since', JSON.stringify(await H.rows(p)) === '["b.md"]', JSON.stringify([await H.rows(p), await p.textContent('#search-status')]));
   // the list arrives while a search is running
   let go; const gate = new Promise(r => { go = r; }); await c.route('**/git/trees/**', async r => { await gate; return r.fallback(); }, { times: 1 });
-  await p.fill('#filter', ''); await p.evaluate(() => { resetNoteReads(); refreshTree(); }); const slow = await hold(c, reading(''));
+  await p.fill('#filter', ''); await p.evaluate(() => { resetReads(); refreshTree(); }); const slow = await hold(c, reading(''));
   await p.fill('#filter', 'needled'); await p.press('#filter', 'Enter'); await p.waitForTimeout(200);
-  go(); await p.waitForTimeout(500); slow.free(); await p.waitForFunction(() => !searchRunning);
+  go(); await p.waitForTimeout(500); slow.free(); await p.waitForFunction(() => !searching);
   t.check('the list arriving does not end a search', JSON.stringify(await H.rows(p)) === '["b.md"]', JSON.stringify([await H.rows(p), await p.textContent('#search-status')]));
   // with no answer at all, it searches what is here after two seconds
   await p.evaluate(() => { listedAt = 0; }); await filled(p); await p.evaluate(() => { listedAt = 0; });
   const stuck = await hold(c); await p.fill('#filter', 'newly'); await p.press('#filter', 'Enter');
-  t.check('GitHub silent: the search goes on without it', await p.waitForFunction(() => !searchRunning && searchResult?.hits.map(h => h[0]).join() === 'b.md', null, { timeout: 4000 }).then(() => true, () => false), await p.textContent('#search-status'));
+  t.check('GitHub silent: the search goes on without it', await p.waitForFunction(() => !searching && matched?.hits.map(h => h[0]).join() === 'b.md', null, { timeout: 4000 }).then(() => true, () => false), await p.textContent('#search-status'));
   stuck.free(); await c.close();
 }
 {
@@ -449,11 +449,11 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
 
 {
   // a note opened and typed into while a search still waits for its text
-  const { c, p } = await device({ 'a.md': '# A\n', 'b.md': '# B\n' }); await p.evaluate(() => openFile('b.md')); await open(p, 'b.md'); await H.settle(p, 500); await p.evaluate(() => resetNoteReads());   // nothing kept: the search has to ask
+  const { c, p } = await device({ 'a.md': '# A\n', 'b.md': '# B\n' }); await p.evaluate(() => openFile('b.md')); await open(p, 'b.md'); await H.settle(p, 500); await p.evaluate(() => resetReads());   // nothing kept: the search has to ask
   let go, held = 0; const gate = new Promise(r => { go = r; }); await c.route(API, async r => { if (!held && reading('a.md')(r.request())) { held++; await gate; } return r.fallback(); });
   await p.fill('#filter', 'zebra'); await p.press('#filter', 'Enter'); for (let i = 0; i < 40 && !held; i++) await p.waitForTimeout(100);
   await p.evaluate(() => { openFile('a.md'); }); await open(p, 'a.md'); await H.setEditor(p, '# A\n\nzebra\n'); go();
-  await p.waitForFunction(() => !searchRunning);
+  await p.waitForFunction(() => !searching);
   t.check('a note opened and typed into while a search waits for it: the search sees the words', held === 1 && (await H.rows(p)).join() === 'a.md', JSON.stringify([held, await H.rows(p), await p.textContent('#search-status')]));
   await c.close();
 }
@@ -479,7 +479,7 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
     await gone(p, '(signed out in the other tab)');
     slow.free(); await q.waitForTimeout(800);
     t.check('a tab asleep at Sign out writes nothing back', JSON.stringify(await kept(p)) === 'null' || !(await texts(p)).length && !(await kept(p)).list, JSON.stringify(await kept(p)));
-    await q.evaluate(() => { resetNoteReads(); return refreshTree().catch(() => {}); }); await q.waitForTimeout(800);   // as after a change in Settings: it opens the storage anew
+    await q.evaluate(() => { resetReads(); return refreshTree().catch(() => {}); }); await q.waitForTimeout(800);   // as after a change in Settings: it opens the storage anew
     t.check('nor when it is used again', JSON.stringify(await kept(p)) === 'null' || !(await texts(p)).length && !(await kept(p)).list, JSON.stringify(await kept(p)));
     await c.close();
   }
@@ -593,7 +593,7 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
     t.check(`storage ${name}: notes open`, await open(p, 'a.md') && (await words(p)).includes('words'));
     await filled(p).catch(() => {});
     await p.fill('#filter', 'needle'); await p.press('#filter', 'Enter');
-    t.check(`storage ${name}: search works`, await p.waitForFunction(() => !searchRunning && searchResult?.hits.map(h => h[0]).join() === 'b.md', null, { timeout: 8000 }).then(() => true, () => false));
+    t.check(`storage ${name}: search works`, await p.waitForFunction(() => !searching && matched?.hits.map(h => h[0]).join() === 'b.md', null, { timeout: 8000 }).then(() => true, () => false));
     await p.fill('#filter', ''); await H.setEditor(p, '# Alpha\n\nwords and more\n'); await p.click('#btn-save'); await p.waitForFunction(() => !saving && !dirty(), null, { timeout: 5000 }).catch(() => {});
     t.check(`storage ${name}: notes save`, gh.files['a.md'].includes('and more'));
     const n = reads.length; await p.reload(); await filled(p).catch(() => {}); await H.settle(p, 1000);
@@ -616,7 +616,7 @@ async function device(files, opts = {}, gh = H.fakeGitHub({ files: { ...files } 
   gh.allowance = 5000; const n = reads.length; await p.click('#btn-refresh'); await H.settle(p, 500); await p.waitForFunction(() => treeState === 'ok' && !pinScanning);
   t.check('later it carries on where it stopped', new Set(reads).size === 640 && reads.slice(n).length <= 640 - n + 3, reads.length + ' reads for ' + new Set(reads).size + ' notes');
   t.check('every note is on the device', (await texts(p) || []).length === 640, String((await texts(p) || []).length));
-  const m = reads.length; await p.fill('#filter', 'needle'); await p.press('#filter', 'Enter'); await p.waitForFunction(() => !searchRunning);
+  const m = reads.length; await p.fill('#filter', 'needle'); await p.press('#filter', 'Enter'); await p.waitForFunction(() => !searching);
   t.check('search finds notes past the 300th, and leaves none out', (await H.rows(p)).length === 3 && !/incomplete/i.test(await p.textContent('#search-status')), await p.textContent('#search-status'));
   t.check('and asks GitHub nothing', reads.length === m, String(reads.length - m));
   await p.evaluate(() => { document.getElementById('tags-panel').open = true; }); await p.waitForFunction(() => !/Finding/.test(document.getElementById('tags-status').textContent));

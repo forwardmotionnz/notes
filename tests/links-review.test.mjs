@@ -4,7 +4,7 @@ import * as H from './harness.mjs';
 const t = H.suite('links-review'); await H.start();
 const API = 'https://api.github.com/**', PHONE = { viewport: { width: 390, height: 760 }, touch: true };
 const said = p => H.status(p), text = p => p.evaluate(() => editor?.getValue()), path = p => p.evaluate(() => current?.path), until = async (p, act, ms = 6000) => { for (let i = 0; i < ms / 50; i++) { if (await act()) return true; await p.waitForTimeout(50); } return false; };
-const at = (p, path) => p.waitForFunction(x => current?.path === x && !openingPath, path, { timeout: 4000 }).then(() => true, () => false), go = async (p, path) => { await p.evaluate(x => { openFile(x); }, path); return at(p, path); };
+const at = (p, path) => p.waitForFunction(x => current?.path === x && !opening, path, { timeout: 4000 }).then(() => true, () => false), go = async (p, path) => { await p.evaluate(x => { openFile(x); }, path); return at(p, path); };
 async function device(gh, opts = {}) { const c = await H.context(gh, opts), p = await H.page(c); p.setDefaultTimeout(8000); let on = true; await c.route(API, r => on ? r.fallback() : r.abort()); await H.signIn(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); return { c, p, off() { on = false; }, on() { on = true; } }; }
 const again = async p => { await p.evaluate(() => { listedAt = 0; return refreshTree(true); }); await H.settle(p, 500); };   // as when the page is looked at again
 const move = async (p, from, to) => { await go(p, from); await H.settle(p, 200); await H.moveNote(p, to); await p.waitForFunction(to => !moving && current?.path === to, to); await H.settle(p, 300); };
@@ -20,9 +20,9 @@ const DAY = '# Day\n\n![](img/a.png)\n\nWords.\n', MOVED = DAY.replace('img/', '
 { // With words that are not saved yet: written without a signal, and written just before the move is heard of.
   for (const how of ['without a signal', 'just now']) {
     const gh = H.fakeGitHub({ files: { ...TRIP } }), phone = await device(gh, PHONE), laptop = await device(gh), p = phone.p; await go(p, 'Trips/Day.md'); await H.settle(p, 300); await H.edit(p);
-    if (how === 'without a signal') { phone.off(); await typed(p, DAY + 'Words from the phone.\n'); await p.evaluate(() => { saveCurrent(true); }); await p.waitForFunction(() => !saving); }
+    if (how === 'without a signal') { phone.off(); await typed(p, DAY + 'Words from the phone.\n'); await p.evaluate(() => { saveNow(true); }); await p.waitForFunction(() => !saving); }
     await move(laptop.p, 'Trips/Day.md', 'Archive/2026/Day.md');
-    if (how === 'just now') { await typed(p, DAY + 'Words from the phone.\n'); await p.evaluate(() => { saveCurrent(true); }); await p.waitForFunction(() => !saving); } else phone.on();
+    if (how === 'just now') { await typed(p, DAY + 'Words from the phone.\n'); await p.evaluate(() => { saveNow(true); }); await p.waitForFunction(() => !saving); } else phone.on();
     await again(p); await until(p, () => gh.files['Archive/2026/Day.md'].includes('from the phone'), 4000);
     t.check(`words written ${how} go into the note where it is now`, gh.files['Archive/2026/Day.md'] === MOVED + 'Words from the phone.\n' && !('Trips/Day.md' in gh.files) && await path(p) === 'Archive/2026/Day.md', JSON.stringify([gh.files, await path(p), await said(p)])); await phone.c.close(); await laptop.c.close();
   }
@@ -59,7 +59,7 @@ const DAY = '# Day\n\n![](img/a.png)\n\nWords.\n', MOVED = DAY.replace('img/', '
 
 /* ===== a link leads to the note it says ===== */
 const drag = async (p, from, to) => { await p.evaluate(([from, to]) => { moveNote(from, to); }, [from, to]); await p.waitForFunction(() => !moving && !Object.keys(notesMoving).length && treeState === 'ok' && !/^(Moving|Renaming|Loading)/.test(document.getElementById('status').textContent)); await H.settle(p, 300); };
-const press = async (p, words) => { await p.locator('#pin-list').getByRole('link', { name: words, exact: true }).first().click(); await p.waitForFunction(() => !openingPath); await H.settle(p, 100); return path(p); };
+const press = async (p, words) => { await p.locator('#pin-list').getByRole('link', { name: words, exact: true }).first().click(); await p.waitForFunction(() => !opening); await H.settle(p, 100); return path(p); };
 for (const [what, files, from, to, links] of [ // two notes of one name, in folders as deep and as long as each other
   ['one of them moves away', { 'Home/Plan.md': '# Home\n', 'Life/Plan.md': '# Life\n', 'log.md': '[[Plan]]\n' }, 'Home/Plan.md', 'Work/Plan.md', { Plan: 'Work/Plan.md' }],
   ['another note gets their name', { '2023/Ideas.md': '# Ideas\n', '2024/Plan.md': '# 2024\n', 'log.md': '[[Ideas|ideas]]\n' }, '2023/Ideas.md', '2025/Plan.md', { ideas: '2025/Plan.md' }],
@@ -116,14 +116,14 @@ for (const how of ['deleted here', 'deleted elsewhere', 'closed for Home']) { //
     ['accents written the other way', '[[Cafe\u0301]] [x](Cafe\u0301.md)', '[[New]] [x](Sub/New.md)', 'Caf\u00e9.md'],
   ];
   const gh = H.fakeGitHub({ files: { 'todo.md': 'x\n' } }), { c, p } = await device(gh); await go(p, 'todo.md');
-  const got = await p.evaluate(cases => { const LIST = ps => ps.map(q => ({ path: q, type: 'blob', mode: '100644', sha: 's' + q, size: 9 })); refreshTree = scheduleAutosave = syncDraft = () => {};
-    const shown = (text, paths) => { files = LIST(paths); current = { path: 'Home.md', sha: 's', saved: null }; pinCache = pathMap(); editor.setValue(text); current.saved = editor.getValue(); previewView(true, true); return [...document.querySelectorAll('#pin-list a')].filter(a => a.leads).map(a => a.textContent + (a.leads() ? '' : ' (missing)')); };
+  const got = await p.evaluate(cases => { const LIST = ps => ps.map(q => ({ path: q, type: 'blob', mode: '100644', sha: 's' + q, size: 9 })); refreshTree = saveSoon = syncDraft = () => {};
+    const shown = (text, paths) => { files = LIST(paths); current = { path: 'Home.md', sha: 's', saved: null }; pinCache = pathMap(); editor.setValue(text); current.saved = editor.getValue(); readView(true, true); return [...document.querySelectorAll('#pin-list a')].filter(a => a.leads).map(a => a.textContent + (a.leads() ? '' : ' (missing)')); };
     return cases.map(([, text, , name = 'Old.md', goal = 'Sub/New.md']) => { const list = LIST(['Home.md', name]), next = LIST(['Home.md', goal]), told = { stuck: 0 }, was = shown(text, ['Home.md', name]), now = relinked(text, 'Home.md', name, goal, list, next, told); return { now, stuck: told.stuck, was, is: shown(now, ['Home.md', goal]) }; }); }, CASES);
   CASES.forEach(([what, , after], i) => { t.check(`${what}: changed where Preview shows a link, and only there`, got[i].now === after && !got[i].stuck, JSON.stringify(got[i])); if (!/comments/.test(what)) t.check(`${what}: every link works, before and after`, got[i].was.length > 0 && got[i].was.length === got[i].is.length && ![...got[i].was, ...got[i].is].some(w => /missing/.test(w)), JSON.stringify([got[i].was, got[i].is])); });
   await c.close();
 }
 { // Many notes to read, on a slow network: the message stays until it is done.
-  const gh = H.fakeGitHub({ files: { 'Old.md': '# Old\n', ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`n${i}.md`, `[[Old]] ${i}\n`])) } }), { c, p } = await device(gh); await go(p, 'Old.md'); await p.evaluate(() => { noteReadCache.clear(); Cache.prototype.match = () => Promise.resolve(); const later = setTimeout; window.setTimeout = (f, ms, ...x) => later(f, ms >= 1000 && ms < 1e6 ? ms / 20 : ms, ...x); }); await c.route(/\/contents\/n\d/, async r => { await new Promise(d => setTimeout(d, 500)); return r.fallback().catch(() => {}); });
+  const gh = H.fakeGitHub({ files: { 'Old.md': '# Old\n', ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`n${i}.md`, `[[Old]] ${i}\n`])) } }), { c, p } = await device(gh); await go(p, 'Old.md'); await p.evaluate(() => { readCache.clear(); Cache.prototype.match = () => Promise.resolve(); const later = setTimeout; window.setTimeout = (f, ms, ...x) => later(f, ms >= 1000 && ms < 1e6 ? ms / 20 : ms, ...x); }); await c.route(/\/contents\/n\d/, async r => { await new Promise(d => setTimeout(d, 500)); return r.fallback().catch(() => {}); });
   await H.moveNote(p, 'New.md'); await p.waitForTimeout(1000); t.check('while a long move goes on, it says so', /^Renaming/.test(await said(p)) && await p.evaluate(() => moving), await said(p)); await p.waitForFunction(() => !moving); t.check('(and it is done)', Object.values(gh.files).filter(x => /\[\[New\]\]/.test(x)).length === 12); await c.close();
 }
 
@@ -134,13 +134,13 @@ for (const how of ['deleted here', 'deleted elsewhere', 'closed for Home']) { //
   await go(p, 'Long.md'); await H.settle(p, 200);
   for (const [name, what] of [['itself', 'a link to the note it stands in'], ['up', '[text](#)']]) { const low = await end(); await press(p, name); t.check(`${what} leads to the top of it`, low > 1000 && await until(p, async () => await top() < 40, 2000) && !/no heading/.test(await said(p)), JSON.stringify([low, await top(), await said(p)])); }
   await end(); await press(p, 'there'); t.check('a heading with a link in it is found by its words', await p.evaluate(() => /^See the plan/.test(document.activeElement.textContent)) && !/no heading/.test(await said(p)), await said(p));
-  one.off(); await H.edit(p); await H.preview(p); await p.evaluate(async () => { noteReadCache.clear(); copied.clear(); Cache.prototype.match = () => Promise.resolve(); }); const low = await end(); await p.evaluate(() => { openLink('Plan.md#No such heading'); }); await until(p, async () => /Could not reach/.test(await said(p))); await H.settle(p, 200);
+  one.off(); await H.edit(p); await H.preview(p); await p.evaluate(async () => { readCache.clear(); copied.clear(); Cache.prototype.match = () => Promise.resolve(); }); const low = await end(); await p.evaluate(() => { openLink('Plan.md#No such heading'); }); await until(p, async () => /Could not reach/.test(await said(p))); await H.settle(p, 200);
   t.check('a link to a heading in a note that cannot be had: it says so, and nothing is looked for in this one', /Could not reach GitHub/.test(await said(p)) && await path(p) === 'Long.md' && Math.abs(await top() - low) < 40, JSON.stringify([await said(p), await path(p), low, await top()])); await c.close();
 }
 const asked = (c, r, other, edit = b => b) => c.answers['api.github.com']({ request: () => ({ url: () => other(r.request().url()), method: () => 'GET', headers: () => r.request().headers(), postData: () => null }), fulfill: x => r.fulfill({ ...x, body: JSON.stringify(edit(JSON.parse(x.body))) }) });   // the answer to another question
 { // A move: what is read for it, and what is not.
   const files = { 'Ideas/Trip.md': '# Trip\n\n[near](Near.md)\n', 'Ideas/Near.md': '# Near\n', 'Work/Plan.md': '# Plan\n', 'log.md': '[[Trip]]\n', 'only.md': 'See [[Plan]].\n', '.trash/old.md': '[trip](../Ideas/Trip.md)\n', 'alias.md': 'log.md', 'late.md': 'Nothing here.\n' }, gh = H.fakeGitHub({ files: { ...files } }); gh.modes = { 'alias.md': '120000' };
-  const { c, p } = await device(gh); await go(p, 'Ideas/Trip.md'); await H.settle(p, 300); await p.evaluate(() => { noteReadCache.clear(); copied.clear(); Cache.prototype.match = () => Promise.resolve(); }); let lost = true;
+  const { c, p } = await device(gh); await go(p, 'Ideas/Trip.md'); await H.settle(p, 300); await p.evaluate(() => { readCache.clear(); copied.clear(); Cache.prototype.match = () => Promise.resolve(); }); let lost = true;
   // "If the content is a symlink and the symlink's target is a normal file in the repository, then the API responds with the content of the file" (https://docs.github.com/en/rest/repos/contents#get-repository-content).
   await c.route(/\/contents\/alias\.md/, r => asked(c, r, url => url.replace('alias.md', 'log.md'), b => ({ ...b, path: 'alias.md', name: 'alias.md', sha: gh.sha('alias.md') })));
   await c.route(/\/contents\/late\.md\?ref=c/, r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, json: { message: 'No commit found for the ref', status: '404' } })); // GitHub has not heard of its own last commit everywhere yet

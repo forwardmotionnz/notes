@@ -21,7 +21,7 @@ Does one CSP source expression allow this URL? Covers what a person is
 ## N3
 
 Settings live in localStorage by default, so you sign in once per browser.
-	 On a shared or work computer that is the wrong default: sessionOnly puts
+	 On a shared or work computer that is the wrong default: tabOnly puts
 	 them in sessionStorage instead, so closing the browser signs you out.
 	 Which store the settings were found in is what sets this on load.
 
@@ -391,7 +391,7 @@ A commit of this very file may still be on its way (it was just left).
 A draft keeps the sha it was based on, not the one just fetched: if
  the file moved on since, saving is a conflict rather than an overwrite.
  A file that does not exist yet is always saveable, like a new note.
- Words written in this visit are still being written when the note is opened again (`touched`, `draftWritten`): it goes on saving itself.
+ Words written in this visit are still being written when the note is opened again (`touched`, `ownDraft`): it goes on saving itself.
  Those of an earlier visit, and those for a note that has been deleted, wait until somebody writes in it or presses Save (N185), however
  often it is opened.
 
@@ -1675,9 +1675,9 @@ Under the [[, or over it where there is more room; under the cursor when the lin
 
 ## N317
 
-A word that an Android keyboard is still holding back is taken in before the text is read, changed or left, or the page is hidden. The
-   editor reads what a keyboard put in by itself, and a word just finished, only 80 ms later. It is not made to start its input afresh:
-   that would let go of the keyboard.
+A word that an Android keyboard is still holding back is taken in before the text is read, changed (also by the answer to a tick) or
+   left, or the page is hidden. The editor reads what a keyboard put in by itself, and a word just finished, only 80 ms later. It is not
+   made to start its input afresh: that would let go of the keyboard.
 
 ## N318
 
@@ -1930,10 +1930,11 @@ The bar at the foot of a phone. On an iPhone the keyboard takes its room from th
 
 iOS brings up its keyboard only for a field that gets the cursor while the tap is being handled, and Today may have to ask GitHub first.
    So a field takes the cursor at once, with a mouse too, as somebody may just as well begin to type there; not where nothing can be
-   written. It is unseen until there is something in it: then it lies over the page, and shows what was typed. That goes to the end of the
-   day's note when it comes. It is kept until then, also when the note cannot be had or somebody goes elsewhere first, and stands in the
-   field again at the next Today. It is kept as unsaved words of a note are, under the path `.today`, which no list and no search shows:
-   so it outlives the page, and Sign out asks before it goes. The field stands inside the screen, or Safari would scroll the page to it.
+   written. It is unseen until there is something in it: then it lies over the page, and shows what was typed. That goes to the end of
+   the day's note when it comes. It is kept until then, also when the note cannot be had or somebody goes elsewhere first, and stands in
+   the field again at the next Today. It is kept as unsaved words of a note are, under the path `.today`, which no list and no search
+   shows: so it outlives the page, and Sign out asks before it goes. Emptied again, it leaves nothing. The field stands inside the
+   screen, or Safari would scroll the page to it.
 
 ## N354
 
@@ -1945,8 +1946,9 @@ Today begins at once. Settings, template and daily note come from this device wh
 ## N355
 
 One list for Recent and for Home: what others changed since it was last opened here comes first, as twenty opened notes used to push it
-   out. It is drawn with what is known at once, and again when GitHub has answered or the list of files changed. What a commit changed is
-   asked once: a commit never changes. At Home, with nothing to show, the line on how to begin stands instead.
+   out. It is drawn with what is known at once, and again when GitHub has answered or the list of files changed. What a commit changed
+   is asked once: a commit never changes. At Home, with nothing to show, the line on how to begin stands instead. Every note with words
+   that are not saved yet stands in it, however long ago it was open: its tab may be closed, or fallen off the end.
 
 ## N356
 
@@ -2244,10 +2246,11 @@ Words typed in a task's field when the note is left, when Edit is pressed or the
 
 A save, a tick or a star refused because the note is not there any more: an agent has moved or deleted it. That is no conflict (Discard
    threw the words away, and Save as copy wrote them at the old place). The history says where it went (N358); the note goes there, with
-   its draft and what waits behind it, and is saved. If it was deleted, the words stay, and Save brings the note back (N70). For the open
-   note the new list decides, as it does on a refresh; if a later list overtakes it and finds the note, there is nothing left to wait for.
-   A new note's first save refused with 409 has only met another commit at the same moment
-   (https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents): it is made again.
+   its draft and what waits behind it, and is saved. If it was deleted, the words stay, and Save brings the note back (N70). For the
+   open note the new list decides, as it does on a refresh; if a later list overtakes it and finds the note, there is nothing left to
+   wait for. A new note's first save refused with 409 has only met another commit at the same moment
+   (https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents): it is made again. If there was no answer to it, an
+   agent may have moved the note already: then it is followed too.
 
 ## N421
 
@@ -2482,8 +2485,9 @@ While a save is on its way, somebody may write on in the note, and those words a
 ## N479
 
 Until the next note has come, the one that is being left is on the screen, and somebody may write on in it. So it goes on being saved,
-   and once more right before it goes. Only a note whose words are being discarded is not (2). And if the note that was chosen is the open
-   one, and has been written in meanwhile, it stays as it is: nothing may move under somebody's hands.
+   and once more right before it goes. Only a note whose words are being discarded is not (2): nothing can be typed there until the
+   other version has come. And if the note that was chosen is the open one, and has been written in meanwhile, it stays as it is:
+   nothing may move under somebody's hands.
 
 ## N480
 
@@ -2757,7 +2761,7 @@ A save of a note that has gone meanwhile: 404, 409 and 422 are documented, not w
 
 Another tab with the same note open, done with its own words, may take the draft away in the same moment in which this one writes it
    (storage is handed from tab to tab with a few milliseconds' delay): the save of a note that has been left was then refused with "Your
-   text is kept as a draft", and there was none. Only if there was something to save: `draftWritten` is what was typed here last, and
+   text is kept as a draft", and there was none. Only if there was something to save: `ownDraft` is what was typed here last, and
    without unsaved words that is older than the ticks made since and the lines of others. Kept as a draft of the newest version, it was
    written over all of them as soon as there was a signal again.
 
@@ -2883,10 +2887,10 @@ A copy of the plain editor, letter for letter in the same place: no browser says
 
 ## N593
 
-What was sent and got no answer, by path: it may stand on GitHub all the same, and then it is this tab's own words. What was written since
-   goes on top of it, also when the note has been left, or left and opened again. Put together as if somebody else had written it, the same
-   line would have been changed twice, and the note would be in conflict with itself. An empty commit is not made either: if everything is
-   there already (`there`), nothing is sent.
+What was sent and got no answer, by path, one text after another: any of them may stand on GitHub all the same, and then it is this
+   tab's own words. What was written since goes on top of it, also when the note has been left, or left and opened again. Put together
+   as if somebody else had written it, the same line would have been changed twice, and the note would be in conflict with itself. An
+   empty commit is not made either: if everything is there already (`there`), nothing is sent.
 
 ## N594
 
@@ -3111,3 +3115,69 @@ A tag is counted at its first nine levels. One of 10,000 levels made a button fo
 
 A tick that could not be saved is taken back and not sent again, so nothing of it waits for an answer. It used to count as sent (N593):
    the note said "Save outcome unknown", and leaving it saved once more, which with N558 wrote an old text over GitHub's.
+
+## N645
+
+What both sides go on from. A text that was sent and got no answer (N593) may stand on GitHub with other people's lines beside it: then
+   it is not GitHub's text to the letter, and yet not somebody else's words. It counts as the common version if every line it added is
+   among the lines GitHub has gained, and none it took out is still there; then the next one that was sent; and last what stands here
+   now (if all of that is there, there is nothing left to save). A line that was there before proves nothing, as one may write the same
+   line twice; nor does an empty one, or the line somebody has just begun with Enter would go. Compared with the text from before that
+   save, one's own words were put in a second time, or called a conflict with somebody else.
+   So a draft says what was sent for it (`sent`): a phone may close the page in the middle of a save. A note GitHub has under the name of
+   a new one is then not taken for somebody else's before it has been looked at. The words found in the draft of a new day's note count
+   too: another tab may send them. A save after one without an answer asks GitHub first, also for a note that has been left.
+
+## N646
+
+One version begins with the other, and that one with what both had: the longer one has everything. So a word that was sent and written
+   on after (or in a second tab) does not stand there twice.
+
+## N647
+
+A tick or a star in the same note is on its way, so nobody can say yet what GitHub has: once more after it. This was called a conflict,
+   and the words waited until somebody opened the note again. The save must not wait for the tick itself: nothing else could be saved
+   then.
+
+## N648
+
+The copy may be there although no answer said so. If it is this text, all is well; so its name is kept (`copy`), and trying again does
+   not make a second one. That the note shows their version is only said once it does.
+
+## N649
+
+On a shared computer somebody else may sign in with a token over the open page: with a repository of their own, and without the pins of
+   the one before, whose unsaved words were on the screen, one press of Discard from being gone. They stay kept in this browser for that
+   person (Sign out deletes them, and asks first). Until it is known whose token it is, it is handed to the two requests that ask, and
+   nothing else on the page uses it.
+
+## N650
+
+In a single line the cursor goes to its end, to write on: the line used to stay selected, and the next key replaced its words. Several
+   lines stay selected, for the next button. One kind of list turns into another; a quote and a heading keep what is in the line. The
+   numbers are counted anew.
+
+## N651
+
+An earlier version kept the versions that had been seen beside the notes opened last. Without them everything would be new to Home after
+   the update, one's own notes too.
+
+## N652
+
+A note chosen in a list takes the focus as well: the list has gone, and the focus with it, so the arrow keys moved nothing. Not the
+   editor on a narrow screen, where that brings up the keyboard. Recent beside the files stays, and one goes on in it from row to row.
+
+## N653
+
+Edit waits for a tick that is on its way. If somebody writes into a task meanwhile, those words go into the note first: the field goes
+   with the Preview.
+
+## N654
+
+GitHub's answers can be some seconds behind: it shows the text from before a save, and refuses the next one all the same. So what was
+   sent is forgotten only once GitHub shows another version than before, and a third try and those after it come a second apart.
+
+## N655
+
+Two devices, or two tabs, have begun the same day, and both wrote in the same place: nobody is asked, and both go in, line by line, theirs
+   first. A line that was written on in stays whole. An empty line at the end of theirs would stand between the two, so it goes.

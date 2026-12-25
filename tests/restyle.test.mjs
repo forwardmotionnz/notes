@@ -26,7 +26,7 @@ for (const phone of [true, false]) {
   const press = at => p.click(at); // with the mouse: a tap leaves the button lit for a while
   await same(p, `${who}: home`); if (phone) await turns(p, 'home');
   // The pinned notes go, and their heading with them.
-  await p.evaluate(() => { cfg.pins = []; renderPinTabs(); }); await same(p, `${who}: home, nothing pinned`); await p.evaluate(() => { renderPins(); });
+  await p.evaluate(() => { cfg.pins = []; drawPinTabs(); }); await same(p, `${who}: home, nothing pinned`); await p.evaluate(() => { drawPins(); });
   await H.preview(p, 'Jobs.md'); await same(p, `${who}: a note in Preview`); if (phone) await turns(p, 'Preview');
   await H.tick(p, 'Water the beans'); await same(p, `${who}: a tick`); await p.evaluate(() => { document.querySelector('#pin-list .task-more').click(); }); await same(p, `${who}: a task's menu`); await p.keyboard.press('Escape'); await same(p, `${who}: and closed`);
   await H.taskAction(p, 'Edit task: Water the beans'); await same(p, `${who}: a task's words being changed`); await p.keyboard.press('Escape'); await same(p, `${who}: and left as they were`);

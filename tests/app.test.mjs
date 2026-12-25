@@ -283,7 +283,7 @@ const editTask = async (p, from, to) => {
   t.check('failed commit, words waiting: the file is untouched', gh.files['todo.md'] === '- [ ] one\n- [ ] two\n- [ ] three\n');
   t.check('failed commit, words waiting: the note holds them all, as changes not saved yet', await H.editorValue(p) === ALL && await p.evaluate(() => dirty()), JSON.stringify(await H.editorValue(p)));
   t.check('failed commit, words waiting: the error is shown', (await p.getAttribute('#status', 'class')) === 'err', await p.textContent('#status'));
-  t.check('failed commit: the waiting text edit is kept as a draft', (await p.evaluate(() => localStorage.getItem(draftKey('todo.md'))) || '').includes('four'));
+  t.check('failed commit: the waiting text edit is kept as a draft', (await p.evaluate(() => localStorage.getItem(keyOf('todo.md'))) || '').includes('four'));
   down = false; await p.click('#btn-save'); await H.settle(p, 1500);
   t.check('failed commit, words waiting: Save sends them once GitHub answers', gh.files['todo.md'] === ALL, JSON.stringify(gh.files['todo.md']));
   await ctx.close();

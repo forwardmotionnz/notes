@@ -38,7 +38,7 @@ for(const noCdn of [false,true]) {
  const gh=H.fakeGitHub({files:{'Log.md':'# Log\n\n- [ ] old task\n','Other.md':'# Other\n\nText.\n'}}),ctx=await H.context(gh),p=await H.page(ctx);p.setDefaultTimeout(6000);await H.signIn(p);await p.waitForFunction(()=>treeState==='ok'&&!pinScanning);
  await H.preview(p,'Log.md');await H.preview(p,'Other.md');gh.files['Log.md']='# Log\n\n- [ ] new task\n- [ ] old task\n';await H.preview(p,'Log.md');
  t.check('a note changed elsewhere since it was read shows its new text when opened again',/new task/.test(await p.textContent('#pin-list')),await p.textContent('#pin-list'));
- await H.tick(p,'old task');await p.waitForFunction(()=>!Object.keys(pinBusy).length&&!pinReloading['Log.md']&&!saving);
+ await H.tick(p,'old task');await p.waitForFunction(()=>!Object.keys(pinBusy).length&&!pinReading['Log.md']&&!saving);
  t.check('and a tick there is saved to it',gh.files['Log.md']==='# Log\n\n- [ ] new task\n- [x] old task\n',gh.files['Log.md']);
  await ctx.close();
 }

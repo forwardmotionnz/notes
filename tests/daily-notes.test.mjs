@@ -7,7 +7,7 @@ async function setup(files={}) {
   const ctx=await H.context(gh,{noCdn:true,viewport:{width:390,height:844}});
   const p=await H.page(ctx); await H.signIn(p);
   p.setDefaultTimeout(5000);
-  await p.waitForFunction(()=>!accessPending);
+  await p.waitForFunction(()=>!checking);
   await p.clock.setFixedTime(new Date('2026-09-27T12:00:00'));
   return {gh,ctx,p};
 }
@@ -62,7 +62,7 @@ for (const config of ['{bad',JSON.stringify({folder:'../outside'}),JSON.stringif
 // N66: the list of files says whether there is a settings file; one that is there is read, so the scenes below have one. It is on the device
 // like the notes, so it is taken away from there first: these are about asking GitHub for it.
 const settings={'.obsidian/daily-notes.json':'{}'};
-async function asking(files) { const s=await setup(files); await s.p.waitForFunction(()=>treeState==='ok'&&!pinScanning); await s.p.evaluate(()=>{noteReadCache.clear();Cache.prototype.match=()=>Promise.resolve();}); return s; }
+async function asking(files) { const s=await setup(files); await s.p.waitForFunction(()=>treeState==='ok'&&!pinScanning); await s.p.evaluate(()=>{readCache.clear();Cache.prototype.match=()=>Promise.resolve();}); return s; }
 {
   const {p,ctx}=await asking(settings);
   let release; const gate=new Promise(r=>release=r);
@@ -76,7 +76,7 @@ async function asking(files) { const s=await setup(files); await s.p.waitForFunc
 {
   const {p,ctx,gh}=await setup({'A.md':'A','B.md':'B','.obsidian/daily-notes.json':'{bad'});
   await p.evaluate(()=>openFile('A.md'));
-  await p.evaluate(()=>resetNoteReads());   // not on the device (N62): GitHub is the only place it can come from
+  await p.evaluate(()=>resetReads());   // not on the device (N62): GitHub is the only place it can come from
   let release; const gate=new Promise(r=>release=r);
   let entered; const requested=new Promise(r=>entered=r);
   await p.route('**/contents/B.md?*',async route=>{entered();await gate;await route.fallback();});
@@ -105,7 +105,7 @@ async function asking(files) { const s=await setup(files); await s.p.waitForFunc
   let release,entered; const gate=new Promise(r=>release=r), requested=new Promise(r=>entered=r);
   await p.route('**/contents/.obsidian/daily-notes.json?*',async route=>{entered();await gate;await route.fallback();});
   const opening=p.evaluate(()=>todayNote()); await requested;
-  await p.evaluate(()=>{pinEpoch++;}); release(); await opening;
+  await p.evaluate(()=>{era++;}); release(); await opening;
   t.check('a repository change invalidates pending daily settings',await p.evaluate(()=>!current));
   await ctx.close();
 }

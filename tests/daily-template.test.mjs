@@ -8,7 +8,7 @@ async function setup(opts={}) {
   const ctx=await H.context(gh,{noCdn:true});
   const p=await H.page(ctx); await H.signIn(p);
   p.setDefaultTimeout(5000);
-  await p.waitForFunction(()=>!accessPending&&treeState==='ok');
+  await p.waitForFunction(()=>!checking&&treeState==='ok');
   await p.clock.setFixedTime(new Date('2026-09-27T12:00:00'));
   const writes=[]; p.on('request',r=>{if(r.method()!=='GET'&&/\/repos\//.test(r.url()))writes.push(r.method()+' '+decodeURIComponent(r.url()));});
   return {gh,ctx,p,writes};
@@ -91,7 +91,7 @@ async function toggle(p) {
 {
   const {p,ctx,writes}=await setup({files:{[TPL]:BODY}});
   await open(p,TPL);
-  await p.evaluate(()=>{accessPending=true;}); await p.evaluate(()=>toggleDailyTemplate()); await H.settle(p,300);
+  await p.evaluate(()=>{checking=true;}); await p.evaluate(()=>toggleDailyTemplate()); await H.settle(p,300);
   t.check('nothing is written while access is still being checked',writes.length===0,writes.join());
   await ctx.close();
 }

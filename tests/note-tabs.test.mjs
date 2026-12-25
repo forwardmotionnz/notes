@@ -30,7 +30,7 @@ if(exists){
  for(let i=0;i<15;i++)await p.evaluate(i=>openFile('n'+i+'.md'),i);t.check('tab count is bounded',(await paths()).length===12);
  await p.evaluate(()=>followDelete('n3.md',true));t.check('background deletion is persisted',await p.evaluate(()=>!JSON.parse(localStorage.getItem(UI_KEY)).openNotes.paths.includes('n3.md')));
  await p.evaluate(()=>{followMove('n14.md','renamed.md');});t.check('rename updates open tab path',(await paths()).includes('renamed.md')&&!(await paths()).includes('n14.md'));
- await p.setViewportSize({width:390,height:820});await p.evaluate(()=>renderTabs());// N38 (approved design): on a phone the open notes are one scrolling row of chips, not a folded list.
+ await p.setViewportSize({width:390,height:820});await p.evaluate(()=>drawTabs());// N38 (approved design): on a phone the open notes are one scrolling row of chips, not a folded list.
  t.check('phone tabs are one scrolling row',!await p.locator('#note-tabs summary').isVisible()&&await p.locator('#note-tabs>div').evaluate(e=>getComputedStyle(e).flexDirection==='row'&&getComputedStyle(e).overflowX==='auto'));
  t.check('phone tabs can be reached',await p.locator('#note-tabs button').first().isVisible()&&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  // Owner's report: a long name was cut off in its tab (at both ends on a computer), and on a phone its Close was pushed out of the tab under the next one.
@@ -49,7 +49,7 @@ if(exists){
   await p.getByRole('button',{name:'Close '+LONG2,exact:true}).click({timeout:3000}).catch(()=>{});
  }
  // Closing the open tab opens its neighbour; let that finish first, or under load it lands in the new repository's tabs (seen on the base commit too).
- await p.waitForFunction(()=>!openingPath);
- await p.evaluate(()=>{cfg.repo='another';renderTabs();});t.check('another repository cannot see previous tabs',(await paths()).length===0);
+ await p.waitForFunction(()=>!opening);
+ await p.evaluate(()=>{cfg.repo='another';drawTabs();});t.check('another repository cannot see previous tabs',(await paths()).length===0);
 }
 await c.close();await H.stop();t.finish();

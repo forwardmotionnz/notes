@@ -50,7 +50,8 @@ you allow it, add to them. Padgit itself sends your notes nowhere but GitHub.
 ## Finding and saving notes
 The editor's formatting bar inserts or toggles Markdown around selected text
 or lines: bold, italic, heading, bulleted/numbered/task lists, links, quotes and
-code. With no selection, inline actions select a placeholder to replace.
+code. With no selection, inline actions select a placeholder to replace. A list
+button turns one kind of list into another, and numbers a list anew.
 Ctrl/Cmd+B and I format text; Ctrl/Cmd+Shift+K inserts a link. Ctrl/Cmd+K
 continues to open the note switcher. Undo works in both editors. On a phone,
 swipe the bar sideways for the rest of its buttons.
@@ -325,7 +326,7 @@ moved to another name or folder there.
 message says that this is what you see; it says so too when GitHub is slow to
 answer. Padgit goes on trying by itself. What you write then stays on this
 device as an unsaved draft, in as many notes as you like, and each shows
-*(unsaved)* on its tab. When the signal is back they are saved one after
+*(unsaved)* on its tab, on Home and in **Recent**. When the signal is back they are saved one after
 another, together with changes made to other lines meanwhile. If you closed
 Padgit in between, open the note and write on in it, or press **Save**. Ticking a task in
 Preview, pictures, History and Recently deleted need a connection. Padgit itself
@@ -375,8 +376,8 @@ cases. Failed task text edits are kept as drafts and return
 when the note is reopened; words for a task that somebody else has changed in the
 same moment are kept as a note beside it, `name (unsaved copy).md`. Clear done removes checked lines only, leaving
 unchecked children (a ticked task stays when its unchecked sub-tasks are
-indented a tab or four spaces, which would otherwise read as code); × removes
-the whole task and its children. Both offer Undo.
+indented a tab or four spaces, which would otherwise read as code); **Remove**
+in a task's ⋯ menu takes the whole task away, with its children. Both offer Undo.
 
 In **Files**, typing filters filenames instantly, and the last line of the
 list offers **Search contents for “…”**: choose it, or press **Enter**, to
@@ -413,10 +414,12 @@ For a rate limit, wait for the time shown before retrying. Padgit also holds
 requests during that wait. Repository rules may require the repository
 owner's help before a write can succeed.
 
-An interrupted save keeps your draft. If you reload or change repositories
-before its outcome is known, retrying may report a conflict with your own
-earlier save: **Save as copy** keeps your text as a new note beside it.
-Padgit does not silently replace a version it cannot verify.
+An interrupted save keeps your draft, and the next one looks first whether the
+words before it have reached GitHub, also after a reload: what you wrote since
+goes on top of them, and nothing is saved twice. If your own earlier save is
+taken for somebody else's all the same, it is reported as a conflict: **Save as
+copy** keeps your text as a new note beside it. Padgit does not silently
+replace a version it cannot verify.
 
 If a note changed on GitHub while you were editing it (another device, a
 colleague), saving merges the two when you changed different lines, and

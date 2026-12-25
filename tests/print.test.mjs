@@ -43,7 +43,7 @@ for (const [name, opts] of [['computer', {}], ['phone', { viewport: { width: 390
   await p.evaluate(() => applyTheme('auto')); await p.emulateMedia({ colorScheme: 'light' });
 
   // From Edit (or a file with no Preview): the whole text, not only the lines on screen.
-  await p.evaluate(() => previewView(false)); await H.setEditor(p, long + 'typed, not saved yet\n');
+  await p.evaluate(() => readView(false)); await H.setEditor(p, long + 'typed, not saved yet\n');
   await p.evaluate(() => dispatchEvent(new Event('beforeprint'))); await p.emulateMedia({ media: 'print' });
   const edit = await p.evaluate(() => {
     const el = document.getElementById('print-text'), r = el && el.getBoundingClientRect();

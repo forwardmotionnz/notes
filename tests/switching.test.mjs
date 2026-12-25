@@ -146,7 +146,7 @@ const tag = p => p.evaluate(() => document.querySelector('#crumb .tag')?.textCon
 {
   const { gh, ctx, p } = await ready();
   await H.clickRow(p, 'inbox.md');
-  await p.evaluate(() => resetNoteReads());   // not on the device (N62): GitHub is the only place it can come from
+  await p.evaluate(() => resetReads());   // not on the device (N62): GitHub is the only place it can come from
   await p.route('https://api.github.com/**/contents/plan.md*', r => r.abort());
   await H.clickRow(p, 'plan.md');
   await H.settle(p, 300);
@@ -292,7 +292,7 @@ const tag = p => p.evaluate(() => document.querySelector('#crumb .tag')?.textCon
   // The other one has words of its own for a note of that name, that could not be sent.
   await H.clickRow(p, 'inbox.md'); await p.waitForFunction(() => current?.path === 'inbox.md');
   await p.route('https://api.github.com/**/beta/contents/inbox.md*', r => r.request().method() === 'PUT' ? r.abort() : r.fallback());
-  await type(p, (await H.editorValue(p)) + '\nwords for beta'); await p.waitForTimeout(100); await p.evaluate(() => { leaveCurrent(); }); await H.settle(p, 500);
+  await type(p, (await H.editorValue(p)) + '\nwords for beta'); await p.waitForTimeout(100); await p.evaluate(() => { leaveNote(); }); await H.settle(p, 500);
   await p.evaluate(() => { const changed = pointAt('roldaof', 'alpha', 'main', []); saveCfg(); showPointed(changed); }); await H.settle(p, 500); await p.unroute('https://api.github.com/**/beta/contents/inbox.md*');
   await H.clickRow(p, 'inbox.md');
   await p.waitForFunction(() => current?.path === 'inbox.md');

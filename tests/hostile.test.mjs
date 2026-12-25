@@ -124,7 +124,7 @@ const pwned = p => p.evaluate(() => window.__pwned || 0);
   await pinTab(2);
   t.check('a pin named like an object property loads', (await H.editorValue(p) || '').includes('awkward name'));
   delete gh.files[`${SVG}-missing.md`];   // deleted elsewhere since the list was read
-  await p.evaluate(() => resetNoteReads());   // not on the device (N62): GitHub is the only place it can come from
+  await p.evaluate(() => resetReads());   // not on the device (N62): GitHub is the only place it can come from
   await pinTab(3);
   // N66: no longer opened as an empty note under its name; the message names it.
   t.check('a hostile pin that is gone is named as text', (await H.status(p)).includes(`${SVG}-missing.md is not in this repository`) && await p.locator('#status svg').count() === 0 && await pwned(p) === 0,

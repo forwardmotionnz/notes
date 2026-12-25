@@ -19,7 +19,7 @@ async function ready({ multiple = true, remember = true } = {}) {
     await p.selectOption('#f-repo', { label: 'roldaof/alpha' });
     await p.click('#f-save');
   }
-  await p.waitForFunction(() => configured() && !accessPending && treeState === 'ok');
+  await p.waitForFunction(() => isSetUp() && !checking && treeState === 'ok');
   return { gh, ctx, p };
 }
 
@@ -99,7 +99,7 @@ try {
     const { ctx, p } = await ready();
     await H.preview(p, 'todo.md');
     await pickBeta(p);
-    await p.waitForFunction(() => cfg.repo === 'beta' && !accessPending && treeState === 'ok');
+    await p.waitForFunction(() => cfg.repo === 'beta' && !checking && treeState === 'ok');
     await H.settle(p, 500);
     t.check('a checklist from alpha is not left showing under beta',
       await p.evaluate(() => current === null && !document.body.classList.contains('preview-view') &&
@@ -130,7 +130,7 @@ try {
     await p.setChecked('#f-session', remember);
     await p.click('#f-save');
     const result = await p.evaluate(() => {
-      const key = draftKey('inbox.md');
+      const key = keyOf('inbox.md');
       return { draft: localStorage.getItem(key) || sessionStorage.getItem(key),
         message: document.querySelector('#status').textContent };
     });
@@ -189,7 +189,7 @@ try {
     await p.selectOption('#f-repo', { label: 'roldaof/beta' });
     await p.check('#f-session');
     await p.click('#f-save');
-    const state = await p.evaluate(() => ({ repo: cfg.repo, session: sessionOnly,
+    const state = await p.evaluate(() => ({ repo: cfg.repo, session: tabOnly,
       draft: readDraft('inbox.md')?.text, leaving: !!current?.leaving,
       localConfig: !!localStorage.getItem('notes.config.v2'), sessionConfig: !!sessionStorage.getItem('notes.config.v2') }));
     t.check('combined quota failure keeps the repository and storage mode unchanged',
@@ -201,7 +201,7 @@ try {
     await p.reload();
     await p.waitForFunction(() => current?.path === 'inbox.md');
     t.check('the same draft restores after reloading the failed combined change',
-      await p.evaluate(() => !sessionOnly && editor.getValue() === 'COMBINED SETTINGS DRAFT'));
+      await p.evaluate(() => !tabOnly && editor.getValue() === 'COMBINED SETTINGS DRAFT'));
     await ctx.close();
   }
 

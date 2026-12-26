@@ -138,7 +138,7 @@ const tag = p => p.evaluate(() => document.querySelector('#crumb .tag')?.textCon
   await p.click('#btn-save');
   await H.settle(p, 400);
   // Meanwhile another device commits the same words with LF endings.
-  gh.files['win.md'] = '# Windows\n\nfirst line\nsecond line!\n';
+  gh.files['win.md'] = '# Windows\n\nfirst line\nsecond line!\n'; gh.touch('Another device');
   await H.setEditor(p, '# Windows\n\nfirst line\nsecond line!!\n');
   await H.settle(p, 60);
   await p.click('#btn-save');
@@ -162,7 +162,7 @@ const tag = p => p.evaluate(() => document.querySelector('#crumb .tag')?.textCon
   await H.settle(p, 60);
   await p.click('#btn-save');
   await H.settle(p, 400);
-  gh.files['win.md'] = '# Windows\n\nfirst line\nsecond line?\n';
+  gh.files['win.md'] = '# Windows\n\nfirst line\nsecond line?\n'; gh.touch('Another device');
   await H.setEditor(p, '# Windows\n\nfirst line\nsecond line!!\n');
   await H.settle(p, 60);
   await p.click('#btn-save');

@@ -32,7 +32,7 @@ for (const phone of [true, false]) {
   await H.taskAction(p, 'Edit task: Water the beans'); await same(p, `${who}: a task's words being changed`); await p.keyboard.press('Escape'); await same(p, `${who}: and left as they were`);
   await press('#btn-preview'); await p.waitForFunction(() => !inPreview()); await same(p, `${who}: Edit`); await p.evaluate(() => { AUTOSAVE_MS = 60000; }); await p.keyboard.type('more '); await same(p, `${who}: words not saved yet`); if (phone) await turns(p, 'Edit, not saved');
   await p.click('#btn-save'); await p.waitForFunction(() => !saving && !dirty()); await H.settle(p, 200); await same(p, `${who}: saved`);
-  await p.evaluate(() => { current.conflict = true; setCrumb(current.path, '(conflict, not saved)'); showDiscard(true, true); }); await same(p, `${who}: a conflict`); await p.evaluate(() => { current.conflict = false; setCrumb(current.path); showDiscard(false); }); await same(p, `${who}: and settled`);
+  await p.evaluate(() => { current.conflict = true; setCrumb(current.path, '(conflict)'); showDiscard(true, true); }); await same(p, `${who}: a conflict`); await p.evaluate(() => { current.conflict = false; setCrumb(current.path); showDiscard(false); }); await same(p, `${who}: and settled`);
   await p.click('#btn-more'); await same(p, `${who}: the note's menu`); await p.keyboard.press('Escape'); await same(p, `${who}: and closed`);
   if (phone) await press('#btn-tree'); await same(p, `${who}: Files`); await p.fill('#filter', 'beds'); await same(p, `${who}: words in the find box`); if (phone) await turns(p, 'a search'); await p.fill('#filter', ''); await same(p, `${who}: and none`);
   await press('#side-tabs button'); await same(p, `${who}: a list above Files`);

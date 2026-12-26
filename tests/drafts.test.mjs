@@ -149,7 +149,7 @@ async function type(p, text) {
   const { gh, ctx, p } = await ready();
   await H.clickRow(p, 'inbox.md');
   await type(p, '# Inbox\n\nmine\n');
-  gh.files['inbox.md'] = '# Inbox\n\ntheirs\n';
+  gh.files['inbox.md'] = '# Inbox\n\ntheirs\n'; gh.touch('Agent');
   await reloadUnsaved(p);
   await H.settle(p, 700);
   t.check('stale draft still restored', (await H.editorValue(p)) === '# Inbox\n\nmine\n');

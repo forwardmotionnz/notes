@@ -2,7 +2,7 @@
    it meanwhile, and are tried again until they are there; no tab writes over another's; and nothing a tab does after it has slept
    belongs to somebody else's sign-in. */
 import * as H from './harness.mjs';
-import { tab, device, hold, gates, noSignal, API, BROKER, PHONE, CORS, said, text, path, footer, until, at, go, drafts, tabs, none, type, quick, saved, real, forget, slow, agent, moves, reading, putting, asking } from './saving.mjs';
+import { tab, device, hold, gates, noSignal, API, BROKER, PHONE, CORS, said, text, path, footer, until, at, go, drafts, tabs, none, type, quick, saved, real, forget, slow, agent, moves, reading, putting, asking, killed } from './saving.mjs';
 const t = H.suite('saving-review'); await H.start();
 
 /* ===== a note that an agent moves or deletes while somebody writes in it ===== */
@@ -280,7 +280,7 @@ for (const end of ['put together', 'refused']) { // Whoever writes newer words i
 }
 for (const end of ['refused', 'not answered']) { // Two tabs write at the same moment: the other one, done with its own words, takes these out of the place they share.
   const { gh, c, p } = await device({ 'A.md': '# A\n\nfirst line\n\nlast line\n', 'C.md': '# C\n' }); await real(p); await go(p, 'C.md'); await go(p, 'A.md'); await H.settle(p, 200); const wait = []; await c.route(API, async r => { if (!putting(r.request()) || wait.length) return r.fallback(); await new Promise(go => wait.push(go)); return end === 'refused' ? r.fallback() : r.abort(); });
-  await type(p, 'Mine.'); await until(p, () => wait.length > 0); await go(p, 'C.md'); await p.evaluate(() => { dropDraft('A.md'); }); if (end === 'refused') { gh.files['A.md'] += 'Theirs.'; gh.touch('agent', agent); } const net = end === 'refused' ? null : await noSignal(c); wait[0]();
+  await type(p, 'Mine.'); await until(p, () => wait.length > 0); await go(p, 'C.md'); await p.evaluate(() => { localStorage.removeItem(keyOf('A.md')); }); if (end === 'refused') { gh.files['A.md'] += 'Theirs.'; gh.touch('agent', agent); } const net = end === 'refused' ? null : await noSignal(c); wait[0]();
   t.check(`words of a note that was left are kept when their save is ${end}, whatever another tab did to them`, await until(p, async () => /Mine\.$/.test((await drafts(p))['A.md'])), JSON.stringify([gh.files, await drafts(p), await said(p)]));
   if (net) { net.back(); await p.evaluate(() => { saveWaiting(true); }); t.check('and they go in once there is a signal', await until(p, async () => /Mine\.$/.test(gh.files['A.md'])) && await until(p, async () => none(await drafts(p))), JSON.stringify([gh.files, await drafts(p), await said(p)])); } await c.close();
 }
@@ -290,9 +290,14 @@ const reword = async (p, was, now) => { await p.locator('.task-text', { hasText:
   const q = await tab(c); await go(q, 'Jobs.md'); await H.settle(q, 200); const told = await said(q); t.check('a task\u2019s words changed twice, and the page closed between the two saves: the last ones are there, and nobody else is said to have changed the note', /two litres/.test(await text(q)) && /^Restored your unsaved changes/.test(told) && !/also changed/.test(told) && /one litre/.test(gh.files['Jobs.md']), JSON.stringify([told, await text(q)]));
   await q.evaluate(() => saveNow()); await until(q, () => puts.length === 3); puts[2](); t.check('and go in', await until(q, () => gh.files['Jobs.md'] === JOBS.replace('buy paint', 'buy paint, two litres')), JSON.stringify([gh.files, await said(q)])); await c.close();
 }
+{ // The same with words of an earlier visit that nobody has touched since: Save is pressed, the note is left, and another tab takes them out of the shared place before GitHub refuses them.
+  const { gh, c, p } = await device({ 'A.md': '# A\n\nfirst line\n', 'C.md': '# C\n' }), net = await noSignal(c); net.back(); await go(p, 'A.md'); await H.settle(p, 200); net.lost(); await type(p, 'Mine.'); await until(p, () => p.evaluate(() => !saving && current.saveError === 'offline')); await killed(p); net.back();
+  const q = await tab(c), put = await hold(c, putting); await go(q, 'A.md'); await H.settle(q, 300); const back = /Mine\.$/.test(await text(q)); await q.evaluate(() => { saveNow(); }); const sent = await until(q, () => put.n > 0); await go(q, 'C.md'); await q.evaluate(() => { localStorage.removeItem(keyOf('A.md')); }); gh.files['A.md'] = '# A\n\nfirst line\nTheirs.'; gh.touch('agent', agent); put.free(); await q.waitForFunction(() => !saving);
+  t.check('restored words that nobody has touched since are kept when their save is refused, whatever another tab did to them', back && sent && await until(q, async () => /Mine\./.test((await drafts(q))['A.md']) || /Mine\./.test(gh.files['A.md'])), JSON.stringify([back, sent, gh.files, await drafts(q), await said(q), await q.evaluate(() => localStorage.getItem(keyOf('A.md')))])); await c.close();
+}
 { // The same place shared by two tabs: a task's words are refused, and another tab has taken them out meanwhile.
   const { gh, c, p } = await device({ 'Jobs.md': JOBS, 'C.md': '# C\n' }); await real(p); await go(p, 'C.md'); await go(p, 'Jobs.md'); await H.preview(p); await H.settle(p, 200); const put = await hold(c, putting); await reword(p, 'buy paint', 'buy paint, says I'); await until(p, () => put.n === 1); await go(p, 'C.md');
-  gh.files['Jobs.md'] = JOBS.replace('buy paint', 'buy paint, says the agent'); gh.touch('agent', agent); await p.evaluate(() => { dropDraft('Jobs.md'); }); put.free(); await until(p, async () => /Your words are kept/.test(await said(p))); await H.settle(p, 200);
+  gh.files['Jobs.md'] = JOBS.replace('buy paint', 'buy paint, says the agent'); gh.touch('agent', agent); await p.evaluate(() => { localStorage.removeItem(keyOf('Jobs.md')); }); put.free(); await until(p, async () => /Your words are kept/.test(await said(p))); await H.settle(p, 200);
   t.check('a task\u2019s words that were refused are kept, whatever another tab did to them', /says I/.test((await drafts(p))['Jobs.md']) && /says the agent/.test(gh.files['Jobs.md']), JSON.stringify([gh.files, await drafts(p), await said(p)])); await c.close();
 }
 { // The very note that is open is chosen again, and its writer goes on in the middle of a line.

@@ -72,8 +72,9 @@ takes about four minutes locally; it is not the development loop.
 
 GitHub Actions runs the full suite in both engines for pull requests and
 pushes to `main`. A PR branch push starts one workflow, not duplicate push
-and PR workflows. New commits cancel obsolete runs. CI runs two suites at
-a time per engine to limit contention. Maintainers also run the whole suite three times
+and PR workflows. New commits cancel obsolete runs. CI runs each engine's
+suites in two halves side by side (`--part`), two suites at a time in each to
+limit contention. Maintainers also run the whole suite three times
 over before a release (the manual workflow's `repeat` input).
 
 The browser is headless, with GitHub simulated and the real broker code in

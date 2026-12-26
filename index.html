@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-++ZSTgMdeIXPVTLVQIVZetKmMC4hvXrbWzsW5YkZEMk=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-uAuyU8qLkbj4eldf1Jx5/KLJwQ4cj9CooUiVMaGH5P4=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -306,6 +306,7 @@ body.read-only .row-add{display:none}
 header{flex-wrap:wrap;gap:2px;padding:4px 6px;padding-top:max(4px,env(safe-area-inset-top));min-height:52px}
 #crumb{order:0;flex:1 1 0;flex-basis:0;font-size:15.5px;margin-left:2px}
 #crumb .dir,body.has-note #ephemeral,.read-only #btn-pin{display:none}   /* N657 */
+header:not(:has(#btn-discard:not([hidden]),#btn-copy:not([hidden]))) .tag{display:none}
 header button{padding:0 8px}
 header button.ib{width:38px;min-height:38px}
 header svg.i{width:20px;height:20px}
@@ -313,8 +314,10 @@ header svg.i{width:20px;height:20px}
 .seg .lbl{display:none}
 .seg>span{padding:0 9px;height:30px}
 #btn-save{padding:0 8px}
+#btn-discard,#btn-copy{padding:0 4px}
 #btn-save .saved,#btn-save .saving{display:none !important}
-header:has(#btn-discard:not([hidden])) #crumb,header:has(#btn-copy:not([hidden])) #crumb{order:-1;flex-basis:100%}
+header:has(#btn-discard:not([hidden]),#btn-copy:not([hidden])) :is(#crumb,#btn-settings){order:-1}
+header:has(#btn-discard:not([hidden]),#btn-copy:not([hidden])) #crumb{flex-basis:calc(100% - 44px)}
 header:has(#btn-discard:not([hidden])) #btn-save:not(:disabled) .to-save{display:none}
 #btn-save:disabled{width:24px;padding:0}
 .menu{right:6px;min-width:230px}
@@ -826,7 +829,7 @@ function forgetStored(key) {
 	try { sessionStorage.removeItem(key); } catch {}
 }
 // N6
-var DRAFT_PREFIX = "notes.draft.v1:", draftWarned = false, ownDraft = {}, draftKept = {}; // N139
+var DRAFT_PREFIX = "notes.draft.v1:", draftWarned = false, ownDraft = {}, draftKept = {}, draftAt = {}; // N139
 function draftStore() { return DEMO ? demoStore : tabOnly ? sessionStorage : localStorage; }
 // N106
 function keyOf(path) { return DRAFT_PREFIX + cfg.owner + "/" + cfg.repo + "@" + cfg.branch + ":" + path; }
@@ -836,22 +839,27 @@ function readDraft(path) {
 		return d && isText(d.text) ? d : null;
 	} catch { return null; }
 }
-function dropDraft(path, text) { // N562
-	try { if (text == null || readDraft(path)?.text === text) draftStore().removeItem(keyOf(path)); } catch {}
+function dropDraft(path, text) { if (text == null || readDraft(path)?.text === text) dropKept(keyOf(path)); } // N562
+function dropKept(key) { // N678
+	try { draftStore().removeItem(key); } catch {}
+	delete ownDraft[key]; delete draftKept[key];
+	if (current && keyOf(current.path) === key) current.kept = null;
 }
+function stamp(key) { return draftAt[key] = Date.now() + Math.random(); } // N675
 // N334
 function keepDraft(path, text, sha, from) { // N559
 	if (!DEMO && (otherSignIn() || !stored().token)) return;
-	var key = keyOf(path), was = readDraft(path), room = 2e5; // N645, N663
-	var sent = [...new Set([unheard[path], inflight?.key === key && inflight.raw, pinActive[path]?.raw].flat().reverse())].filter(raw => raw && (room -= raw.length) > 0).reverse();
-	if (was && was.text !== text && was.text !== draftKept[key]) keepAside(path, was.text, draftKept[key]);
-	draftStore().setItem(key, JSON.stringify({ text, sha, at: Date.now(), ...sent[0] && { sent }, ...!sha && from && !from.stale && { was: from.was ?? from.saved, daily: from.daily } }));
+	var key = keyOf(path), was = readDraft(path), sent = [...new Set([unheard[path], inflight?.key === key && inflight.mark, pinActive[path]?.mark].flat())].filter(Boolean); // N645
+	if (was && was.text !== text && was.text !== draftKept[key]) keepAside(path, was, draftKept[key]);
+	draftStore().setItem(key, JSON.stringify({ text, sha, at: stamp(key), ...was && was.text === draftKept[key] && { on: was.at }, ...sent[0] && { sent }, ...!sha && from && !from.stale && { was: from.was ?? from.saved, daily: from.daily } }));
 	draftKept[key] = text;
 }
 // N418
-function keepAside(path, text, mine) {
-	var to = copyName(path, "unsaved copy", mine);
-	draftStore().setItem(keyOf(to), JSON.stringify({ text, sha: null, at: Date.now() }));
+function keepAside(path, d, mine) {
+	// N675
+	var to = copyName(path, "unsaved copy", d.on && d.on === keepAside.at ? keepAside.text : mine), key = keyOf(to);
+	draftStore().setItem(key, JSON.stringify({ text: d.text, sha: null, at: stamp(key) }));
+	draftKept[key] = keepAside.text = d.text; keepAside.at = d.at;
 	ui.openNotes = scoped(tabPaths().filter(p => p !== to).concat(to)); saveUi(); drawTabs();
 	flash("Other unsaved words for it are kept as " + to + ".", true);
 }
@@ -860,11 +868,23 @@ function copyName(path, what, mine) {
 	do to = path.replace(/(\.[^./]*)?$/, ext => " (" + what + (n > 1 ? " " + n : "") + ")" + ext); while (n++, fileAt(to) || (d = readDraft(to)) && d.text !== mine);
 	return to;
 }
+// N681
+function onlyRead() { return !current.touched && edited() === current.kept; }
+function follow() {
+	clearTimeout(follow.timer);
+	follow.timer = setTimeout(() => {
+		var here = current && edited(), path = current?.path;
+		if (!current || !onlyRead() && here !== current.taken || !unsettled() || readDraft(path)?.text === here) return;
+		if (opening || beingSaved(path)) return follow();
+		current.touched = false; current.kept = here; // N684
+		openFile(path);
+	}, 500);
+}
 // N7
 function syncDraft() {
-	if (!current || !signedIn()) return;
-	var d = !dirty() && readDraft(current.path), own = d && [ownDraft[keyOf(current.path)], current.saved, current.kept, d.was].includes(d.text);
-	if (!dirty() && (current.sha || d && !own)) {
+	if (!current || !isText(current.saved) || !signedIn()) return; // N686
+	var d = !dirty() && readDraft(current.path), own = d && [ownDraft[keyOf(current.path)], current.kept, d.was].includes(d.text);
+	if (!dirty() && (d && !own || current.sha && !unheard[current.path])) { // N671
 		// N107
 		if (own) dropDraft(current.path);
 		drawFoot();
@@ -872,7 +892,7 @@ function syncDraft() {
 	}
 	try {
 		ownDraft[keyOf(current.path)] = current.touched && edited(); // N58
-		keepDraft(current.path, edited(), current.sha, current);
+		if (!onlyRead()) keepDraft(current.path, edited(), current.sha, current); // N681
 		draftWarned = false;
 	} catch {
 		// N108
@@ -1133,13 +1153,21 @@ function followSignIn() {
 }
 // N141
 on(window, "storage", e => {
-	if (current && e.key === keyOf(current.path)) drawFoot();
 	if (!e.key || e.key === CFG_KEY) followSignIn();
+	// N675
+	var path = e.key?.slice(keyOf("").length), mine = e.storageArea === draftStore() && draftKept[e.key], [was, now] = isText(mine) ? [e.oldValue, e.newValue].map(d => JSON.parse(d) || {}) : [];
+	if (isText(now?.text) && now.text !== mine && draftAt[e.key] && readDraft(path)?.at === draftAt[e.key]) keepAside(path, now, now.text);
+	if (now?.sent && now.text === mine) unanswered({}, path, mine); // N697
+	if (current && e.key === keyOf(current.path)) {
+		if (was?.at && (was.at === now.on || !e.newValue) && was.text === edited()) current.taken = was.text; // N684
+		drawFoot(); follow();
+	}
 });
 // N23
 var API = "https://api.github.com", apiRetryAt = 0, allowance = Infinity; // N493
-function unanswered(err, path, raw) { if (!err.status || err.status >= 500) unheard[path] = [...new Set(unheard[path]).add(raw)].slice(-20); else if (!clashed(err)) delete unheard[path]; } // N593, N663
-function clashed(err, path) { return (err.status === 409 || err.status === 422) && !err.writeBlocked && (err.asked || unheard[path] || delete written[path]); } // N329
+function unanswered(err, path, text) { if (!err.status || err.status >= 500) (unheard[path] = [...new Set(unheard[path]).add(markOf(text))].slice(-20)).when = Date.now(); } // N593, N688
+function unsure(path) { return unheard[path] && !(Date.now() - unheard[path].when > 3e4); } // N680
+function clashed(err) { return (err.status === 409 || err.status === 422) && !err.writeBlocked; }
 function rateLimitError() {
 	return failure("GitHub is limiting requests. Wait " + Math.max(1, Math.ceil((apiRetryAt - Date.now()) / 1000)) + " seconds, then try again.", { status: 429 });
 }
@@ -1265,7 +1293,7 @@ var DEMO_NOTES = {
 	"Garden/Plan.md": "---\ntags: [garden]\n---\n# Garden plan\n\nRaised beds along the north fence. See [[Seeds]] for what to order.\n\n## Spring\n\n- [x] Compost the old bed first\n- [ ] Tomatoes, basil and beans\n- [ ] Stake the beans before they run\n\n> [!tip] Callouts\n> Obsidian callouts show as boxes in Preview.\n",
 	"Garden/Seeds.md": "# Seeds\n\n- Tomato 'Gardener's Delight'\n- Basil, Genovese\n- Runner beans\n\nBack to [[Plan]].\n"
 }, demoFiles = null;
-function demoSha(s) { var h = 2166136261, i; for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return (h.toString(16) + "0".repeat(40)).slice(0, 40); }
+function demoSha(s) { return digest(s).padEnd(40, "0"); }
 var FAILED = "GitHub could not complete that action. Try again.", CLASHED = "Conflict. The file changed on the server.";
 async function demoRequest(path, options) {
 	if (!demoFiles) { demoFiles = pathMap(); for (var k in DEMO_NOTES) demoFiles[k] = toBase64(DEMO_NOTES[k]); }
@@ -1358,7 +1386,7 @@ function readFile(path, ref) {
 		if (/^version https:\/\/git-lfs\.github\.com\/spec\/v1\r?\n/.test(text)) {
 			throw refused(nameOf(path) + " is stored with Git LFS, so it is left alone.");
 		}
-		if (epoch === readEpoch && !wroteSince(path, began) && !behind(path, data.sha)) { keepText(data.sha, text); setSha(path, data.sha); } // N494
+		if (epoch === readEpoch) { keepText(data.sha, text); ref || wroteSince(path, began - 3e4) || setSha(path, data.sha); } // N494
 		return { text: text, sha: data.sha };
 	});
 }
@@ -1506,6 +1534,8 @@ function binaryOf(bytes) { // N429
 	for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
 	return bin;
 }
+function digest(s) { var h = 2166136261, i; for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(16); }
+function markOf(text) { return text.length + "." + digest(text); } // N692
 function fromBase64(b64) {
 	var bin = atob(b64.replace(/\s/g, "")), bytes = new Uint8Array(bin.length);
 	for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -1540,11 +1570,25 @@ function typable(body) {
 }
 function noteOf(r) {
 	var base = baseOf(r.text);
-	return { text: typable(base.body), sha: r.sha, base };
+	return { text: typable(base.body), raw: r.text, sha: r.sha, base };
 }
-async function readNote(path) {
-	var r = await readFile(path), mine = behind(path, r.sha) && written[path].sha, text = mine && await textOf(mine); // N423
-	return noteOf(isText(text) ? { text, sha: mine } : r);
+async function readNote(path, sha) {
+	var [r, past] = await Promise.all([readFile(path), sha ? lastCommits(9, path) : []]), last = wroteSince(path, Date.now() - 3e4) && written[path], mine = !last.moved && last.sha, old = behind(path, r.sha);
+	if (!sha && mine && !old && r.sha !== mine) past = await lastCommits(9, path).catch(() => []); // N698
+	var list = [], at = sha => list.findIndex(v => v.sha === sha), now = -1, known, text;
+	// N673
+	while (past.length && !(known && now >= 0 && (at(sha) >= 0 || !unsure(path)))) {
+		list.push(...await Promise.all(past.splice(0, 3).map(c => readFile(path, c.sha).catch(e => { if (!e.refused) throw e; return e; }))));
+		now = at(r.sha); known = at(mine || sha) >= 0;
+	}
+	if (now >= 0 || old) {
+		if (known || !mine && list[0]) r = list[0];
+		else if (isText(text = await textOf(last.sha) ?? await rawText(last.sha).catch(() => {}))) r = { text, sha: last.sha }; // N423
+	}
+	if (r.refused) throw r;
+	if (sha && r.sha && r.sha !== sha && at(sha) < 0 && unsure(path) && !last.moved) throw late(true); // N689
+	if (known && r.sha && last === written[path]) setSha(path, r.sha); // N494
+	return noteOf(r);
 }
 // N322
 var COPY = "padgit-notes", copyBox = null, copied = new Set(), copyOn = false, KEPT = " These are the notes kept on this device.";
@@ -1585,15 +1629,17 @@ function setSha(path, sha) {
 	if (f && f.sha !== sha) { f.sha = sha; keepList(); }
 }
 // N329
-var written = pathMap();
+var written = pathMap(Object.fromEntries(keptPaths(ui.wrote))); // N690
 function wrote(path, sha, told, before) {
 	delete begun[path]; if (!told) delete unheard[path];
-	written[path] = { sha: sha, at: Date.now(), was: [fileAt(path)?.sha, before].concat(wroteSince(path, Date.now() - 3e4) ? written[path].was : []) }; setSha(path, sha);
+	written[path] = { sha: sha, at: Date.now(), was: [fileAt(path)?.sha, before].concat(wroteSince(path, Date.now() - 3e4) ? [written[path].sha].concat(written[path].was) : []).filter(x => x !== sha) }; setSha(path, sha);
+	keepWrote();
 	if (moveChannel && !told) moveChannel.postMessage({ kind: "saved", repo: describe(), path: path, sha: sha }); // N499
 }
+function keepWrote(gone) { delete written[gone]; ui.wrote = scoped(Object.entries(written).filter(([p]) => wroteSince(p, Date.now() - 3e4))); saveUi(); } // N695
 function wroteSince(path, since) { return written[path]?.at >= since; }
 // N667
-function late(path) { return wroteSince(path, Date.now() - 3e4) && failure("GitHub does not show your last save yet. Try again in half a minute.", { status: 500 }); }
+function late(is) { return is && failure("GitHub does not show the latest version of this note yet. Try again in half a minute.", { status: 500 }); }
 function behind(path, sha) { return wroteSince(path, Date.now() - 3e4) && written[path].was.includes(sha); } // N500
 // N324
 var readCache = new Map(), readBytes = 0, NOTE_READ_MAX = 16 * 1024 * 1024;
@@ -2818,8 +2864,9 @@ function spelledLikeFolders(path) {
 	return inFolder(out, nameOf(path));
 }
 function edited() { return editor.getValue(); }
-function dirty() { return !!(current && editor && edited() !== current.saved); }
-function unsaved() { return dirty() || !!current && !current.sha; }
+function dirty() { return !!(current && editor) && [current.saved, current.pending ?? current.saved].some(text => text !== edited()); } // N677
+function unsettled() { return dirty() || !!current && !!unheard[current.path]; } // N691
+function unsaved() { return unsettled() || !!current && !current.sha; }
 function saveOff(off = !unsaved()) { $("btn-save").disabled = off; }
 function tagNow() { return !current.sha ? "(new)" : dirty() ? "(unsaved)" : ""; }
 // N54
@@ -2839,6 +2886,7 @@ function drawFoot() {
 		: current.saveError ? "Not saved: try Save again" : "Unsaved changes";
 	if (changed && !kept && !message.includes("local copy unavailable")) message += " · local copy unavailable";
 	if ($("note-save-status").textContent !== message) tell("note-save-status", message);
+	if (!isText(current.pending)) saveOff();
 	$("btn-save").classList.toggle("unsaved", !changed && !/^Sav(ed|ing)/.test(message)); // N448
 	tell("note-save-time", current.savedAt ? "Last saved " + new Date(current.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
 	var count = (text.match(/\S+/g) || []).length;
@@ -2911,7 +2959,8 @@ function goHome(back) {
 // N396
 function keptFirst() {
 	finishTask(); syncDraft();
-	if (!dirty() || readDraft(current.path)?.text === edited()) return true;
+	if (!unsettled() || onlyRead() || readDraft(current.path)?.text === edited()) return true;
+	if (!dirty()) try { keepAside(current.path, { text: edited() }, edited()); return true; } catch {} // N696
 	flash("Save this note first: its local draft could not be kept.", true);
 }
 // N56
@@ -2978,7 +3027,7 @@ function openFile(path, discarding, navigating) {
 		if (!r.sha && (discarding || !readDraft(path))) { // N356
 			if (begun[path] && !discarding && !fileAt(path)) return flash(""), startNote(path, ...begun[path]);
 			if (!discarding) throw Error(nameOf(path) + " is not in this repository: it may have been renamed or deleted.");
-			opening = null; Object.assign(left, { saved: edited(), sha: null });
+			opening = null; delete unheard[path]; Object.assign(left, { saved: edited(), sha: null });
 			return goHome(true);
 		}
 		if (pinUndo && pinUndo.path !== path) hideUndo();
@@ -2989,9 +3038,12 @@ function openFile(path, discarding, navigating) {
 		}
 		readView(false);
 		var draft = readDraft(path), blank = draft && draft.text === draft.was, was = draft && !draft.sha && (draft.daily || draft.sent || !r.sha) ? draft.was : null, spot = tabPaths().includes(path) && ui.spots && +ui.spots[keyOf(path)] || .5;
-		if (draft && (draft.text === r.text || blank && r.sha)) { dropDraft(path); draft = null; }
-		if (!draft) { delete unheard[path]; delete draftKept[keyOf(path)]; } // N418
-		else if ((unheard[path] ||= draft.sent || (draft.daily && !blank ? [draft.text] : undefined))?.includes(rawFor(r.text, r.base))) draft.sha = r.sha; // N593
+		if (!draft || draft.text !== draftKept[keyOf(path)]) delete unheard[path]; // N679
+		if (draft && (unheard[path] ||= draft.sent || (draft.daily && !blank ? [markOf(draft.text)] : undefined))) unheard[path].when ||= draft.at;
+		if (draft && (draft.text === r.text && (r.sha !== draft.sha || !(r.copy ? unheard[path] : unsure(path))) || blank && r.sha && !unheard[path]?.includes(markOf(r.text)))) { dropDraft(path); draft = null; } // N680
+		draftKept[keyOf(path)] = draft?.text; // N418
+		if (!draft) delete unheard[path];
+		else if (r.sha && unheard[path]?.includes(markOf(r.text))) draft.sha = r.sha; // N593
 		if (!pinBusy[path]) delete pinCache[path]; // N450
 		// N58
 		if (draft) showNote({ path: path, kept: draft.text, sha: r.sha && draft.sha || null, saved: was ?? (r.sha ? r.text : "\u0000"), base: r.base, daily: draft.daily, stale: was == null && r.sha && draft.sha !== r.sha, touched: draft.text === ownDraft[keyOf(path)] && (!draft.sha || !!r.sha) },
@@ -3036,11 +3088,16 @@ function freshen(doc, read) {
 	doc.asking = true;
 	read.finally(() => { clearTimeout(late); doc.asking = false; }).then(r => {
 		reached();
-		if (!r || current !== doc || epoch !== era || doc.leaving || doc.sha !== sha || r.sha === sha || beingSaved(doc.path) || moving || pinBusy[doc.path] || behind(doc.path, r.sha)) return;
+		if (!r || current !== doc || epoch !== era || doc.leaving || doc.sha !== sha || beingSaved(doc.path) || moving || pinBusy[doc.path] || behind(doc.path, r.sha)) return;
+		if (r.sha === sha) {
+			if (unheard[doc.path] && !unsure(doc.path) && !dirty()) { delete unheard[doc.path]; syncDraft(); setCrumb(doc.path); showDiscard(false); flash(""); } // N680
+			return;
+		}
 		if (!r.sha) { if (treeState !== "loading") refreshTree(); return; } // N621
 		if (r.text === doc.saved && !doc.stale && (sha || dirty())) return onGitHub(doc, r);
 		takeTyped();
 		var same = edited() === r.text, end = !doc.touched && caret() === edited().length; // N524
+		if (unheard[doc.path] && !same && !dirty()) return saveNow(true); // N671
 		if (dirty() && !same) return (sha || !doc.touched) && flash(alsoChanged(doc.path), true);
 		onGitHub(doc, r); doc.stale = doc.conflict = false;
 		delete pinCache[doc.path];
@@ -3055,7 +3112,7 @@ function freshen(doc, read) {
 	}, e => {
 		if (current !== doc || doc.leaving) return;
 		if (e.refused) { // N622
-			if (dirty()) return rescueDraft(doc.path, { text: edited() }, e.message);
+			if (unsettled()) return rescueDraft(doc.path, { text: edited() }, e.message);
 			followDelete(doc.path);
 		} else if (!e.signedOut) { e.message += keptToo(e); tryAgain(e); }
 		fail(e);
@@ -3110,7 +3167,7 @@ function rescueDraft(path, draft, reason) {
 	var copy = copyName(path, "unsaved copy", draft.text);
 	showNote({ path: copy, sha: null, saved: "\u0000" }, draft.text, "(new)"); // N579
 	syncDraft();
-	dropDraft(path);
+	dropDraft(path, draft.text); syncDraft(); // N699
 	drawTabs();
 	flash(reason + " Your unsaved text for it is here, as a new note.", true);
 }
@@ -3125,7 +3182,7 @@ function keepField() {
 	var field = noteEls(".task-edit")[0], mine = field?.value.trim() && field.now(), text;
 	if (!mine || mine === field.was) return;
 	if (isText(text = merge3(field.was, mine, edited()))) { current.touched = true; replaceText(text); saveSoon(); }
-	else keepAside(current.path, mine, mine);
+	else keepAside(current.path, { text: mine }, mine);
 	field.className = "";
 	drawPins();
 }
@@ -3134,7 +3191,7 @@ function leaveNote() {
 	if (!current) return;
 	finishTask(); takeTyped(); syncDraft(); // N451
 	clearTimeout(saveTimer);
-	if (!current.sha && !dirty() && !isOpen(opening) && (readDraft(current.path)?.text ?? current.saved) === current.saved) { dropDraft(current.path); ui.openNotes = scoped(tabPaths().filter(p => !isOpen(p))); } // N356
+	if (!current.sha && !dirty() && !unheard[current.path] && !isOpen(opening) && (readDraft(current.path)?.text ?? current.saved) === current.saved) { dropDraft(current.path); ui.openNotes = scoped(tabPaths().filter(p => !isOpen(p))); } // N356
 	else if (current.touched && !current.conflict) saveNow(true);
 	current.leaving = true;
 }
@@ -3157,8 +3214,9 @@ function saveNow(auto) {
 	if (readOnly) { if (!auto) flash(readOnly, true); return; }
 	if (moving) return; // N171
 	if (auto && (!current || !current.touched || current.conflict)) return;
+	if (auto && edited() === current.taken && readDraft(current.path)?.text !== current.taken) return follow(); // N697
 	clearTimeout(saveTimer);
-	if (!current || current.leaving > 1 || !(auto ? dirty() : unsaved()) && !unheard[current.path]) return;
+	if (!current || current.leaving > 1 || !(auto ? unsettled() : unsaved())) return;
 	// N63
 	if (saving || checking) {
 		if (!auto && !saving) flash("Checking whether this repository can be changed...");
@@ -3173,15 +3231,16 @@ function saveNow(auto) {
 	flash("Saving...");
 	saveOff(true);
 	saving = true; $("btn-save").classList.add("busy");
+	saveAgain.delete(doc);
 	doc.pending = text;
 	doc.saveError = doc.again = "";
 	drawFoot();
 	var attempted = false;
 	// N64
-	var ready = unheard[path] ? readFile(path).then(async r => {
+	var ready = unheard[path] ? readNote(path, doc.sha).then(async r => { // N689
 		if (keyOf(path) !== key) return; // write() says so
-		if (r.sha && r.text === raw) { wrote(path, r.sha); return r; }
-		if (unheard[path].includes(r.text)) onGitHub(doc, noteOf(r)); // N525
+		if (r.sha && r.raw === raw && (r.sha !== doc.sha || !unsure(path))) { wrote(path, r.sha); return r; } // N680
+		if (r.sha && unheard[path].includes(markOf(r.text))) { onGitHub(doc, r); raw = rawFor(text, r.base); } // N525
 		else {
 			var to = !r.sha && !doc.sha && await newPlace(path, null, unheard[path]);
 			if (to && current === doc) { doc.news = movedTo(path, to); followMove(path, to); }
@@ -3199,7 +3258,7 @@ function saveNow(auto) {
 	}
 	// N66
 	var done = (ready ? ready.then(r => r || write()) : write()).then(r => {
-		doc.savedAt = Date.now(); doc.saveError = ""; doc.conflict = false; doc.stale = false;
+		doc.savedAt = Date.now(); doc.saveError = ""; doc.conflict = false; doc.stale = false; doc.looks = doc.late = 0;
 		doc.base = baseOf(raw); // N173
 		doc.sha = r.sha; doc.saved = text;
 		if (current === doc) {
@@ -3209,7 +3268,7 @@ function saveNow(auto) {
 			syncDraft(); // N526
 		} else try { // N67
 			var store = draftStore(), d = JSON.parse(store.getItem(key));
-			if (d?.text === text) store.removeItem(key);
+			if (d?.text === text) dropKept(key);
 			else if (d && (d.sha || null) === base && d.text === ownDraft[key]) store.setItem(key, JSON.stringify({ ...d, sha: r.sha })); // N124
 		} catch {}
 		if (keyOf(path) !== key) return; // N580
@@ -3224,23 +3283,23 @@ function saveNow(auto) {
 		saveOff();
 		if (elsewhere()) return;
 		doc.saveError = err.offline ? "offline" : "failed";
-		if (attempted) unanswered(err, path, raw);
-		if (doc.leaving < 2 && text !== doc.saved && doc.path === path && !readDraft(path)) try { keepDraft(path, ownDraft[key], base, doc); } catch {} // N558
-		if (clashed(err, path)) {
+		if (attempted) unanswered(err, path, text);
+		if (current !== doc && doc.leaving < 2 && doc.path === path && !readDraft(path)) try { keepDraft(path, ownDraft[key], base, doc); } catch {} // N558
+		if (clashed(err)) {
 			return mergeTheirs(doc, key, err).catch(e => {
 				doc.merged = 0;
 				if (elsewhere()) return;
 				if (doc.path !== path) return saveAgain.set(doc, auto); // N598
 				if (e === err && doc.sha) { // N420
 					flash("Looking for " + nameOf(path) + " on GitHub...");
-					delete written[path]; // N329
-					refreshTree(true).then(() => wait(doc.looks = 2 * doc.looks || 1500)).then(() => { if (doc.path === path) { saveAgain.set(doc, true); saveWaiting(true); } });
+					keepWrote(path); // N329
+					refreshTree(true).then(() => wait(doc.looks = 2 * doc.looks || 1500)).then(() => { if (doc.path === path && keyOf(path) === key) { saveAgain.set(doc, true); saveWaiting(true); } });
 					return;
 				}
 				if (e && (e === err || (doc.again = tryAgain(e)) || e.signedOut)) return fail(e);
 				if (current === doc) {
 					current.conflict = true;
-					setCrumb(path, "(conflict, not saved)");
+					setCrumb(path, "(conflict)");
 					showDiscard(true, true);
 				}
 				flash("Conflict: " + path + " changed on GitHub where you edited it. " + (current === doc ? "Save yours as a copy beside it, or Discard to load theirs." : "Your text is kept as a draft."), true);
@@ -3253,11 +3312,12 @@ function saveNow(auto) {
 		saving = false; $("btn-save").classList.remove("busy");
 		inflight = null;
 		doc.pending = null;
+		if (current === doc && keyOf(path) === key) syncDraft(); // N677
 		drawFoot();
 		if (doc.again) saveAgain.set(doc, auto);
 		saveWaiting();
 	});
-	inflight = { key, done, raw };
+	inflight = { key, done, mark: markOf(text) };
 	if (readDraft(path)?.text === text) syncDraft(); // N645
 	// N669
 	function elsewhere() { return keyOf(path) !== key && !flash("Not saved: " + path + " in " + key.slice(DRAFT_PREFIX.length).split("@")[0] + ". Your text is kept there as a draft.", true); }
@@ -3270,26 +3330,29 @@ async function saveWaiting(back) {
 		else if (sendRest(doc)) await pinWriting; // N595
 	}
 }
-function oldText(sha) { return readBlob(sha).then(b => noteOf({ text: fromBase64(b.content) }).text); }
+function rawText(sha) { return readBlob(sha).then(b => fromBase64(b.content)); }
+function oldText(sha) { return rawText(sha).then(text => noteOf({ text }).text); }
 // N125
 async function mergeTheirs(doc, key, err) {
-	if (doc.merged > 3 || doc.stale && !doc.sha) throw late(doc.path) || 0;
+	if (doc.merged > 3 || doc.stale && !doc.sha) throw late(Date.now() - doc.late < 3e4) || 0; // N654
 	if (doc.merged) await wait(doc.merged * 700); // N654
 	// N347
-	var r = await readNote(doc.path), old = doc.stale && await oldText(doc.sha);
+	var begun = !doc.sha || doc.daily && !doc.savedAt, r = await readNote(doc.path, doc.sha), old = doc.stale && await oldText(doc.sha), sent = await heard(doc.path, doc.sha, r);
 	if (keyOf(doc.path) !== key) throw 0;
+	doc.late = r.sha === doc.sha && (doc.late || Date.now());
 	if (pinBusy[doc.path]) return void pinWriting.then(() => { if (keyOf(doc.path) === key) { saveAgain.set(doc, true); saveWaiting(); } }); // N647
-	if (isText(old)) { doc.saved = old; doc.stale = false; }
+	if (sent) onGitHub(doc, sent); else if (isText(old)) doc.saved = old;
+	doc.stale = false;
 	if (current !== doc) { if (sendRest(doc)) return; throw 0; }
 	if (!r.sha && (doc.sha || err.status !== 409 && !unheard[doc.path])) throw err;
 	doc.merged = (doc.merged || 0) + 1;
 	if (!r.sha) return saveAgain.set(doc, false); // N527
 	takeTyped();
-	var mine = edited(), merged = together(doc.path, doc.sha || doc.daily ? doc.saved : "\u0000", mine, r.text, !doc.sha);
+	var mine = edited(), merged = together(doc.sha || doc.daily ? doc.saved : "\u0000", mine, r.text, begun);
 	if (!isText(merged)) throw 0;
-	onGitHub(doc, r);
+	onGitHub(doc, r); doc.pending = null;
 	replaceText(merged);
-	if (dirty()) return saveAgain.set(doc, false);
+	if (unsettled()) return saveAgain.set(doc, false);
 	dropDraft(doc.path, mine);
 	doc.conflict = false; doc.merged = 0; doc.saveError = ""; // N528
 	setCrumb(doc.path); showDiscard(false); saveOff(true);
@@ -3297,28 +3360,22 @@ async function mergeTheirs(doc, key, err) {
 }
 // N348
 // N560
-function together(path, was, mine, theirs, begun) {
-	var [a, b] = [mine, theirs].sort((a, b) => a.length - b.length), sent = (unheard[path] || []).map(plainText);
-	// N645
-	sent.forEach(text => { if (contained(was, text, theirs) || contained(was, text, theirs, untick) || merge3(was, text, theirs) === theirs) was = text; });
+function together(was, mine, theirs, begun) {
+	var [a, b] = [mine, theirs].sort((a, b) => a.length - b.length);
 	// N646
 	if (a !== was && b.startsWith(a) && (was === "\u0000" || a.startsWith(was))) {
 		var at = a.lastIndexOf("\n") + 1, line = a.slice(at);
-		if (a === b || (a === theirs ? !line || !wordless(line) : b[a.length] === "\n" || !line && was === "\u0000" || !wordless(line) && !/^[\p{L}\p{N}]{2}/u.test(b.slice(a.length - 1)) && sent.includes(a))) return b;
-		return theirs.replace(/\n?$/, "\n") + mine.slice(at); // N662
+		if (a === b || (a === theirs ? !line || !wordless(line) : b[a.length] === "\n" || !line && was === "\u0000")) return b;
+		if (was === "\u0000" || wordless(was.slice(at))) return theirs.replace(/\n?$/, "\n") + mine.slice(at); // N662
 	}
 	return merge3(was, mine, theirs, begun && was !== "\u0000");
 }
-// N665
-function contained(was, text, theirs, as) {
-	var [o, t, g] = [was, text, theirs].map(x => (as ? as(x) : x).split("\n").filter(Boolean)), kept = (a, b) => keptLines(a, b) || [];
-	var there = kept(o, g), left = kept(o, t), from = new Set(there), came = kept(g, t).filter((at, i) => at >= 0 && !from.has(i));
-	return came.some(at => !as || !wordless(t[at])) && new Set([-1, ...left, ...came]).size > t.length && left.every((at, k) => at >= 0 || !(there[k] >= 0));
-}
 function wordless(text) { return text.split("\n").every(l => !l.replace(/^[\s>]+/, "").replace(ITEM, "").replace(/^#+/, "").trim()); }
 function sendRest(doc) {
-	var path = doc.path, d = readDraft(path);
-	if (!d || d.text === doc.saved || d.text !== ownDraft[keyOf(path)] || pinBusy[path]) return false;
+	var path = doc.path, d = readDraft(path), own = d && d.text === ownDraft[keyOf(path)];
+	if (beingSaved(path)) return saveAgain.set(doc, true); // N693
+	if (!d || own && d.text === doc.saved && !unheard[path]) { dropDraft(path); drawTabs(); flash(d ? "Saved" : ""); return true; } // N670
+	if (!own || pinBusy[path]) return false;
 	if (checking) return saveAgain.set(doc, true);
 	pinCache[path] = { text: doc.saved, sha: doc.sha, base: doc.base, was: doc.stale ? 0 : doc.sha || doc.daily ? doc.saved : "\u0000", daily: !doc.sha && doc.daily }; // N477
 	return commitPin(path, d.text, null, true) !== false;
@@ -3395,18 +3452,37 @@ function merge3(base, mine, theirs, both) {
 	for (i = 0; i <= 2 * n; i = j) {
 		for (j = i; j <= 2 * n && (a[j] !== w[j] || b[j] !== w[j]); j++);
 		if (i === j) { out += w[j++]; continue; }
-		var [x, y, z] = [a, b, w].map(s => s.slice(i, j).join(""));
+		var [x, y, z] = [a, b, w].map(s => s.slice(i, j).join("")), same = ticked(), all = same !== z && (merge3(same, x, y, both) ?? merge3(...[same, x, y].map(s => s.slice(0, -1)), both));
+		if (all !== false) {
+			if (all === null) return all;
+			out += all.replace(/[^\n]$/, "$&\n"); continue; // N682
+		}
 		if (has(x, y)) { out += y; continue; }
 		if (has(y, x)) { out += x; continue; }
+		var from = out.length, l, once, too, now;
 		for (; i < j; i++) {
 			if (a[i] === w[i]) out += b[i];
 			else if (b[i] === w[i] || a[i] + "" === b[i] + "") out += a[i];
 			else if (both || isText(a[i]) && isText(b[i]) && wordless(w[i]) && (wordless(a[i]) || wordless(b[i]))) // N655, N662
-				out += (b[i] + "").replace(/\n\n$/, "\n") + (a[i] + "").split("\n").filter(l => !l || !y.split("\n").includes(l) || !untick(z).split("\n").includes(untick(l))).join("\n");
+				out += (b[i] + "").replace(/\n\n$/, "\n") + a[i];
 			else return null;
 		}
+		[once, too, now] = [x, y, out.slice(from)].map(tally);
+		for (l in now) if (!both && !wordless(l) && now[l] > Math.max(once[l] || 0, too[l] || 0)) return null; // N676
 	}
-	function has(x, y) { return x.split("\n").length >= z.split("\n").length && contained(z, x, y); }
+	// N665
+	function has(x, y) {
+		var [o, t, g] = [z, x, y].map(s => s.split("\n").filter(Boolean)), kept = (a, b) => keptLines(a, b) || [];
+		var there = kept(o, g), left = kept(o, t), from = new Set(there), came = kept(g, t).filter((at, i) => at >= 0 && !from.has(i));
+		return x.split("\n").length >= z.split("\n").length && came.length && new Set([-1, ...left, ...came]).size > t.length && left.every((at, k) => at >= 0 || !(there[k] >= 0));
+	}
+	function tally(s) { var n = pathMap(); s.split("\n").forEach(l => { n[l] = (n[l] || 0) + 1; }); return n; }
+	// N672
+	function ticked() {
+		var [mine, theirs, old] = [x, y, z].map(tally), made = pathMap(), l, more;
+		for (l in mine) if ((more = Math.min(mine[l], theirs[l] || 0) - (old[l] || 0)) > 0) made[untick(l)] = { l, more };
+		return z.split("\n").map(o => { var m = made[untick(o)]; return m && Math.min(mine[o] || 0, theirs[o] || 0) < old[o] && m.more-- > 0 ? m.l : o; }).join("\n");
+	}
 	return out.slice(0, -1);
 }
 // N177
@@ -3423,7 +3499,7 @@ async function saveCopy() {
 	moving = false;
 	setLock();
 	if (err) {
-		if (!clashed(err, to)) return fail(err);
+		if (!clashed(err)) return fail(err);
 		doc.copy = "";
 		loadNote = to + " exists already. Press Save as copy again for another name.";
 		return refreshTree(); // N625
@@ -3802,9 +3878,9 @@ function moveCurrent(doc, to) {
 	var why = renameProblem(from, to);
 	if (why) return flash("Not renamed: " + why, true);
 	flash("Renaming...", false, 6e5);
-	if (dirty()) saveNow();
+	if (unsettled()) saveNow();
 	Promise.all([finishTask(), beingSaved(from)]).then(() => {
-		if (current !== doc || dirty()) throw Error("save your changes first.");
+		if (current !== doc || unsettled()) throw Error("save your changes first.");
 		clearTimeout(saveTimer);
 		moving = true;
 		setLock();
@@ -3830,18 +3906,22 @@ function carry(maps, from, to) { maps.forEach(m => { if (from in m) { m[to] = m[
 function movedTo(path, to) { return nameOf(path) + " was moved on GitHub: it is now " + to + "."; }
 // N70
 function followMove(from, to) {
-	wrote(to, (fileAt(from) || fileAt(to) || {}).sha, true); written[to].was = []; delete written[from]; // N329
-	carry([tagIndex, pinFound, pinSeen, unheard].concat(pinBusy[from] || pinBusy[to] ? [] : pinCache), from, to); drawTags();
+	wrote(to, (fileAt(from) || fileAt(to) || {}).sha, true); written[to].was = [null]; written[to].moved = true; keepWrote(from); // N329
 	// N480
-	var d = readDraft(from), open = isOpen(from), key = keyOf(to), mine = [ownDraft, draftKept];
+	var d = readDraft(from), open = isOpen(from), key = keyOf(to), mine = [ownDraft, draftKept], theirs = d && d.text !== draftKept[keyOf(from)], shown = unheard[open ? from : to];
+	if (theirs) unheard[from] = d.sent; // N679
+	carry([tagIndex, pinFound, pinSeen, unheard].concat(pinBusy[from] || pinBusy[to] ? [] : pinCache), from, to); drawTags();
 	if (d || open) mine.forEach(m => { delete m[key]; });
-	if (d) try { keepDraft(to, d.text, d.sha, d); dropDraft(from); } catch {}
+	if (d) try { keepDraft(to, d.text, d.sha, d); } catch {}
+	if (open || d && isOpen(to)) delete draftKept[key];
+	if (open ? theirs : d && isOpen(to)) unheard[to] = shown; // N694
 	if (open) {
 		carry(mine, keyOf(from), key);
 		current.path = to; drawn = [key, drawn[1]];
 		setAddress(to, true);
 		setCrumb(to, tagNow());
-	} else if (d && isOpen(to)) delete draftKept[key];
+	}
+	if (d && readDraft(to)?.text === d.text) dropDraft(from); // N683
 	cfg.pins = cfg.pins.map(p => p === from ? to : p);
 	matched?.hits.forEach(h => { if (h[0] === from) h[0] = to; });
 	if (pinUndo && pinUndo.path === from) pinUndo.path = to;
@@ -3856,9 +3936,13 @@ if (moveChannel) {
 	moveChannel.onmessage = e => {
 		var m = e.data || {};
 		if (m.repo !== describe()) return;
-		if (m.kind === "moved" && isText(m.from) && isText(m.to)) followMove(m.from, m.to);
+		if (m.kind === "moved" && isText(m.from) && isText(m.to)) { followMove(m.from, m.to); if (isOpen(m.to)) syncDraft(); } // N683
 		else if (m.kind === "deleted" && isText(m.path)) followDelete(m.path, "in another tab");
-		else if (m.kind === "saved" && isText(m.path) && isText(m.sha)) return wrote(m.path, m.sha, true);
+		else if (m.kind === "saved" && isText(m.path) && isText(m.sha)) {
+			wrote(m.path, m.sha, true);
+			if (isOpen(m.path) && !(dirty() && current.touched)) freshen(current, readNote(m.path)); // N674
+			return;
+		}
 		else return;
 		refreshTree();
 	};
@@ -3895,7 +3979,7 @@ function deleteCurrent() {
 		loadNote = said; // N537
 		refreshTree();
 	}).catch(err => {
-		flash("Not deleted: " + (clashed(err, path)
+		flash("Not deleted: " + (clashed(err)
 			? name + " has changed on GitHub since it was opened, or your unsaved draft is based on an older version. Discard your changes to load the current one, then delete it."
 			: whyNot(err)), true);
 	}).then(() => {
@@ -3905,10 +3989,10 @@ function deleteCurrent() {
 }
 // N71
 function followDelete(path, where) {
-	delete tagIndex[path]; delete written[path]; drawTags();
+	delete tagIndex[path]; keepWrote(path); drawTags();
 	if (isOpen(path)) {
 		if (where) keepField();
-		if (where && dirty()) {
+		if (where && unsettled()) { // N671
 			current.sha = null;
 			current.saved = "\u0000";
 			current.touched = false; // N185
@@ -3924,7 +4008,7 @@ function followDelete(path, where) {
 		unname(); shutNote();
 		if (where) loadNote = nameOf(path) + " was deleted " + where + ".";
 	}
-	delete pinCache[path];
+	delete pinCache[path]; delete unheard[path];
 	ui.openNotes = scoped(tabPaths().filter(p => p !== path));
 	if (ui.last === path) ui.last = null;
 	saveUi(); drawTabs();
@@ -4894,7 +4978,7 @@ function commitPin(path, text, onFail, recover) {
 	if (waitCheck()) return false;
 	var cached = pinCache[path], sha = cached?.sha || null, raw = rawFor(text, cached?.base);
 	if (overLimit(raw)) { flash(overLimitMessage(path).replace(" It is kept as a draft.", ""), true); return false; }
-	recover = !!(recover || pinNext[path]?.recovery || pinActive[path]?.recovery);
+	recover = !!(recover || unheard[path] || pinNext[path]?.recovery || pinActive[path]?.recovery); // N687
 	if (recover) {
 		try { keepDraft(path, text, sha, cached); }
 		catch { flash("Could not keep this task edit on this device. Copy it before retrying.", true); return false; }
@@ -4915,12 +4999,12 @@ function takeOpen(path, r) { if (isOpen(path) && (takeTyped(), !dirty())) { onGi
 function sendPin(path) {
 	var job = pinNext[path], place = path;
 	pinSent[path] = (pinSent[path] || 0) + 1;
-	pinActive[path] = job;
+	pinActive[path] = job; job.mark = markOf(job.text);
 	var epoch = era;
 	delete pinNext[path];
 	pinBusy[path] = true;
 	var sha = pinCache[path]?.sha || null;
-	return Promise.resolve(job.there || (unheard[path] && !job.tries ? Promise.reject({ status: 409, asked: true }) : writeFile(path, job.raw, sha))).then(r => { // N645
+	return Promise.resolve(job.there || (unheard[path] && !job.tries ? Promise.reject({ status: 409 }) : writeFile(path, job.raw, sha))).then(r => { // N645
 		if (era !== epoch) return;
 		if (pinCache[path]) { pinCache[path].sha = r.sha; pinCache[path].was = job.text; }
 		// N199
@@ -4939,9 +5023,9 @@ function sendPin(path) {
 		flash(job.news || (job.mixed ? MERGED : "Saved"));
 	}).catch(err => {
 		job.tries = (job.tries || 0) + 1;
-		if (era === epoch) unanswered(err, path, job.raw);
+		if (era === epoch) unanswered(err, path, job.text);
 		// N335
-		if (clashed(err, path) && job.tries < 5 && era === epoch) return wait(~-job.tries * 700).then(() => readNote(path)).then(async r => {
+		if (clashed(err) && job.tries < 5 && era === epoch) return wait(~-job.tries * 700).then(() => readNote(path, sha)).then(async r => {
 			if (era !== epoch) throw 0;
 			if (!r.sha && (sha || unheard[path])) { // N420
 				var to = await newPlace(path, null, !sha && unheard[path]);
@@ -4952,13 +5036,19 @@ function sendPin(path) {
 					if (readDraft(path) && (isOpen(to) || readDraft(to))) { place = to; throw Error(job.news); }
 					followMove(path, to); carry([pinCache, pinNext, pinBusy, pinActive, pinSent], path, to);
 					r = await readNote(path = place = to);
-				} else if (sha) throw Error("Not saved: " + nameOf(path) + " was deleted on GitHub.");
+				} else if (sha) {
+					keepWrote(path); // N329
+					throw Error("Not saved: " + nameOf(path) + " was deleted on GitHub.");
+				}
 			}
-			var mine = pinCache[path], next = pinNext[path], was = mine.was === 0 ? await oldText(sha) : mine.was, text = era === epoch && isText(was) && (r.sha ? together(path, was, mine.text, r.text, !mine.sha) : (err.status === 409 || unheard[path]) && mine.text), raw = isText(text) && rawFor(text, r.base);
-			if (!raw || overLimit(raw)) throw 0;
-			job.mixed ||= r.sha && r.text !== was && !unheard[path]?.includes(rawFor(r.text, r.base));
+			var old = pinCache[path].was === 0 && await oldText(sha), sent = await heard(path, sha, r);
+			if (era !== epoch) throw 0;
+			job.late = r.sha === sha;
+			var mine = pinCache[path], next = pinNext[path], was = sent ? sent.text : mine.was === 0 ? old : mine.was, text = isText(was) && (r.sha ? together(was, mine.text, r.text, !mine.sha) : (err.status === 409 || unheard[path]) && mine.text), raw = isText(text) && rawFor(text, r.base);
+			if (!isText(raw) || overLimit(raw)) throw 0;
+			job.mixed ||= r.sha && r.text !== was;
 			if (r.sha !== mine.sha) delete unheard[path]; // N654
-			job.raw = raw; job.text = text; job.there = text === r.text && r;
+			job.raw = raw; job.text = text; job.there = text === r.text && !unsure(path) && r; // N680
 			if (next) { job.onFail = job.onFail.concat(next.onFail); job.recovery = job.recovery || next.recovery; }
 			if (job.recovery) keep(mine.text, text, r.sha);
 			pinNext[path] = job;
@@ -4966,7 +5056,7 @@ function sendPin(path) {
 			takeOpen(path, r);
 			drawPins();
 		}).then(() => sendPin(path), e => giveUp(e || err));
-		return giveUp(clashed(err, path) && late(path) || err);
+		return giveUp(clashed(err) && late(job.late) || err);
 	});
 	// N478
 	function keep(text, now, sha) { var d = readDraft(path); if (!d || d.text === text) try { keepDraft(path, now, sha, d); } catch {} }
@@ -5260,7 +5350,7 @@ function saveSettings() {
 function forget() {
 	if (DEMO) { location.replace(redirectUri()); return; } // N464
 	syncDraft();
-	var unsaved = [...new Set([localStorage, sessionStorage].flatMap(store => draftKeys(store).filter(k => !/^\{"text":(.*),"sha":null,"at":\d+,"was":\1[,}]/.test(store.getItem(k)))))].map(k => k.slice(k.indexOf(":", DRAFT_PREFIX.length) + 1));
+	var unsaved = [...new Set([localStorage, sessionStorage].flatMap(store => draftKeys(store).filter(k => !/^\{"text":(.*),"sha":null,"at":[\d.]+,("on":[\d.]+,)?"was":\1[,}]/.test(store.getItem(k)))))].map(k => k.slice(k.indexOf(":", DRAFT_PREFIX.length) + 1));
 	var warn = unsaved.length
 		? "\n\nUnsaved changes to " + many(unsaved.length, "file") + " will be deleted: " + unsaved.slice(0, 5).join(", ") + (unsaved.length > 5 ? ", ..." : "") +
 			". Cancel and save them first if you want to keep them."
@@ -5543,14 +5633,27 @@ async function lastCommits(most, path) {
 // N358
 async function newPlace(path, list, sent) {
 	if (repoEmpty) return ""; // N661
-	var [last] = await lastCommits(1, path), changed = last ? await commitFiles(last.sha, () => true) : [], to = movedBy(last, changed, path), was;
+	var [last] = await lastCommits(1, path), changed = last ? await commitFiles(last.sha, () => true) : [], to = movedBy(last, changed, path);
 	whole(!last || to || changed.some(f => f.filename === path && f.status === "removed")); // N590
-	// N661
-	if (to && sent) {
-		was = await readAt(path, last.parents?.[0]?.sha);
-		if (!sent.some(raw => toBase64(raw) === was?.content.replace(/\s/g, ""))) return "";
-	}
+	if (to && sent && !await arrived(path, null, sent)) return ""; // N661
 	return to && !fileAt(to, list ||= await listTree()) ? newPlace(to, list) : to;
+}
+// N670
+async function arrived(path, sha, sent, now) {
+	for (var hops = 3, c, was; path && hops--;) {
+		for (c of await lastCommits(30, path)) {
+			was = await readAt(path, c.sha);
+			whole(!now || was?.sha === now); now = 0;
+			if (was && was.sha === sha) return;
+			if (was) try { was = noteOf({ text: fromBase64(was.content), sha: was.sha }); if (sent.includes(markOf(was.text))) return was; } catch {}
+		}
+		whole(!now);
+		path = c && (await commitFiles(c.sha, () => true)).find(f => f.filename === path)?.previous_filename;
+	}
+}
+function heard(path, sha, r) {
+	var sent = unheard[path];
+	if (sent && r.sha && r.sha !== sha) return sent.includes(markOf(r.text)) ? r : arrived(path, sha, sent, r.sha);
 }
 function madeAt(c) { return Date.parse(c.commit?.committer?.date); }
 function movedBy(commit, changed, path) {
@@ -5721,7 +5824,7 @@ on(document, "keydown", e => {
 on(document, "visibilitychange", () => {
 	drawFoot();
 	if (document.visibilityState === "hidden") { finishTask(); takeTyped(); saveNow(true); keepSpot(true); return; }
-	if (isSetUp()) { freshList(); saveNow(true); }
+	if (isSetUp()) { freshList(); saveNow(true); follow(); }
 	// N215
 	if ($("settings").open && !$("view-account").hidden && signedIn()) loadRepoList();
 });
@@ -5732,7 +5835,7 @@ on(window, "online", () => {
 });
 on($("note-workspace"), "input", e => { var h = $("held"); if (h && h !== e.target) callOff(); }); // N561
 on(window, "beforeunload", e => {
-	if (dirty()) { halt(e); e.returnValue = ""; }
+	if (unsettled()) { halt(e); e.returnValue = ""; }
 });
 // N216
 function start() {

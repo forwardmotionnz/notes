@@ -49,6 +49,11 @@ const NEWS = '- [ ] from the agent';
   await box('two').click(); await done(); await H.settle(p, 300);
   t.check('refused for ever: a few tries, then the box shows what GitHub has', n > 1 && n < 8 && !await box('two').isChecked() && gh.files['Jobs.md'] === LIST && (await H.status(p)) !== 'Saved', JSON.stringify([n, await H.status(p)])); await c.close();
 }
+{ // An agent that is faster every time: GitHub shows what it has, so nobody is told that it is behind.
+  const { gh, c, p, agent, box, done } = await open(); let n = 0; await c.route(API, r => { if (r.request().method() === 'PUT') { n++; agent(s => s.replace('End', 'End ' + n)); } return r.fallback(); });
+  await box('two').click(); await done(); await H.settle(p, 300);
+  t.check('an agent is faster every time: a few tries, then it says so, and not that GitHub is behind', n > 1 && n < 8 && !await box('two').isChecked() && /^- \[ \] two$/m.test(gh.files['Jobs.md']) && /^Not saved/.test(await H.status(p)) && !/does not show/.test(await H.status(p)), JSON.stringify([n, await H.status(p), gh.files['Jobs.md']])); await c.close();
+}
 { // The same line on both sides: theirs, and Undo cannot take it away.
   const { gh, c, p, agent, box, done, text } = await open(undefined, { real: true }); await H.edit(p); await p.evaluate(() => { AUTOSAVE_MS = 60000; editor.focus(); editor.replaceRange('typed before ', { line: 2, ch: 0 }); saveNow(); }); await done(); await H.preview(p);
   agent(s => s.replace('- [ ] two', '- [ ] two, by noon').replace('End', 'End\n\nTheir last words.')); await box('two').click(); await done(); await H.settle(p, 300);

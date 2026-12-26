@@ -64,9 +64,14 @@ const sent = async (h, p, n = 1) => { for (let i = 0; i < 100 && h.put.length < 
   t.check('GitHub has a newer version three times running: Save still puts them together', n === 3 && gh.files['Jobs.md'] === JOBS.replace('Their part', 'Their part 3 2 1').replace('My part.', 'My part. And mine.') && MERGED.test(await H.status(p)), JSON.stringify([n, gh.files['Jobs.md'], await H.status(p)]));
   await type(p, ' More.'); await p.click('#btn-save'); await done(p); t.check('the next save is an ordinary one', await H.status(p) === 'Saved' && gh.files['Jobs.md'].includes('And mine. More.'), await H.status(p)); await c.close();
 }
-{ // For ever: it stops and asks.
-  const { gh, c, p } = await open(); await slow(p); let n = 0; await c.route(API, r => { if (r.request().method() !== 'PUT') return r.fallback(); n++; return r.fulfill({ status: 409, json: { message: 'Jobs.md does not match' } }); }); await type(p, ' And mine.'); await p.click('#btn-save'); await done(p);
-  t.check('refused for ever: a few tries, then it asks', n > 1 && n < 8 && gh.files['Jobs.md'] === JOBS && /^Conflict/.test(await H.status(p)), JSON.stringify([n, await H.status(p)])); await c.close();
+{ // Refused for a while, and in the end it goes in. An hour later the same again: the half minute begins anew.
+  const { gh, c, p } = await open(); await slow(p); let bad = true; await c.route(API, r => bad && r.request().method() === 'PUT' ? r.fulfill({ status: 409, json: { message: 'Jobs.md does not match' } }) : r.fallback());
+  await type(p, ' And mine.'); await p.click('#btn-save'); await done(p); const first = await H.status(p); bad = false; await p.click('#btn-save'); await done(p); const there = /And mine/.test(gh.files['Jobs.md']); await p.evaluate(() => { if (current.late) current.late -= 36e5; }); bad = true; await type(p, ' More.'); await p.click('#btn-save'); await done(p);
+  t.check('refused for a while, then saved, and an hour later refused again: it says once more that GitHub is behind, and asks nothing', there && [first, await H.status(p)].every(x => /does not show the latest version/.test(x)), JSON.stringify([first, there, await H.status(p)])); await c.close();
+}
+{ // For ever: it stops and asks. In the first half a minute GitHub may only be behind with what it shows (N654): that is said, and tried again.
+  const { gh, c, p } = await open(); await slow(p); let n = 0; await c.route(API, r => { if (r.request().method() !== 'PUT') return r.fallback(); n++; return r.fulfill({ status: 409, json: { message: 'Jobs.md does not match' } }); }); await type(p, ' And mine.'); await p.click('#btn-save'); await done(p); const few = n, told = await H.status(p); await p.evaluate(() => { current.late -= 3e4; }); await p.click('#btn-save'); await done(p);
+  t.check('refused for ever: a few tries, then it says that GitHub is behind; a few more after half a minute, then it asks', few > 1 && few < 8 && n > few && n - few < 8 && /does not show the latest version/.test(told) && gh.files['Jobs.md'] === JOBS && /^Conflict/.test(await H.status(p)), JSON.stringify([few, told, n, await H.status(p)])); await c.close();
 }
 { // The very same words are there already.
   const { gh, c, p, agent } = await open(); await slow(p); agent(s => s.replace('My part.', 'My part. And mine.')); await type(p, ' And mine.'); await p.click('#btn-save'); await done(p);

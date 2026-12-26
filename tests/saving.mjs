@@ -30,6 +30,25 @@ export const edits = (gh, file, edit) => { gh.files[file] = edit(gh.files[file])
 // Such a request reaches GitHub and is done there; no answer ever comes, and the page goes on waiting for it.
 export async function mute(c, match) { let left = 0, n = 0; await c.route(API, async r => { if (!(left > 0 && match(r.request()))) return r.fallback(); left--; n++; await c.answers['api.github.com']({ request: () => r.request(), fulfill: async () => {} }); }); return { next(k = 1) { left = k; }, get n() { return n; } }; }
 export const killed = p => p.close({ runBeforeUnload: false }), signal = p => p.evaluate(() => { dispatchEvent(new Event('online')); });   // as when a phone takes the page out of memory; the signal is back
+// GitHub's answers may be some seconds behind what was written. For `ms` after a save lands (or after hide), that file on the branch is answered as before it, and with `list` its commits too.
+// One commit never changes: a file read at one ("The name of the commit/branch/tag") is answered as it is there (https://docs.github.com/en/rest/repos/contents#get-repository-content).
+// Writes are judged by what is really there. `n` counts the answers from the past. hide(file, 3) shows it as it was three commits ago; after show() every answer is the newest.
+export async function behind(c, gh, ms, list) {
+  const old = {}; let on = true, n = 0; const hide = (file, ago = 0) => { const history = gh.history.slice(0, gh.history.length - ago); old[file] = { was: ago ? history.at(-1).files[file] : gh.files[file], history, until: Date.now() + ms }; };
+  await c.route(API, r => {
+    const q = r.request(), u = new URL(q.url()), commits = /\/commits$/.test(u.pathname), file = commits ? list && u.searchParams.get('path') : decodeURIComponent(/\/contents\/(.+)/.exec(u.pathname)?.[1] || ''), o = old[file]; if (!file) return r.fallback();
+    if (q.method() === 'PUT') { if (on && !(o && Date.now() < o.until)) hide(file); return r.fallback(); }
+    if (q.method() !== 'GET' || !o || Date.now() >= o.until || !commits && gh.history.some(x => x.sha === u.searchParams.get('ref'))) return r.fallback();
+    n++; const { history } = gh, now = gh.files[file], had = file in gh.files; if (o.was === undefined) delete gh.files[file]; else gh.files[file] = o.was; if (commits) gh.history = o.history;
+    const done = c.answers['api.github.com'](r); gh.history = history; if (had) gh.files[file] = now; else delete gh.files[file]; return done;   // it reads the files and the history at once
+  });
+  return { stop() { on = false; }, show() { on = false; for (const file in old) delete old[file]; }, hide, get n() { return n; } };
+}
+// Only the list of commits is behind: from hide() until show() it is answered as it was then.
+export async function unlisted(c, gh) {
+  let was = null, n = 0; await c.route(API, r => { if (!was || !/\/commits\?/.test(r.request().url())) return r.fallback(); n++; const now = gh.history; gh.history = was; const done = c.answers['api.github.com'](r); gh.history = now; return done; });
+  return { hide() { was = gh.history.slice(); }, show() { was = null; }, get n() { return n; } };
+}
 // Each scene on its own: one that comes to a halt is a failure by its name, and the next ones run.
 export const scenes = t => async (name, f) => { try { await f(); } catch (e) { t.check(name + ': runs to its end', false, String(e.message).split('\n')[0] + ' ' + (/\w[\w-]*\.test\.mjs:\d+:\d+/.exec(e.stack) || '')); } };
 // The three notes somebody writes in: the day's, a new one, and one that was there. Each with how it is opened and the first words for it.

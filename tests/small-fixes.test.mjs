@@ -19,6 +19,14 @@ for (const width of [390, 320]) for (const [name, r, remember] of [['read-only',
   const home = await look(); t.check(`${width}, ${name}, Home: the repository's name ends before the next thing begins`, !home.over.length && home.out <= 0 && home.said.includes(r.name), J(home));
   await go(p, 'Garden/A plan for the garden.md'); await H.settle(p, 300); const note = await look(); t.check(`${width}, ${name}, a note: the same, in one line`, !note.over.length && note.out <= 0 && note.rows === 1, J(note)); await c.close();
 }
+// Today on a phone, words typed and not saved yet: the name has what room there is, and nothing beside it is cut to "(…". The foot says that it is new, or not saved; the tab has the whole name.
+for (const width of [390, 320]) {
+  const gh = H.fakeGitHub({ files: { 'B.md': '# B\n' } }), c = await H.context(gh, { viewport: { width, height: 844 }, touch: true }), p = await H.page(c); p.setDefaultTimeout(8000); await H.signIn(p); await ready(p); await p.evaluate(() => { AUTOSAVE_MS = 1e6; todayNote(); }); await until(p, () => p.evaluate(() => !!current)); const foot = await p.textContent('#note-save-status'); await H.setEditor(p, 'Buy milk'); await H.settle(p, 200);
+  const look = () => p.evaluate(() => [...document.querySelectorAll('#crumb .name, #crumb .tag')].filter(e => e.checkVisibility()).map(e => [e.textContent, e.clientWidth, e.scrollWidth])), seen = await look();
+  t.check(`${width}, Today, not saved yet: the name has the room there is, and no mark beside it is cut`, seen[0][1] >= (width === 390 ? 60 : 0) && !seen.slice(1).some(([, is, wants]) => is < wants), J(seen));
+  const tab = await p.evaluate(() => [...document.querySelectorAll('#note-tabs .on button')].slice(0, 1).map(b => [b.textContent, b.clientWidth, b.scrollWidth])[0]); t.check(`${width}: the whole name stands on its tab`, /^\d{4}-\d\d-\d\d/.test(tab?.[0]) && tab[1] >= tab[2], J(tab));
+  t.check(`${width}: and the foot says how it stands`, /^New note: not saved$/.test(foot) && /^Unsaved changes/.test(await p.textContent('#note-save-status')), J([foot, await p.textContent('#note-save-status')])); await c.close();
+}
 // A phone on its side, or upright, with its keyboard up (imitated; https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport).
 for (const [width, height, up, least] of [[844, 390, 200, 78], [667, 375, 200, 78], [390, 844, 336, 280]]) {
   const gh = H.fakeGitHub({ files: { 'Plan.md': '# Plan\n\n' + 'line\n'.repeat(40), 'B.md': '# B, [[Plan]]\n' } }), c = await H.context(gh, { viewport: { width, height }, touch: true });

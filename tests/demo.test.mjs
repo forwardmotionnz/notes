@@ -92,7 +92,7 @@ const stored=p=>p.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++
   const {p,ctx}=await demo({real:true});
   const other=await ctx.newPage(); await other.goto(H.APP()); await other.evaluate(()=>localStorage.removeItem('notes.config.v2')); await H.settle(p,300);
   t.check('another tab signing out does not end the demo',await p.evaluate(()=>cfg.token==='demo'&&!document.getElementById('settings').open));
-  const at=await p.evaluate(()=>[cfg.owner,cfg.repo]); await other.evaluate(real=>{localStorage.setItem('notes.config.v2',real);},REAL['notes.config.v2']); await p.waitForTimeout(200);
+  const at=await p.evaluate(()=>[cfg.owner,cfg.repo]), signIn=()=>other.evaluate(real=>{localStorage.setItem('notes.config.v2',real);},REAL['notes.config.v2']); await signIn().catch(()=>other.waitForLoadState().then(signIn)); await p.waitForTimeout(200);   // the other tab starts again by itself once it notices that its sign-in is gone
   t.check('nor does its sign-in come into the demo',await p.evaluate(at=>cfg.token==='demo'&&cfg.owner===at[0]&&cfg.repo===at[1]&&current?.path==='Welcome.md',at),JSON.stringify(await p.evaluate(()=>[cfg.owner,cfg.repo])));
   await ctx.close();
 }

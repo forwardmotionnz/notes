@@ -108,18 +108,22 @@ for (const width of [1280, 390]) {
   t.check('a quoted "true" is not shown as Pinned', !(await p.locator('#preview .props').innerText()).includes('Pinned') && !(await p.evaluate(() => isPinned('q.md'))));
   await c.close();
 }
-{
+for (const width of [390, 360]) {
   // on a phone the note's name stays readable during a conflict
   const gh = H.fakeGitHub({ files: { 'a rather long note name.md': 'one\n' } });
-  const c = await H.context(gh, { viewport: { width: 390, height: 800 } }), p = await H.page(c); p.setDefaultTimeout(5000);
+  const c = await H.context(gh, { viewport: { width, height: 800 } }), p = await H.page(c); p.setDefaultTimeout(5000);
   await H.signIn(p); await p.waitForFunction(() => treeState === 'ok');
   await p.evaluate(() => openFile('a rather long note name.md')); await p.waitForFunction(() => !!current);
   gh.files['a rather long note name.md'] = 'theirs\n'; gh.touch();
   await H.setEditor(p, 'mine\n'); await p.click('#btn-save'); await p.waitForFunction(() => !saving);
   await p.waitForSelector('#btn-copy:not([hidden])');
   const w = await p.evaluate(() => document.querySelector('#crumb .name').getBoundingClientRect().width);
-  t.check('phone conflict: the note name keeps its own line', w > 150, String(w));
-  t.check('phone conflict: nothing wider than the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  t.check(`phone conflict, ${width}: the note name keeps its own line`, w > 150, String(w));
+  const rows = await p.evaluate(() => new Set([...document.querySelectorAll('header > *')].filter(e => e.checkVisibility() && e.id !== 'status').map(e => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 40); })).size);
+  t.check(`phone conflict, ${width}: the name on one line, all the buttons on the next, none left over`, rows === 2, rows + ' lines');
+  const [name, settings] = await p.evaluate(() => ['#crumb', '#btn-settings'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.right, (r.top + r.bottom) / 2].map(Math.round); }));
+  t.check(`phone conflict, ${width}: Settings stays beside the name`, Math.abs(name[2] - settings[2]) < 8 && settings[0] >= name[1] - 1, JSON.stringify([name, settings]));
+  t.check(`phone conflict, ${width}: nothing wider than the screen`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await c.close();
 }
 await H.stop(); t.finish();

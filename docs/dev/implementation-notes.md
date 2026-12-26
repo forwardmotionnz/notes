@@ -1759,15 +1759,15 @@ The list again, if it is more than 20 seconds old: on coming back to the page or
 
 ## N329
 
-Saves made here, or in another tab (which says so: each tab writes its own list to the device): an answer that set out before one is
-   older than it, whatever it says. And a note made or moved here in the last half minute is not called deleted because GitHub's list
-   does not have it yet, nor is a version that a save has just replaced believed again when GitHub still shows it (`behind`; `was` has
-   every version replaced since: two saves close together leave two). After that it is news: somebody may have put it back. So it is at once
-   when GitHub refuses a save (`clashed`): it does have something else than what was written here. Unless that may be a save of this page
-   whose answer was lost (N593): then the old version is only late (N667). Taken for news, it took words that GitHub had confirmed out of
-   what stands here, and with the next save out of GitHub. What a save replaced is what it was sent with (`before`), as the list may not have
-   the note yet; a move replaces nothing at the new place. And where GitHub says that a note is not there any more, the list decides
-   (N420), which must not keep it for our sake.
+Saves made here, or in another tab (which says so: each tab writes its own list to the device): an answer that set out before one is older
+   than it, whatever it says. And a note made or moved here in the last half minute is not called deleted because GitHub's list does not
+   have it yet, nor is a version that a save has just replaced believed again when GitHub still shows it (`behind`; `was` has every version
+   replaced since, so two saves close together leave two, but never the one just written: an old text that is put back has its old number
+   again). This holds when the page is loaded again too (N690), and when a save is about to be repeated (N689). After that it is news:
+   somebody may have put it back. So it is when the note's commits say so (N673). Taken for news too soon, it took words that GitHub had
+   confirmed out of what stands here, and with the next save out of GitHub. What a save replaced is what it was sent with (`before`), as the
+   list may not have the note yet; a move replaces nothing at the new place. And where GitHub says that a note is not there any more, the
+   list decides (N420), which must not keep it for our sake.
 
 ## N330
 
@@ -1959,9 +1959,10 @@ One list for Recent and for Home: what others changed since it was last opened h
 
 The address names the open note and no other. When that note goes (deleted, or another repository chosen) its name goes too, or the next
    reload would open it again. But only if it is that note's: a link to a note in another repository stays until that one is chosen, also
-   when a note of the same name is open here. A note that is not on GitHub and has no draft here is not opened: an empty page under its
-   name looked as if the words in it were lost. A new note nothing was written in leaves nothing behind (N559), not even its tab, which
-   would open without its template; if somebody goes back to it, it is begun again as it was.
+   when a note of the same name is open here. A note that is not on GitHub and has no draft here is not opened: an empty page under its name
+   looked as if the words in it were lost. A new note nothing was written in leaves nothing behind (N559), not even its tab, which would
+   open without its template; if somebody goes back to it, it is begun again as it was. Not if its first words have been sent and had no
+   answer: they may be on GitHub, and have been taken out here since (N691). Discard lets go of it all the same, if GitHub has no such note.
 
 ## N357
 
@@ -2231,12 +2232,12 @@ Two rules that Safari's engine does not keep up with (WebKit 26.0; Chromium does
 
 ## N417
 
-What failed and may pass is tried again by itself: without a signal every ten seconds (browsers do not always say that it is back);
-   after trouble at GitHub or at the sign-in service every half minute, which at GitHub's limit sends nothing until that is over. Not
-   an answer that says no.
-   The list of files is asked for, and when it comes every note that could not be saved is saved (`again`): the open one, and those left
-   meanwhile, whose words would else wait in this browser until somebody opens them again. It used to go on only as long as the signal
-   was gone: one other answer in between, a 502 or the sign-in page of a hotel's network, ended it for good.
+What failed and may pass is tried again by itself: without a signal every ten seconds (browsers do not always say that it is back); after
+   trouble at GitHub or at the sign-in service every half minute, which at GitHub's limit sends nothing until that is over. Not an answer
+   that says no. A save that begins has with it all that waits for one (`saveAgain`). The list of files is asked for, and when it comes
+   every note that could not be saved is saved (`again`): the open one, and those left meanwhile, whose words would else wait in this
+   browser until somebody opens them again. It used to go on only as long as the signal was gone: one other answer in between, a 502 or the
+   sign-in page of a hotel's network, ended it for good.
 
 ## N418
 
@@ -2254,14 +2255,14 @@ Words typed in a task's field when the note is left, when Edit is pressed or the
 ## N420
 
 A save, a tick or a star refused because the note is not there any more: an agent has moved or deleted it. That is no conflict (Discard
-   threw the words away, and Save as copy wrote them at the old place). The history says where it went (N358); the note goes there, with
-   its draft and what waits behind it, and is saved. If it was deleted, the words stay, and Save brings the note back (N70). For the
-   open note the new list decides, as it does on a refresh; if a later list overtakes it and finds the note, there is nothing left to
-   wait for. A new note's first save refused with 409 has only met another commit at the same moment
-   (https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents): it is made again. If there was no answer to it, an
-   agent may have moved the note already: then it is followed too. If the history knows of no move and no removal, GitHub is only late in
-   showing a new note. So there is a pause before the next round, a second and a half at first, and twice as long each time: without one,
-   a round began the next, and asked GitHub again and again for as long as that took.
+   threw the words away, and Save as copy wrote them at the old place). The history says where it went (N358); the note goes there, with its
+   draft and what waits behind it, and is saved. If it was deleted, the words stay, and Save brings the note back (N70). For the open note
+   the new list decides, as it does on a refresh; if a later list overtakes it and finds the note, there is nothing left to wait for. A new
+   note's first save refused with 409 has only met another commit at the same moment
+   (https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents): it is made again. If there was no answer to it, an agent
+   may have moved the note already: then it is followed too. If the history knows of no move and no removal, GitHub is only late in showing
+   a new note. So there is a pause before the next round, a second and a half at first, and twice as long each time until the note is saved:
+   without one, a round began the next, and asked GitHub again and again for as long as that took.
 
 ## N421
 
@@ -2503,11 +2504,12 @@ Until the next note has come, the one that is being left is on the screen, and s
 ## N480
 
 Two addresses, one note: unsaved words can wait at its old place while somebody has written at its new one. Neither may take the place of
-   the other. A save on its way to the old place waits until the one at the new place is done. If the note is open there, its words are
-   put into it, and saved with it; if not, they go there by themselves. Where that cannot be, they stay at the old place, and choosing
-   that note again shows them, as a new note if words are still unsaved at the new place too. If the open note itself moves to where
-   words wait, those get a note of their own as soon as something is written over them (N418): so this tab forgets that it wrote them.
-   It forgets it too of words that it takes to a place that is open, until that shows them.
+   the other. A save on its way to the old place waits until the one at the new place is done. If the note is open there, its words are put
+   into it, and saved with it; if not, they go there by themselves. Where that cannot be, they stay at the old place, and choosing that note
+   again shows them, as a new note if words are still unsaved at the new place too. If the open note itself moves to where words wait, those
+   get a note of their own as soon as something is written over them (N418): so this tab forgets that it wrote them. It forgets it too of
+   words that it takes to a place that is open, until that shows them. The draft at the old place goes last, as what this tab knows of it
+   goes with it (N678), and only once the new place has its words (N683).
 
 ## N483
 
@@ -2539,7 +2541,9 @@ requests GitHub still answers this hour
 
 ## N494
 
-not what was there before a save
+What Files says a note has now. For half a minute after a save here a read alone does not change that: the answer may be a version from
+   several saves ago, and as soon as there was no signal the note was without its last words. What its commits confirm is put in (N698),
+   unless the note has been saved again meanwhile. And what stood there at a commit (`ref`) says nothing about now.
 
 ## N495
 
@@ -2564,7 +2568,7 @@ each tab writes down its own list
 
 ## N500
 
-GitHub is: this is what was just replaced
+GitHub is behind: this is what was just replaced
 
 ## N501
 
@@ -2773,16 +2777,17 @@ A save of a note that has gone meanwhile: 404, 409 and 422 are documented, not w
 
 Another tab with the same note open, done with its own words, may take the draft away in the same moment in which this one writes it
    (storage is handed from tab to tab with a few milliseconds' delay): the save of a note that has been left was then refused with "Your
-   text is kept as a draft", and there was none. Only if there was something to save: `ownDraft` is what was typed here last, and
-   without unsaved words that is older than the ticks made since and the lines of others. Kept as a draft of the newest version, it was
-   written over all of them as soon as there was a signal again.
+   text is kept as a draft", and there was none. What is kept is `ownDraft`, the words typed here last. So a save must not even begin when
+   nothing is unsettled (N691): then they are older than the ticks made since and the lines of others, and kept as a draft of the newest
+   version they were written over all of them as soon as there was a signal again. And not under the old name of a note that has been
+   renamed meanwhile: its words have gone with it.
 
 ## N559
 
-A new note counts as unchanged until something is written in it: what it began with (its heading, or the template) is its `saved` text.
-   So it goes without a question, does not stand in the way of the same note begun elsewhere, and never becomes a file by being looked at;
-   Save makes one, if somebody wants it empty. Its draft keeps that text (`was`), and whether the note is the day's (`daily`), so that all
-   of this still holds after a reload.
+A new note counts as unchanged until something is written in it: what it began with (its heading, or the template) is its `saved` text. So
+   it goes without a question, does not stand in the way of the same note begun elsewhere, and never becomes a file by being looked at; Save
+   makes one, if somebody wants it empty. Its draft keeps that text (`was`), and whether the note is the day's (`daily`), so that all of
+   this still holds after a reload. Before that text is known, nothing is written down (N686).
 
 ## N560
 
@@ -2899,10 +2904,11 @@ A copy of the plain editor, letter for letter in the same place: no browser says
 
 ## N593
 
-What was sent and got no answer, by path, one text after another: any of them may stand on GitHub all the same, and then it is this
-   tab's own words. What was written since goes on top of it, also when the note has been left, or left and opened again. Put together
-   as if somebody else had written it, the same line would have been changed twice, and the note would be in conflict with itself. An
-   empty commit is not made either: if everything is there already (`there`), nothing is sent.
+What was sent and got no answer, by path (so it goes when the note is deleted), a mark of each text (N692): any of them may stand on GitHub
+   all the same, and then it is this tab's own words. What was written since goes on top of it, also when the note has been left, or left
+   and opened again. Put together as if somebody else had written it, the same line would have been changed twice, and the note would be in
+   conflict with itself. An empty commit is not made either: if everything is there already (`there`), nothing is sent. (Not in the first
+   half minute: N680.)
 
 ## N594
 
@@ -3112,7 +3118,8 @@ The library asks where the next == is at every piece of a paragraph, each time w
 
 ## N641
 
-One note that the library cannot read (it gives up on 2,000 quotes inside one another) must not keep all the others from being renamed.
+One note that the library cannot read (it gives up on some thousands of quotes inside one another) must not keep all the others from being
+   renamed.
 
 ## N642
 
@@ -3125,19 +3132,19 @@ A tag is counted at its first nine levels. One of 10,000 levels made a button fo
 
 ## N644
 
-A tick that could not be saved is taken back and not sent again, so nothing of it waits for an answer. It used to count as sent (N593):
-   the note said "Save outcome unknown", and leaving it saved once more, which with N558 wrote an old text over GitHub's.
+A tick that could not be saved is taken back and not sent again, so nothing of it waits for an answer. (What it was made on top of may do
+   so: N687.) It used to count as sent (N593): the note said "Save outcome unknown", and leaving it saved once more, which with N558 wrote
+   an old text over GitHub's.
 
 ## N645
 
-What both sides go on from. A text that was sent and got no answer (N593) may stand on GitHub with other people's lines beside it: then
-   it is not GitHub's text to the letter, and yet not somebody else's words. It counts as the common version if it is `contained` in what
-   GitHub has (N665); then the next one that was sent. A text that only took lines out, or put in empty ones, leaves no such trace: it counts
-   if putting it into GitHub's version changes nothing. Compared with the text from before the save, one's own words were put in a second
-   time, or called a conflict with somebody else. If GitHub has exactly what was sent, nobody else has written: what stands here is right.
-   So a draft says what was sent for it (`sent`): a phone may close the page in the middle of a save. A note GitHub has under the name of
-   a new one is then not taken for somebody else's before it has been looked at. The words found in the draft of a new day's note count
-   too: another tab may send them. A save after one without an answer asks GitHub first, also for a note that has been left.
+What both sides go on from. A text that was sent and got no answer (N593) may stand on GitHub with other people's lines beside it: then it
+   is not GitHub's text to the letter, and yet not somebody else's words. Whether it got there, the note's history says (N670); if so, it is
+   the common version, and if not, the one from before it is. Compared with the wrong one of the two, one's own words were put in a second
+   time, called a conflict with somebody else, or taken out. If GitHub has exactly what was sent, nobody else has written: what stands here
+   is right. So a draft says what was sent for it (`sent`): a phone may close the page in the middle of a save. A note GitHub has under the
+   name of a new one is then not taken for somebody else's before it has been looked at. The words found in the draft of a new day's note
+   count too: another tab may send them. A save after one without an answer asks GitHub first, also for a note that has been left.
 
 ## N646
 
@@ -3186,9 +3193,11 @@ Edit waits for a tick that is on its way. If somebody writes into a task meanwhi
 
 ## N654
 
-GitHub's answers can be some seconds behind: it shows the text from before a save, and refuses the next one all the same. So what was
-   sent is forgotten only once GitHub shows another version than before, and the pauses between tries grow, to four seconds in all. Then
-   it has to be forgotten: what stands here has been put together with that version, and does not go on from what was sent any more.
+GitHub's answers can be some seconds behind: it shows the text from before a save, and refuses the next one all the same. So the pauses
+   between tries grow, to four seconds in all, and what was sent is forgotten only once GitHub shows another version than before. Then it
+   has to be: what stands here has been put together with that version, and does not go on from what was sent any more. If GitHub shows just
+   the version that was built on, and still refuses, that is said, and it is tried again. But not for ever: half a minute after the first
+   such answer (`late`) somebody is asked, as for any other conflict. A save that gets there ends it.
 
 ## N655
 
@@ -3203,7 +3212,8 @@ The dialog opens before the list of repositories is there, when all it has to pr
 ## N657
 
 A narrow header has no room for everything beside the note's name. "Session" can wait for Home; a star cannot be set where nothing can
-   be written.
+   be written. "(new)" and "(unsaved)" stand at the foot as well: here they were cut to "(…", and Today's name to "202…". In a conflict
+   the name has a line of its own, with room for the word beside it and for Settings, which had a third line to itself.
 
 ## N658
 
@@ -3222,24 +3232,18 @@ The field that takes words before Today is open is all there is of them if the b
 
 ## N661
 
-A new note, no answer to its first save, and nothing at its place: did it never get there, or has an agent moved it already (N420)? An
-   older note may have had the same name and gone elsewhere long ago, and the new one was put into that. So it is followed only if what
-   stood there right before the move is a text that was sent. If somebody wrote in it first and moved it in a second commit, it is made
-   again: twice there, nothing lost. A repository without a commit has no history, and answers 409 (N112), which was taken for a
-   conflict. The list of files is asked for last: it can be large, and the line weak.
+A new note, no answer to its first save, and nothing at its place: did it never get there, or has an agent moved it already (N420)? An older
+   note may have had the same name and gone elsewhere long ago, and the new one was put into that. So it is followed only if the history of
+   the place it left has a text that was sent (N670). A repository without a commit has no history, and answers 409 (N112), which was taken
+   for a conflict. The list of files is asked for last: it can be large, and the line weak.
 
 ## N662
 
 A line just begun, with Enter or half a word, may be the beginning of somebody else's by chance: `- [ ] ` and `- [ ] Buy milk`. It goes
-   under theirs; written on inside theirs, it made one line of the two. Theirs is mine, written on, only if mine was sent as it stands
-   and ends in a whole word: then somebody may have gone on with it on another device. And a line without a word in it, begun where the
-   other side has added one, is no reason to ask which comes first.
-
-## N663
-
-GitHub can be read but not written for a while (its incidents are often like that), and each try left its text in the draft, all of which
-   every key wrote again: with a long note the browser's 5 MB were full in ten minutes, and took no more of what was typed. A draft has the
-   newest ones, up to 200,000 characters; the page the last twenty.
+   under theirs; written on inside theirs, it made one line of the two. So theirs is mine, written on, only where mine ends with a whole
+   line of it, or is a new note with nothing but its heading. A line that had words before, and has been written on on both sides, is no
+   chance beginning, and it is asked: it was put in twice. And a line without a word in it, begun where the other side has added one, is no
+   reason to ask which comes first.
 
 ## N664
 
@@ -3248,26 +3252,24 @@ A cursor at the end of a line stays at the end of one. Somebody may have written
 
 ## N665
 
-Has the other side everything that `text` made of `was`? Every line it added is among the lines the other side has gained, and none it
-   took out is still there. A line that was there before proves nothing, as one may write the same line twice; nor does an empty one, or
-   the line somebody has just begun with Enter would go. Boxes are compared as they are first: a tick may be all that was sent. Only then
-   without their ticks (`untick`): a task that has been ticked since is the same task, as the phone may have been put away in the middle
-   of that save, and heard of it hours later. For that, a line with words is asked for.
+Has the other side everything that this one has made of these lines? Every line it added is among the lines the other side has gained, and
+   none it took out is still there. A line that was there before proves nothing, as one may write the same line twice; nor does an empty
+   one, or the line somebody has just begun with Enter would go. This is asked only of the lines that both have changed, and after what both
+   have ticked is common ground (N672).
 
 ## N666
 
-Where both have changed the same lines, one may have done all the other did, and more: a task for every day is ticked on the phone without
-   a signal, and on the computer as well, which adds a line. Then that side is right, and nobody is asked. Not if the other one has fewer
-   lines there than before: a line it took out may have been changed, not taken out, by this side. What is left to put in line by line
-   (N655) goes without the lines that both have made of the same old one. Lines that only look the same stay twice: "organic" may stand
-   under the bread and under the milk.
+Where both have changed the same lines, one may have done all the other did, and more: a task for every day is ticked on the phone without a
+   signal, and on the computer as well, which adds a line. Then that side is right, and nobody is asked. Not if the other one has fewer
+   lines there than before: a line it took out may have been changed, not taken out, by this side. What is left is put in line by line
+   (N655). In a day's note that both have begun, lines that only look the same stay twice there: "organic" may stand under the bread and
+   under the milk. For other notes see N676.
 
 ## N667
 
-GitHub refuses a save, and shows nothing but the text from before this page's last one, though it has been asked five times. It is late, or
-   somebody has put that text back, and it cannot be told which. Taken for a conflict, it was one with oneself; taken for news, it may take
-   out words that GitHub has confirmed (N329). So it waits: half a minute after the save, what GitHub shows is what it has. If it shows
-   anything newer, what was sent is forgotten (N654), and with the next refusal the save as well (`clashed`): then this is not asked.
+GitHub refuses a save, and shows nothing newer than what it was made from, nor does its list of commits (N673), though it has been asked
+   five times. So it is late, and what is new there is not known. Taken for a conflict, it was one with oneself. So it says so and waits:
+   half a minute later, what GitHub shows is what it has.
 
 ## N668
 
@@ -3280,3 +3282,234 @@ One task's words at a time. The page looks after one open field: it keeps it ope
 
 Another repository was chosen while the save waited. What GitHub said, and any conflict, is about a note nobody sees any more; what counts
    is that it is not saved, and where the words are.
+
+## N670
+
+Did a save without an answer get there? GitHub's history knows. A save names the version it replaces, so of all the texts that were sent
+   (N593) at most one can stand there, and then right after that version. The note's commits are read from the newest back, until that
+   version or a text that was sent is met. No further: a version from before may be the same to the letter, as in a task ticked, unticked
+   and ticked again. The newest commit must have the text that GitHub has just shown, or the list of commits is behind it: then this is
+   asked again later. A note that has been moved is followed back (`previous_filename`), through three places at most. If thirty commits do
+   not tell, what stands here goes on from the text before the save.
+   What GitHub shows was compared with what had been sent before, line by line: does it have everything? That was a guess, and went wrong both
+   ways: a line cut and put back was taken out again without a word, and one that somebody else had taken out was put back.
+
+## N671
+
+Words put back while a save has no answer. (While it is still on its way: N677.) What stands here is what stood here before, and yet it may
+   be news to GitHub: the text without them may have got there. So they count as not saved, everywhere (N691). They have a draft, which the
+   page goes on with when it is opened again; they are not put aside for GitHub's version, nor closed with a note that is deleted there. But
+   never over the words of another tab (N107).
+
+## N672
+
+A task for every day: it is ticked on the phone and on the computer as well, which puts the next one under it. Without their boxes the two
+   are the same, so the new one was taken for the old one, and left out without a word. So a line that both sides have ticked, or both
+   unticked, is common ground: what is above it on either side stays above it, and what is under it under it.
+
+## N673
+
+GitHub refuses a save, so there is something newer than what it was made from. What it shows then may be that. It may be a version from some
+   seconds ago (N654), even from before the last two or three saves. Or somebody has put an old text back: that has its old number again, as
+   a version's number is made from its text. By itself the answer cannot say which. The commits can: a file read at a commit never changes
+   (https://docs.github.com/en/rest/repos/contents#get-repository-content). They are read from the newest back until two versions are found:
+   the one GitHub shows, and this page's last save, if that was in the last half minute (N329), or else the one that was built on; and after
+   a save without an answer that one too, however far back it is, as N689 asks for it. Then the newest of them is what is true now. If the
+   last save is not among them, the list of commits is behind too, and what was saved last is the newest that is known. At its new place, a
+   note that has been moved has no save of this page's yet (`moved`). The list is asked for along with the file, and the versions three at a
+   time: one answer after another, a box ticked in the device's copy took four of them. One of them that is not text, or too large to show,
+   is not the one that is looked for. Taken for news, an old version took words out: a line cut and put back stood in it, so it counted as
+   GitHub's own, and went out with the next answer. And Undo, pressed a second after somebody had added a line, was taken for the text that
+   GitHub still showed: nothing to save, and nobody was told.
+
+## N674
+
+What another tab has saved comes in here at once, and not only its number in the list of files. The note stayed "unsaved" here, and what was
+   typed next was a conflict with one's own words. Not over words typed here: they are put together with the others when they are saved,
+   unless the other tab has gone on from them (N684). A day begun in this tab counts as begun until this tab itself has saved it, whatever
+   another one has.
+
+## N675
+
+Two tabs with words in the same note write them to the device in the same few milliseconds. Neither has seen what the other one wrote, so
+   N418 does not help, and the words of the one that wrote first are gone from there. But the browser tells each tab what another one has
+   written, also when its own words have taken the place of that since
+   (https://html.spec.whatwg.org/multipage/webstorage.html#concept-storage-broadcast). So the tab whose words stand there keeps the other's
+   beside the note. It has to be the very draft that it wrote itself (`draftAt`, by its `at`), not only the same words: news may come late,
+   and all at once in a tab that was asleep, while the store shows the last state already. The other tab had written something and taken it
+   back, and here that became an "(unsaved copy)". And each key pressed there is a draft of its own that goes on from the one before (`on`),
+   so it takes that one's place in the copy: there were as many copies as keys.
+
+## N676
+
+Both sides have added the same line, and what is around it has changed on both: another tab may have taken over what stood here, and each
+   has sent it, or two people have written the same. Put in line by line, it stood there twice. Nothing says which it is, so it is asked. To
+   take such lines for common ground was tried on twice 60,000 made-up lists: 938 more of them came out right, and 444 more came out wrong
+   without a word. A question does neither. (A day's note that both have begun: N666.)
+
+## N677
+
+What stands in a note is unsaved as long as it is not what GitHub has, or not what GitHub is being given: a save on its way is about to
+   change what GitHub has. A line was cut, and put back while the save without it was on its way. The text was the one from before, so it
+   counted as saved and nobody kept it, and when the save had got there the line was gone. Once a save is over, accepted or refused, nothing
+   is on its way any more (`pending`): what stands here is looked at anew, and a draft that only says what GitHub has goes. Not once another
+   repository has been chosen: a note of the same name has a draft of its own there.
+
+## N678
+
+What this tab knows of a draft (that it typed those words, read them there, or wrote them there) it forgets as soon as it takes that draft
+   away. Another tab may write the very same words there later, because somebody has put them back, and then they are that tab's (N107). Nor
+   is a draft this tab's because it says what this tab last saw on GitHub. Taken for its own, the words were thrown away here, and the other
+   tab had just been closed.
+
+## N679
+
+What was sent without an answer belongs to the words it was sent for. A draft that another tab has left brings a list of its own (`sent`).
+   Compared with what this tab had sent, everything the other one had not seen yet looked as if somebody had taken it out there, and an
+   agent's words went out of the note. It is the same when a note is followed to its new place (N480), also if it is open here and shows
+   something else: the draft takes its own list along, and the open note keeps this tab's.
+
+## N680
+
+The same text is no proof that nothing is unsaved. A line is cut, the save gets there but its answer does not, and the line is put back.
+   GitHub may show the text from before all this for some seconds more, and the device's copy shows it for as long as there is no signal. It
+   says what stands here again, under the same number as before, so it tells nothing of what has been sent since. Taken for proof, it had
+   the draft thrown away at opening, or the note called saved, and the line was gone as soon as GitHub's newer version came in. So for half
+   a minute after a save without an answer (`when`; an array has an `at` of its own), the version that was built on proves nothing: GitHub
+   is given the text once more, and decides. That may be a commit in which nothing changes. After that its answer counts; the copy's never
+   does.
+
+## N681
+
+A tab can show words that another tab has not saved yet, without anybody having written here (`onlyRead`). They are the draft's, and what
+   becomes of that is what this tab has to show. So it does not write them down again, and once the other tab has gone on with them, saved
+   them or thrown them away, the note is opened anew (`follow`): half a second after the last change, as each time asks GitHub. This tab had
+   kept the text of the moment in which the note was opened. When the note was left it wrote that down, which moved the other tab's words to
+   an "(unsaved copy)"; and Save took out a line that had been put back over there. A page that was asleep hears of no change, so it also
+   looks when somebody comes back to it. And as words that are only looked at are not written down anew, their draft goes on saying when
+   they were written (N680).
+
+## N682
+
+What both have ticked is common ground (N672), and the lines around it are joined once more on top of that. While two versions are joined
+   every line has its line end, and the very last one is cut off when all is done. This second joining may give its part back without one,
+   where one side has left out the lines at the end of it: the next line ran into it, or, at the end of a note, the last letter was cut off,
+   `She was ou`. So the line end is put back. And where the second joining has a question, it is asked once more without that last line end:
+   behind it stands an empty line for it, in which both may seem to have written.
+
+## N683
+
+Unsaved words follow a note to its new name, whoever wrote them; but they are not this tab's there. It has shown the note, and not these
+   words of a tab that has been closed, and wrote its own over them. They leave the old name only when the new one has them: a tab that is
+   signed out keeps nothing any more, and took them away all the same. And a letter typed here in the very moment in which another tab gives
+   the note its new name was kept under the old one, which nobody opens again. So what stands here is written down once more.
+
+## N684
+
+Words that are unsaved in one tab, and gone on with in another: that one shows them (N681), and what is typed there goes on from them. But
+   the first had typed them, so it did not follow, and put its older state beside the newer one with its next save or its next key: a
+   conflict with oneself, or an "(unsaved copy)". So a draft says on which one it goes on (`on`, the `at` of the one before; `at` has a
+   fraction of its own, as two tabs may write in the same millisecond). If that is what stands here, word for word, it has been taken over
+   (`taken`), and this tab follows as if it had only shown it; but not while a save of its own is on its way. So it is when the draft goes
+   altogether: the words were saved there, all taken out, or thrown away, and the first tab would have saved them after all.
+
+## N686
+
+The text of a new note is put into the editor, which says at once that something has changed. What stood there was then written down as
+   unsaved words, before the note knew what it began with (`saved`, N559). Today, opened in the morning with nothing written in it, hid the
+   note that an agent made for that day a little later behind a blank one, and was in conflict with it.
+
+## N687
+
+A tick that cannot be saved is taken back, and nothing of it waits for an answer (N644). So it is when a task is moved or removed. But all
+   of them stand on the words that are here, and those may wait for an answer themselves (N671). Then it is more than a tick: it carries
+   these words, has a draft, and is sent again. Taken back, it took with it that they had not been saved, and they were gone with GitHub's
+   next version.
+
+## N688
+
+A refusal says that this text has not got there. It says nothing about those that were sent before it and had no answer. One save too many
+   in an hour made the page forget them (https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api), and a line that
+   had been put back meanwhile was called saved.
+
+## N689
+
+Only a version that is known to be newer than the one that was built on proves anything, whatever it says. A line is cut, and that is saved;
+   the line is put back, and this save fails. If GitHub shows the version from before for some seconds more, that has the line. Taken for
+   the save having got there, the note was called saved, and the line was gone as soon as GitHub's newer version came in. So a save after
+   one without an answer looks at the note's commits as well (N673). And if neither they nor what GitHub shows know the version that was
+   built on (an agent may have made it), GitHub is behind: for half a minute (N680) that is said, and tried again. Not with a note that has
+   just been moved, as its new place may have no versions from before.
+
+## N690
+
+What has been saved here counts for half a minute (N329), also when the page is loaded again: a phone closes it as soon as somebody looks
+   elsewhere. The version from before was shown as if it were a new one, and whoever wrote on was in conflict with their own words; and
+   unsaved words that said the same as that version (N689) were thrown away. Only the names, version numbers and times are kept, with what
+   else the page remembers (`ui`), and go with it when somebody signs out. If the text itself is not on this device, GitHub is asked for
+   that version by its number.
+
+## N691
+
+Not the same as what GitHub has, or sent without an answer. The second may look as if nothing had been changed at all, and yet nobody knows
+   whether it is there (N671). So Save can be pressed, the browser asks before the tab is closed, another repository waits until the words
+   are on the device, they are saved before a new name is given, and kept as a new note where theirs has become too large to show; and
+   nothing says "Saved". While GitHub refuses them and shows nothing new, they are sent again. And the first words of a new note, taken out
+   again, stay out when the note is opened again and GitHub has them.
+
+## N692
+
+What was sent (N593) has to be known again when GitHub shows it, and for that its length and a number made from its letters are enough. (Its
+   words, whatever the line endings are: another program may have changed those, and that is nobody's writing.) The texts themselves were
+   kept, in the draft up to 200,000 characters in all: GitHub can be read but not written for a while (its incidents are often like that),
+   each try left its text there, and with a long note the browser's 5 MB were full in ten minutes. So a longer note had nothing of what was
+   sent, and one of half that length only the last text, which perhaps had never left the page. Twenty marks are kept, the newest ones.
+
+## N693
+
+One save after the other, also for a note that has been left. What was written in it while its save was on its way waits until that one is
+   over. If GitHub's list came in meanwhile (somebody had looked elsewhere and come back), it went out beside it, made from the same older
+   version, and the first of the two looked like somebody else's work when it got there: a line that had been put back was gone, and one
+   that had been taken out was back.
+
+## N694
+
+What was sent without an answer belongs to the words, not to the place (N679). Words that wait under a note's old name are brought to its
+   new one when somebody opens it. If that is open already, what it shows has nothing to do with them. Taken for theirs, it counted as
+   unsettled (N691): the note could not be left ("Save this note first"), and the words were not shown. Their draft says itself what was
+   sent for them (`sent`).
+
+## N695
+
+What counts as just saved (N690) goes with the note. A note that was deleted or renamed here a moment after it had been saved stood in the
+   list again when the page was loaded again, and opened with its words: the page had let go of it, but what is kept of that on the device
+   had not. So the two are brought into line in one place.
+
+## N696
+
+A line is cut, without an answer, and put back, and meanwhile somebody has written in that note in another tab. The draft is that tab's, so
+   what stands here is nowhere on the device, though it is not settled (N691). "Save this note first" was all one was told, as often as one
+   tried to go elsewhere, and without a signal there was no way to save it. It is put beside the note, as words are that meet somebody
+   else's draft (N559), and the note can be left.
+
+## N697
+
+Two tabs show the same words, and one of them is sending them. What the other one does with them meanwhile goes on from them, so it has to
+   know that they are on their way: it has read them before, and only their draft says so (`sent`). Otherwise the version that comes back
+   from GitHub is somebody else's work to it. A line taken out there was back, and "Saved" was said; one that had been changed was a
+   conflict with oneself. And a save that would begin by itself leaves words alone that have been gone on with in the other tab, as this one
+   is about to follow (N684), unless they are again what they were. Save saves them all the same.
+
+## N698
+
+For half a minute after a save here, a version other than that one may be older, or somebody's newer one. What the save replaced is known to
+   be old (N329). The version from before an agent's change, on top of which it was saved, is not: opened again within some seconds, the
+   note was without the words just saved, and whoever wrote on was in conflict with them. The answer alone cannot say which it is, so the
+   note's commits are asked, as for a save (N673). If they cannot be had, it is taken for news. For a version that is known to be old they
+   are not asked: a line that was put back has the number of the version from before it was cut, so in a list that is behind, the last save
+   seems to be there, below the cut one, and that was shown.
+
+## N699
+
+A store that is nearly full has no room for the words twice. They are written under the new name first, so that they are never nowhere; if
+   that fails, they are written again as soon as the old name has let go of them.

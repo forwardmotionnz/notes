@@ -45,13 +45,14 @@ jobs:
 
   suite:
     needs: plan
-    name: suite (${{ matrix.engine }}, run ${{ matrix.run }})
+    name: suite (${{ matrix.engine }}, part ${{ matrix.part }}, run ${{ matrix.run }})
     runs-on: ubuntu-24.04  # Playwright 1.57 has no WebKit build for ubuntu-latest (26.04)
-    timeout-minutes: 45  # WebKit takes about 30 (110 suites, two at a time)
+    timeout-minutes: 45  # half of the suites, two at a time: about 22 in WebKit, 11 in Chromium
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
+        part: ["1/2", "2/2"]
         run: ${{ fromJSON(needs.plan.outputs.runs) }}
     steps:
       - uses: actions/checkout@v4
@@ -63,7 +64,7 @@ jobs:
       # Limit CPU contention between independent browser suites. Each suite
       # still runs every assertion, including its own concurrent-tab races.
       - name: Suite in ${{ matrix.engine }}
-        run: node tests/run.mjs ${{ matrix.engine }} --jobs 2
+        run: node tests/run.mjs ${{ matrix.engine }} --part ${{ matrix.part }} --jobs 2
 
   # The suite never reaches the CDN (it serves its own copies), so whether
   # each integrity hash in index.html matches what cdnjs really serves is

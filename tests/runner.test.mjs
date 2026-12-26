@@ -61,6 +61,16 @@ t.check('duplicate suite names execute once', duplicate.status === 0 &&
 const selectedList = run(['--list', '--suite', 'csp']);
 t.check('list accepts the same exact suite selection', selectedList.status === 0 &&
   selectedList.stdout.trim() === 'csp.test.mjs', selectedList.stdout + selectedList.stderr);
+// CI runs the suites in halves: together they must be every suite, each once, and one half must not read like the whole.
+const halves = [1, 2].map(i => run(['--list', '--part', i + '/2']).stdout.trim().split('\n'));
+t.check('two halves together are every suite, each once, and about as many in each', JSON.stringify(halves.flat().sort()) === JSON.stringify(files) &&
+  Math.abs(halves[0].length - halves[1].length) < 2 && halves[0][0] === 'csp.test.mjs', JSON.stringify(halves));
+const half = run([here, '--dir', 'tests/fixtures/runner', '--suite', 'ok', '--part', '1/1']), other = [1, 2, 3].map(i => run([here, '--dir', 'tests/fixtures/runner', '--part', i + '/3']));
+t.check('a part runs its own suites only, says that it is a part, and fails if one of them does', half.status === 0 && other.filter(r => r.status === 1).length === 2 &&
+  other.every((r, i) => (r.stdout.match(/^── /gm) || []).length === 1 && r.stdout.startsWith(`Part ${i + 1}/3: 1 of 3 suites`) && !/All \d+ suites passed/.test(r.stdout)) &&
+  /Part \d\/3: 1 suites passed/.test(other.find(r => r.status === 0)?.stdout), other.map(r => r.stdout + r.stderr).join('\n'));
+t.check('a part that does not exist, or has nothing in it, fails instead of running nothing', ['0/2', '3/2', '1', 'x/2', '1/2/3', '--jobs'].every(x => run([here, '--part', x]).status === 2) &&
+  run([here, '--part']).status === 2 && run([here, '--dir', 'tests/fixtures/runner', '--part', '4/4']).status === 2);
 const fx = run([here, '--dir', 'tests/fixtures/runner']);
 const fxOut = fx.stdout + fx.stderr;
 t.check('a failing suite fails the run', fx.status === 1 && new RegExp(`FAILED: .*bad\\.test\\.mjs \\[${here}\\]`).test(fxOut), fxOut);

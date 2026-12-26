@@ -26,6 +26,12 @@ if(exists){
  await q.click('#btn-save');await q.waitForFunction(()=>current.conflict&&!saving);
  t.check('conflict remains visible',await q.textContent('#note-save-status')==='Not saved: conflict');
  await q.evaluate(()=>openFile('b.md'));t.check('new note does not inherit conflict or save time',await q.textContent('#note-save-status')==='Saved'&&await q.textContent('#note-save-time')==='');
+ { // While a note is being saved there is nothing to press; what is typed meanwhile goes by itself with the next save.
+  const g=H.fakeGitHub({files:{'a.md':'one'}}),c=await H.context(g),r=await H.page(c);await H.signIn(r);await r.waitForFunction(()=>treeState==='ok'&&!checking);await r.evaluate(()=>openFile('a.md'));
+  let free,came;const gate=new Promise(go=>free=go),asked=new Promise(go=>came=go);await r.route('**/contents/a.md',async x=>{if(x.request().method()==='PUT'){came();await gate;}return x.fallback();});
+  await H.setEditor(r,'one two');await r.click('#btn-save');await asked;await r.evaluate(()=>drawFoot());const off=await r.locator('#btn-save').isDisabled(),said=await r.textContent('#note-save-status');await H.setEditor(r,'one two three');free();
+  t.check('during a save the Save button is off, and what is typed meanwhile is saved next',off&&said==='Saving…'&&await r.waitForFunction(()=>current.saved==='one two three'&&!saving).then(()=>g.files['a.md']==='one two three',()=>false),JSON.stringify([off,said,g.files['a.md']]));await c.close();
+ }
  await q.click('#btn-preview');t.check('summary remains in Preview',await q.locator('#note-summary').isVisible());
  // N66: only one with a draft opens (here a new note emptied again); a name GitHub does not have is said to be missing.
  await q.evaluate(()=>{localStorage.setItem(keyOf('missing.md'),JSON.stringify({text:'',sha:null}));return openFile('missing.md');});

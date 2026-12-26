@@ -51,6 +51,19 @@ screen's *Privacy* link opens. On another host, serve the note at that
 address too (or change the *Privacy* link in the sign-in screen's markup,
 `id="about"` in `index.html`).
 
+`sw.js` beside it keeps the app's page and its libraries on people's devices, so
+that Padgit opens without a signal. Publish it in the same folder; the app works
+without it, but then needs a signal to open. A new `index.html` is there at the
+next launch, as the site is always asked first. To stop using it, publish this as
+`sw.js` instead of deleting the file, since browsers keep the last one they had:
+
+```js
+addEventListener("install", () => skipWaiting());
+addEventListener("activate", e => e.waitUntil(
+	caches.delete("padgit-app " + registration.scope).then(() => registration.unregister())
+));
+```
+
 ## 2. Register a GitHub App
 
 github.com → Settings → Developer settings → GitHub Apps → **New GitHub App**.

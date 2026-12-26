@@ -11,7 +11,7 @@ async function setup(opts = {}) {
   const ctx = await H.context(gh, { noCdn: true, ...(opts.ctx || {}) });
   const p = await H.page(ctx); await H.signIn(p);
   p.setDefaultTimeout(5000);
-  await p.waitForFunction(() => !accessPending && treeState === 'ok');
+  await p.waitForFunction(() => !checking && treeState === 'ok');
   return { gh, ctx, p };
 }
 const openFolders = p => p.evaluate(() => [...document.querySelectorAll('#tree .row.dir[aria-expanded=true]')].map(r => r.textContent));
@@ -61,7 +61,7 @@ const rowNames = p => p.evaluate(() => [...document.querySelectorAll('#tree .row
   // Review: with text in the find box the list shows paths, not folders, and a content search may be running.
   const gh = H.fakeGitHub({ files: { ...FILES, 'Garden/Plan.md': '# Plan\n\nneedle\n' } });
   const ctx = await H.context(gh, { noCdn: true }); const p = await H.page(ctx); await H.signIn(p); p.setDefaultTimeout(5000);
-  await p.waitForFunction(() => !accessPending && treeState === 'ok');
+  await p.waitForFunction(() => !checking && treeState === 'ok');
   await H.expand(p, 'Garden');
   await p.fill('#filter', 'needle'); await H.settle(p, 100);
   t.check('while searching, Collapse all is not available', await p.locator('#btn-collapse').isDisabled());

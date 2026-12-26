@@ -178,13 +178,15 @@ async function device(gh, opts = {}) {
   // mine.md first: the scan reads it before the pin, and must not undo it later.
   const gh = H.fakeGitHub({ files: { 'mine.md': '# Mine\n', ...files } });
   const ctx = await H.context(gh);
-  let slow = true;
-  await ctx.route('https://api.github.com/repos/**/contents/s/**', async r => { if (slow) await new Promise(res => setTimeout(res, 150)); return r.fallback(); });
+  let answer; const pinned = new Promise(done => { answer = done; });
+  await ctx.route('https://api.github.com/repos/**/contents/s/**', async r => { await pinned; return r.fallback(); });
   const p = await H.page(ctx);
   await H.signIn(p);
   await H.clickRow(p, 'mine.md');
   t.check('mid-scan: a scan is running', await p.evaluate(() => pinScanning));
   await p.click('#btn-pin');
+  for (let i = 0; i < 100 && !/pinned: true/.test(gh.files['mine.md']); i++) await p.waitForTimeout(50);
+  t.check('mid-scan: and still is when the pin is saved', /pinned: true/.test(gh.files['mine.md']) && await p.evaluate(() => pinScanning), gh.files['mine.md']); answer();
   await p.waitForFunction(() => treeState === 'ok' && !pinScanning && !saving, null, { timeout: 30000 });
   await H.settle(p, 500);
   t.check('mid-scan: the pin stays listed', (await pinTabs(p)).includes('mine.md'), JSON.stringify(await pinTabs(p)));
@@ -199,7 +201,7 @@ async function device(gh, opts = {}) {
   const { ctx, p } = await device(gh);
   // A restored draft is never saved by pinning.
   await H.clickRow(p, 'draft.md');
-  const key = await p.evaluate(() => draftKey('draft.md')), sha = await p.evaluate(() => current.sha);
+  const key = await p.evaluate(() => keyOf('draft.md')), sha = await p.evaluate(() => current.sha);
   await H.clickRow(p, 'other.md');
   await p.evaluate(([k, sha]) => localStorage.setItem(k, JSON.stringify({ text: 'old draft I meant to discard\n', sha, at: Date.now() })), [key, sha]);
   await H.clickRow(p, 'draft.md');
@@ -292,7 +294,7 @@ async function device(gh, opts = {}) {
   const p = await H.page(ctx);
   await H.signIn(p);
   await p.waitForFunction(() => treeState === 'ok' && !pinScanning, null, { timeout: 30000 });
-  t.check('offline: the scan stops instead of trying every note', tries > 0 && tries <= 4, `${tries} tries`);
+  t.check('offline: the scan stops instead of trying every note', tries > 0 && tries <= 8, `${tries} tries`);   // four at a time; so does the home screen for its twenty (N66)
   offline = false;
   await p.click('#btn-refresh');
   await p.waitForFunction(() => treeState === 'ok' && !pinScanning, null, { timeout: 30000 });
@@ -304,16 +306,38 @@ async function device(gh, opts = {}) {
 
 /* ===== bounded on a large repository ===== */
 {
+  // N62: bounded by what GitHub still allows this hour, no longer by 500 notes a visit: each text read is kept, so none is read for nothing.
   const files = {};
   for (let i = 0; i < 520; i++) files[`n/${String(i).padStart(3, '0')}.md`] = i === 519 ? '---\npinned: true\n---\n' : `# ${i}\n`;
   const gh = H.fakeGitHub({ files });
+  gh.allowance = 1400;
   const { ctx, p } = await device(gh);
-  await p.waitForFunction(() => /500 of 520/.test(document.getElementById('pin-help').textContent), null, { timeout: 30000 }).catch(() => {});
-  t.check('large repository: at most 500 notes read at a time', p.reads.filter(r => r.startsWith('n/')).length === 500, String(p.reads.filter(r => r.startsWith('n/')).length));
-  t.check('large repository: says the search is partial', /500 of 520/.test(await p.textContent('#pin-help')), await p.textContent('#pin-help'));
+  await p.waitForFunction(() => /\d+ of 520/.test(document.getElementById('pin-help').textContent), null, { timeout: 30000 }).catch(() => {});
+  const first = p.reads.filter(r => r.startsWith('n/')).length;
+  t.check('large repository: stops while GitHub still answers 1,000 requests this hour', first > 350 && first < 400 && gh.allowance >= 990 && gh.allowance < 1000, `${first} read, ${gh.allowance} left`);
+  const looked = +/(\d+) of 520/.exec(await p.textContent('#pin-help'))?.[1]; t.check('large repository: says the search is partial', looked <= first && looked >= first - 20, `${first} read, ${await p.textContent('#pin-help')}`);   // the home screen reads its twenty itself (N66)
+  gh.allowance = 5000;
+  await p.evaluate(() => { localStorage.removeItem('notes.pace'); }); // a minute later
   await p.reload();
   await p.waitForFunction(() => [...document.querySelectorAll('#pin-tabs button')].some(b => b.textContent === '519.md'), null, { timeout: 30000 }).catch(() => {});
   t.check('large repository: the rest are read on the next visit', (await pinTabs(p)).includes('519.md'), JSON.stringify(await pinTabs(p)));
+  await p.waitForFunction(() => !pinScanning, null, { timeout: 30000 });
+  t.check('large repository: each once', p.reads.filter(r => r.startsWith('n/')).length <= 524 && new Set(p.reads.filter(r => r.startsWith('n/'))).size === 520, String(p.reads.filter(r => r.startsWith('n/')).length));
+  await ctx.close();
+}
+{
+  // GitHub allows 900 requests of one kind a minute: https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api (secondary rate limits)
+  const files = {};
+  for (let i = 0; i < 540; i++) files[`n/${String(i).padStart(3, '0')}.md`] = `# ${i}\n`;
+  const gh = H.fakeGitHub({ files }), ctx = await H.context(gh), p = await H.page(ctx), at = [];
+  p.on('request', r => { if (r.url().includes('/contents/n/')) at.push(Date.now()); });
+  await H.signIn(p);
+  for (let i = 0; i < 200 && at.length < 400; i++) await p.waitForTimeout(100);
+  await p.waitForTimeout(2500);
+  t.check('large repository: no more than 400 in a minute, and the twenty of the home screen', at.length >= 400 && at.length <= 420, `${at.length} reads`);
+  await p.evaluate(() => { const had = JSON.parse(localStorage.getItem('notes.pace')); had.at -= 61000; localStorage.setItem('notes.pace', JSON.stringify(had)); }); // a minute later
+  await p.waitForFunction(() => treeState === 'ok' && files.length && !pinScanning, null, { timeout: 60000 });
+  t.check('large repository: the rest in the next one, by itself', at.length === 540, `${at.length} reads`);
   await ctx.close();
 }
 

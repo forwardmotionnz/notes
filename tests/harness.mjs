@@ -7,7 +7,8 @@
   after one use, as GitHub's do.
 */
 import * as playwright from 'playwright';
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync, readdirSync } from 'fs';
+import { spawn } from 'child_process';
 import { createServer } from 'http';
 import { createHash } from 'crypto';
 import { fileURLToPath } from 'url';
@@ -73,7 +74,7 @@ export function suite(name) {
       console.log('\n' + '='.repeat(60) + `\n${name} [${ENGINE}]: ${results.length - bad.length}/${results.length} passed`);
       if (bad.length) {
         bad.forEach(b => console.log(' FAIL ' + b.n + '  ' + b.detail));
-        process.exitCode = 1;
+        process.exitCode = 1; again();
       }
     },
   };
@@ -108,6 +109,7 @@ export function fakeGitHub(opts = {}) {
     // own default_branch applies.
     branch: opts.branch || null,
     unavailable: false,          // 409 that is not "empty": still being created
+    goneStatus: 422,         // what an update of a file that has gone gets: 404, 409 or 422
     codes: new Map(),        // code -> { challenge, used }
     access: new Map(),       // token -> { expired }
     refresh: new Map(),      // token -> { used }
@@ -128,12 +130,13 @@ export function fakeGitHub(opts = {}) {
   gh.expireAll = () => { for (const v of gh.access.values()) v.expired = true; };
   // Blob shas map back to their content, so a tree entry can name one.
   gh.blobs = {}; gh.blobRaw = {};
-  gh.sha = p => {
-    const s = 'sha' + createHash('sha1').update(gh.files[p] ?? '').digest('hex').slice(0, 12);
-    gh.blobs[s] = gh.files[p];
-    gh.blobRaw[s] = !!gh.raw[p];
+  gh.shaOf = (text, raw) => {
+    const s = 'sha' + createHash('sha1').update(text ?? '').digest('hex').slice(0, 12);
+    gh.blobs[s] = text;
+    gh.blobRaw[s] = !!raw;
     return s;
   };
+  gh.sha = p => gh.shaOf(gh.files[p], gh.raw[p]);
   // The branch head: every change to the files is a new commit. Tests that
   // edit gh.files directly to play "someone else" call gh.touch().
   gh.version = 1;
@@ -211,10 +214,73 @@ globalThis.fetch = async (url, init) => {
 
 let server, origin, browser;
 
+/* A site that is slow, in trouble or gone, for app-offline.test.mjs: fn(req, res) answers and gives true, or leaves it to the server.
+   Not by routes: only Chromium lets those see what a service worker asks for. https://playwright.dev/docs/service-workers */
+let site = null;
+export const setSite = fn => { site = fn; };
+
+/* Nor, in WebKit, what a page asks for once a service worker looks after it. So the page is served as elsewhere(html), with the broker
+   { broker: atHost('broker.test') }, and asks this server in place of both; relay() gives each request to the route that stands for that host. */
+export const atHost = host => `${origin}/host/${host}/`;
+export function elsewhere(html) {
+  const hash = s => createHash('sha256').update(s, 'utf-8').digest('base64'), moved = s => s.replace('"https://api.github.com"', `"${origin}/host/api.github.com"`);
+  for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) html = html.replace(hash(script), hash(moved(script))); // the page's policy names each script by its hash
+  return moved(html).replace(/<meta http-equiv="Content-Security-Policy"[^>]*?connect-src /g, `$&${origin} `);
+}
+export async function relay(ctx, req, res) {
+  const [, host] = req.url.match(/^\/host\/([^/]+)/), url = 'https://' + req.url.slice(6), parts = []; for await (const part of req) parts.push(part);
+  const body = Buffer.concat(parts).toString();
+  await ctx.answers[host]({
+    request: () => ({ url: () => url, method: () => req.method, headers: () => req.headers, postData: () => body, postDataJSON: () => JSON.parse(body) }),
+    fulfill: async a => { res.writeHead(a.status || 200, { ...a.headers, ...a.contentType && { 'Content-Type': a.contentType } }); res.end(a.body); },
+    abort: async () => { req.socket.destroy(); },
+  });
+}
+
+/* Playwright's WebKit for Linux has libsoup 3.6.5, which ends a request twice when it is given up just as its answer arrives, and so frees
+   what is still in use: the browser's network process falls over ("WebKit encountered an internal error"; 13 times in 1,350 when a page was
+   left as soon as it was loaded, never in 1,380 when the site had finished). Repaired in libsoup 3.6.6:
+   https://github.com/GNOME/libsoup/blob/3.6.6/NEWS ("caused by 'finishing' queue item twice"). Safari has another library.
+   So in that engine a page is left once each request has its answer and, where the site is a scene's own (setSite), nothing has come or
+   gone for a moment; two seconds at most, for a site that does not answer. */
+const asked = new Set(); let stirred = 0;
+async function calm() { for (let i = 0; i < 80 && ([...asked].some(res => !res.headersSent) || site && Date.now() - stirred < 250); i++) await new Promise(r => setTimeout(r, 25)); }
+
+/* It can still fall over while a page is open: then an answer never comes, and a check fails that says nothing about Padgit. Each context has a
+   network process of its own there. A suite that starts sw.js (workers) asks its site through it, so it is looked after: if it has gone before
+   its context was closed, and the suite fails or that context is still open 20 seconds later (evaluate waits for ever), the suite says so and
+   starts again from the beginning, twice at most. Any other failure stands. */
+const watched = new Map(); let fell = false, restarted = false, waited = 0;
+const stat = n => { try { return readFileSync(`/proc/${n}/stat`, 'utf8').match(/^\d+ \((.*)\) (.) (\d+)/); } catch { return null; } };
+const ours = n => { for (let s; n > 1 && (s = stat(n)); n = +s[3]) if (n === process.pid) return true; return false; };
+const runs = n => { const s = stat(n); return !!s && s[2] !== 'Z'; };
+export const networks = () => { try { return readdirSync('/proc').filter(n => /^\d+$/.test(n) && /NetworkProc/.test(stat(n)?.[1]) && runs(n) && ours(+n)); } catch { return []; } };
+const look = () => { const now = [...watched.values()].some(own => !own.every(runs)); fell ||= now; return now; };
+function watch(ctx, own) {
+  if (!process.listenerCount('uncaughtException')) {
+    process.on('uncaughtException', async e => {
+      if (restarted) return; console.error(e);
+      for (let i = 0; i < 20 && !fell; i++) { look(); await new Promise(r => setTimeout(r, 100)); }   // it may still be writing down how it fell
+      if (!again()) process.exit(1);
+    });
+    setInterval(() => { waited = look() ? waited + 1 : 0; if (waited > 20 && !again()) process.exit(1); }, 1000).unref();
+  }
+  watched.set(ctx, own); const shut = ctx.close;
+  ctx.close = async (...x) => { if (!look()) watched.delete(ctx); try { return await shut(...x); } finally { watched.delete(ctx); } };
+}
+function again() {
+  const n = +process.env.NOTES_TEST_AGAIN || 0; if (restarted) return true; if (!fell || n > 1) return false; restarted = true;
+  console.log('\nThe network process of Playwright\u2019s WebKit fell over (see calm in harness.mjs): this says nothing about Padgit. Once more from the beginning:\n');
+  Promise.resolve(browser?.close()).catch(() => {}).then(() => spawn(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, NOTES_TEST_AGAIN: n + 1 } }).on('close', code => process.exit(code ?? 1)));
+  return true;
+}
+
 export async function start() {
-  server = createServer((req, res) => {
+  server = createServer(async (req, res) => {
+    asked.add(res); stirred = Date.now(); res.once('close', () => { asked.delete(res); stirred = Date.now(); });
+    if (site && await site(req, res)) return;
     const asset = new URL(req.url, 'http://localhost').pathname.split('/').pop();
-    const types = { 'manifest.webmanifest': 'application/manifest+json', 'icon.svg': 'image/svg+xml',
+    const types = { 'manifest.webmanifest': 'application/manifest+json', 'icon.svg': 'image/svg+xml', 'sw.js': 'text/javascript',
       'icon-32.png': 'image/png', 'icon-180.png': 'image/png', 'icon-192.png': 'image/png', 'icon-512.png': 'image/png', 'icon-maskable-512.png': 'image/png' };
     if (Object.hasOwn(types, asset)) {
       res.writeHead(200, { 'Content-Type': types[asset] });
@@ -239,7 +305,7 @@ export async function start() {
 }
 
 export async function stop() {
-  await browser?.close();
+  look(); watched.clear(); await browser?.close();
   await new Promise(r => server.close(r));
 }
 
@@ -264,10 +330,20 @@ window.CodeMirror = function (host, opts) {
     undo: function () { if (history.length) { ta.value = last = history.pop(); fire('undo'); } },
     setOption: function (k, v) { if (k === 'readOnly') { readOnly = !!v; ta.readOnly = !!v; } },
     // CodeMirror 5's cursor API: {line, ch} positions, and their offset.
-    getCursor: function () {
-      var before = ta.value.slice(0, ta.selectionStart).split('\\n');
+    getCursor: function (end) {
+      var before = ta.value.slice(0, end === 'to' ? ta.selectionEnd : ta.selectionStart).split('\\n');
       return { line: before.length - 1, ch: before[before.length - 1].length };
     },
+    // https://codemirror.net/5/doc/manual.html#replaceRange , #setSelection , #operation
+    replaceRange: function (text, from, to, origin) {
+      var a = cm.indexFromPos(from), b = cm.indexFromPos(to || from); history.push(last);
+      ta.value = last = ta.value.slice(0, a) + text + ta.value.slice(b); ta.setSelectionRange(a + text.length, a + text.length); fire(origin);
+    },
+    setSelection: function (anchor, head) { ta.setSelectionRange(cm.indexFromPos(anchor), cm.indexFromPos(head || anchor)); },
+    // https://codemirror.net/5/doc/manual.html#listSelections : a textarea has one.
+    listSelections: function () { return [{ anchor: cm.getCursor(), head: cm.getCursor('to') }]; },
+    operation: function (f) { return f(); },
+    getInputField: function () { return ta; },   // https://codemirror.net/5/doc/manual.html#getInputField
     indexFromPos: function (pos) {
       var lines = ta.value.split('\\n'), i = 0;
       for (var k = 0; k < pos.line; k++) i += lines[k].length + 1;
@@ -288,24 +364,28 @@ window.CodeMirror = function (host, opts) {
 };
 window.CodeMirror.defineMode = function () {};`;
 
+/* What the CDN answers. cdnjs allows any origin, which a fetch with crossorigin="anonymous" needs. */
+export function library(url) {
+  const headers = { 'access-control-allow-origin': '*' }, fixture = url.includes('/marked/') ? 'marked-18.0.14.min.js' : url.includes('/dompurify/') ? 'dompurify-3.4.16.min.js' : null;
+  if (url.endsWith('.css')) return { contentType: 'text/css', headers, body: '' };
+  return { contentType: 'application/javascript', headers, body: fixture ? readFileSync(ROOT + 'tests/fixtures/' + fixture) : CM_STUB };
+}
+
 /* A browser context wired to the fake GitHub. One context is one browser
    profile: tabs in it share localStorage, each tab has its own session. */
 export async function context(gh, opts = {}) {
+  const before = opts.workers ? networks() : [];
   const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 820 },
+    // N67: a scene that holds back or fails requests must see them all: only app-offline.test.mjs lets the app start its service worker.
+    // https://playwright.dev/docs/service-workers (serviceWorkers: 'block')
+    serviceWorkers: opts.workers ? 'allow' : 'block',
     ...(opts.touch ? { hasTouch: true, isMobile: true } : {}) });   // a phone: touch, no mouse
   const deploy = opts.deploy === false ? null : { ...DEPLOY, ...(opts.deploy || {}) };
   await ctx.addInitScript(d => { if (d) window.NOTES_DEPLOYMENT = d; }, deploy);
 
   await ctx.route('**/cdnjs.cloudflare.com/**', r => {
     if (opts.noCdn) return r.abort();
-    const url=r.request().url();
-    const fixture=url.includes('/marked/')?'marked-18.0.14.min.js':url.includes('/dompurify/')?'dompurify-3.4.16.min.js':null;
-    if(fixture)return r.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:readFileSync(ROOT+'tests/fixtures/'+fixture)});
-    // cdnjs allows any origin, which a fetch with crossorigin="anonymous" needs.
-    const headers = { 'access-control-allow-origin': '*' };
-    return r.request().url().endsWith('.css')
-      ? r.fulfill({ contentType: 'text/css', headers, body: '' })
-      : r.fulfill({ contentType: 'application/javascript', headers, body: CM_STUB });
+    return r.fulfill(library(r.request().url()));
   });
 
   // github.com: the authorize page. Consent is instant unless told to deny.
@@ -344,7 +424,8 @@ export async function context(gh, opts = {}) {
 
   // The broker: the real worker, with GitHub's token endpoint faked under it.
   activeGitHub = gh;
-  await ctx.route(DEPLOY.broker + '**', async route => {
+  const answers = ctx.answers = {}; // by host: see relay()
+  await ctx.route(DEPLOY.broker + '**', answers[new URL(DEPLOY.broker).host] = async route => {
     const req = route.request();
     const res = await worker.fetch(new Request(req.url(), {
       method: req.method(),
@@ -362,7 +443,7 @@ export async function context(gh, opts = {}) {
   });
 
   // api.github.com
-  await ctx.route('https://api.github.com/**', route => {
+  await ctx.route('https://api.github.com/**', answers['api.github.com'] = route => {
     const req = route.request();
     const auth = (req.headers()['authorization'] || '').replace(/^Bearer /, '');
     gh.log.apiAuth.push(auth);
@@ -374,7 +455,12 @@ export async function context(gh, opts = {}) {
     const tok = pat ? (pat.revoked ? null : { expired: false }) : gh.access.get(auth);
     // A navigation can cancel a request before it is answered; answering it
     // then throws, and that says nothing about the app.
-    const json = (body, status = 200) => route.fulfill({ status,
+    // gh.allowance: requests left in the hour, said in every answer and readable by a page elsewhere:
+    // https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api (x-ratelimit-remaining)
+    // https://docs.github.com/en/rest/using-the-rest-api/using-cors-and-jsonp-to-make-cross-origin-requests (Access-Control-Expose-Headers)
+    const left = 'allowance' in gh ? { 'x-ratelimit-limit': '5000', 'x-ratelimit-remaining': String(--gh.allowance), 'access-control-allow-origin': '*',
+      'access-control-expose-headers': 'ETag, Link, x-ratelimit-limit, x-ratelimit-remaining, x-ratelimit-reset' } : {};
+    const json = (body, status = 200) => route.fulfill({ status, headers: left,
       contentType: 'application/json', body: JSON.stringify(body) }).catch(() => {});
 
     if (!tok || tok.expired) return json({ message: 'Bad credentials' }, 401);
@@ -450,7 +536,10 @@ export async function context(gh, opts = {}) {
     // reference, force false = fast-forward only, else 422)
     // https://docs.github.com/en/rest/git/commits  (get / create a commit)
     // https://docs.github.com/en/rest/git/trees#create-a-tree  (base_tree;
-    // an entry whose sha is null deletes that path)
+    // an entry whose sha is null deletes that path, "Returns an error if you try to
+    // delete a file that does not exist"; content instead of sha: "GitHub will write
+    // this blob out and use that SHA for this entry", "Using both tree.sha and content
+    // will return an error". Checked against github/rest-api-description, git/create-tree)
     const gitRef = p.match(/^\/repos\/[^/]+\/[^/]+\/git\/(ref|refs)\/heads\/(.+)$/);
     if (gitRef && req.method() === 'GET' && gitRef[1] === 'ref') {
       if (gitRef[2] !== branchOf(full)) return json({ message: 'Not Found' }, 404);
@@ -476,13 +565,15 @@ export async function context(gh, opts = {}) {
     if (/^\/repos\/[^/]+\/[^/]+\/git\/trees$/.test(p) && req.method() === 'POST') {
       const b = JSON.parse(req.postData() || '{}');
       const changes = {};
-      for (const e of b.tree || []) {
-        if (e.sha !== null && !(e.sha in gh.blobs)) return json({ message: 'tree.sha ' + e.sha + ' is not a valid blob' }, 422);
-        changes[e.path] = e.sha;
-      }
       // A new tree is the base tree with these entries changed, as in git.
       const base = gh.snapshots['c' + String(b.base_tree || '').slice(1)];
       if (!base) return json({ message: 'base_tree is not a valid tree' }, 422);
+      for (const e of b.tree || []) {
+        if ('content' in e && 'sha' in e) return json({ message: 'tree.sha and tree.content cannot both be given' }, 422);
+        if ('content' in e) { changes[e.path] = gh.shaOf(e.content); continue; }
+        if (e.sha === null ? !(e.path in base) : !(e.sha in gh.blobs)) return json({ message: 'tree.sha ' + e.sha + ' is not a valid blob' }, 422);
+        changes[e.path] = e.sha;
+      }
       const next = { ...base };
       for (const [path, blob] of Object.entries(changes)) {
         if (blob === null) delete next[path]; else next[path] = gh.blobs[blob];
@@ -492,13 +583,16 @@ export async function context(gh, opts = {}) {
       return json({ sha }, 201);
     }
     const treeRef = (p.match(/\/git\/trees\/(.+)$/) || [])[1];
-    if (!gh.empty && treeRef && treeRef !== branchOf(full)) return json({ message: 'Not Found', status: '404' }, 404);
+    // "The SHA1 value or ref (branch or tag) name of the tree": a commit's own tree
+    // lists the files as they were at that commit.
+    const listed = treeRef === branchOf(full) ? gh.files : gh.snapshots['c' + String(treeRef).slice(1)];
+    if (!gh.empty && treeRef && !listed) return json({ message: 'Not Found', status: '404' }, 404);
     if (gh.empty && /\/git\/trees\//.test(p)) {
       return json({ message: 'Git Repository is empty.', status: '409' }, 409);
     }
     if (/\/git\/trees\//.test(p)) {
       const dirs = new Set();
-      Object.keys(gh.files).forEach(k => {
+      Object.keys(listed).forEach(k => {
         const s = k.split('/');
         for (let i = 1; i < s.length; i++) dirs.add(s.slice(0, i).join('/'));
       });
@@ -506,14 +600,16 @@ export async function context(gh, opts = {}) {
       // "If truncated is true in the response then the number of items in
       // the tree array exceeded our maximum limit."
       // https://docs.github.com/en/rest/git/trees#get-a-tree
-      const shown = Object.keys(gh.files).filter(k => !(gh.truncate || []).includes(k));
+      const shown = Object.keys(listed).filter(k => !(gh.truncate || []).includes(k));
+      // In the order git keeps them, a folder as its name and a slash: https://git-scm.com/docs/git-fsck (treeNotSorted).
+      const inOrder = (a, b) => Buffer.compare(...[a, b].map(e => Buffer.from(e.path + (e.type === 'tree' ? '/' : ''))));
       return json({ truncated: !!(gh.truncate && gh.truncate.length), tree: [
         ...[...dirs].map(d => ({ path: d, type: 'tree' })),
         // Tree entries carry the blob's size in bytes:
         // https://docs.github.com/en/rest/git/trees#get-a-tree
-        ...shown.map(k => ({ path: k, mode: (gh.modes || {})[k] || '100644', type: 'blob', sha: gh.sha(k),
-          size: Buffer.byteLength(gh.files[k], gh.raw[k] ? 'latin1' : 'utf-8') })),
-      ]});
+        ...shown.map(k => ({ path: k, mode: (gh.modes || {})[k] || '100644', type: 'blob', sha: gh.shaOf(listed[k], gh.raw[k]),
+          size: Buffer.byteLength(listed[k], gh.raw[k] ? 'latin1' : 'utf-8') })),
+      ].sort(inOrder) });
     }
     // Get a blob: GET /repos/{owner}/{repo}/git/blobs/{file_sha}. "The content in the
     // response will always be Base64 encoded", blobs up to 100 MB; fields sha, url,
@@ -556,10 +652,14 @@ export async function context(gh, opts = {}) {
           if (status) changed.push({ sha: status === 'removed' ? null : blob(c.files[f]), filename: f, status, additions: 0, deletions: 0, changes: 0,
             blob_url: '', raw_url: '', contents_url: '' });
         }
-        // A file removed and one added with the same content is a move: GitHub detects it as
-        // "renamed" with previous_filename (diff-entry schema).
+        // A file removed and one added with much the same content is a move: "renamed", with previous_filename
+        // (diff-entry schema). git's own measure: "The default similarity index is 50%"
+        // (https://git-scm.com/docs/git-diff, -M), counted in lines, or in pieces of 64 bytes of a longer one.
+        const pieces = s => { const out = new Map(); for (const x of s.match(/[^\n]{0,63}\n|[^\n]{1,64}/g) || []) out.set(x, (out.get(x) || 0) + x.length); return out; };
+        const alike = (a, b) => { const x = pieces(a), y = pieces(b); let same = 0; for (const [k, n] of x) same += Math.min(n, y.get(k) || 0); return same >= Math.max(a.length, b.length) / 2; };
         for (const gone of changed.filter(f => f.status === 'removed')) {
-          const moved = changed.find(f => f.status === 'added' && c.files[f.filename] === before[gone.filename]);
+          const same = f => f.status === 'added' && c.files[f.filename] === before[gone.filename], near = f => f.status === 'added' && alike(before[gone.filename], c.files[f.filename]);
+          const moved = changed.find(same) || changed.find(near);
           if (moved) { moved.status = 'renamed'; moved.previous_filename = gone.filename; changed.splice(changed.indexOf(gone), 1); }
         }
         // "pagination link headers for the remaining files, up to a limit of 3000": page and per_page apply to files.
@@ -629,7 +729,9 @@ export async function context(gh, opts = {}) {
         }
         const exists = path in gh.files;
         if (exists && b.sha !== gh.sha(path)) return json({ message: 'does not match' }, 409);
-        if (!exists && b.sha) return json({ message: 'sha given for new file' }, 422);
+        // An update of a file that has gone meanwhile: 404, 409 and 422 are documented for this endpoint, not which of them this gets.
+        // https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents
+        if (!exists && b.sha) return json({ message: 'sha given for new file' }, gh.goneStatus);
         gh.files[path] = Buffer.from(b.content, 'base64').toString('utf-8');
         gh.empty = false;
         gh.touch(b.message, gh.self());
@@ -641,12 +743,24 @@ export async function context(gh, opts = {}) {
     return json({ message: 'no route: ' + p }, 404);
   });
 
+  if (ENGINE === 'webkit') { const shut = ctx.close.bind(ctx); ctx.close = async (...x) => { await calm(); return shut(...x); }; if (opts.workers) watch(ctx, networks().filter(n => !before.includes(n))); }
   return ctx;
 }
 
 /* A page that records errors, ignoring the ones the app expects. */
+// These contexts are private profiles, where WebKit keeps a cache only while a page has it open: when the last one goes, or loads
+// again, the cache is closed and its contents are gone (measured in Playwright 1.57's build). Safari's ordinary profile has them on
+// disk. So a blank page of the site holds them meanwhile, as the disk would.
+// https://github.com/WebKit/WebKit/blob/main/Source/WebKit/NetworkProcess/storage/CacheStorageManager.cpp (removeUnusedCache)
+async function holdCaches(ctx) {
+  if (!ctx.holder) { ctx.holder = await ctx.newPage(); await ctx.holder.goto(origin + '/notes/icon-192.png').catch(() => {}); }
+  await ctx.holder.evaluate(async () => { window.held = await Promise.all((await caches.keys()).map(name => caches.open(name))); }).catch(() => {});
+}
 export async function page(ctx, url = APP()) {
   const p = await ctx.newPage();
+  if (ENGINE === 'webkit') for (const leave of ['reload', 'close', 'goto']) {
+    const act = p[leave].bind(p); p[leave] = async (...x) => { await holdCaches(ctx); await calm(); return act(...x); };
+  }
   // Requests in flight, for settle().
   p.inflight = 0; p.lastNet = Date.now();
   p.on('request', () => { p.inflight++; p.lastNet = Date.now(); });
@@ -670,11 +784,21 @@ export async function page(ctx, url = APP()) {
   return p;
 }
 
+/* The real CodeMirror (tests/fixtures/codemirror5) in place of the stub, for a context that has no page yet; then, once a page is
+   open and before its first note, modes(p) gives it the real Markdown mode. */
+export async function realEditor(ctx) {
+  const read = n => readFileSync(ROOT + 'tests/fixtures/codemirror5/' + n, 'utf8');
+  await ctx.route('**/codemirror/5.65.16/**', r => { const n = new URL(r.request().url()).pathname.split('/').pop();
+    return r.fulfill({ contentType: n.endsWith('.css') ? 'text/css' : 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: n.startsWith('codemirror.min.') ? read(n) : '' }); });
+  return p => p.evaluate(src => { (0, eval)(src); }, read('mode-xml.js') + '\n;' + read('mode-markdown.js'));
+}
+
 /* Wait for the app to settle after an action, instead of a fixed pause:
    at least 150 ms (so a check that something did NOT happen still gives it
    time, even to encode a large note), then until no page of the test (any
-   tab) has had a request in flight for 120 ms, and never longer than `ms`, the
-   pause this replaces. Not for time measured against the app's timers, nor
+   tab) has had a request in flight for 120 ms. No longer than `ms`, the pause
+   this replaces, unless requests are still coming and going then: a slow
+   machine, which gets the time it needs. Not for time measured against the app's timers, nor
    for another tab reacting to a storage event, which makes no request. The app's own timers (autosave
    at 2 s, the status line) are longer than anything this replaces; waits
    for those stay fixed. */
@@ -685,7 +809,7 @@ export async function settle(p, ms) {
   for (;;) {
     await p.waitForTimeout(20);
     const now = Date.now();
-    if (now - start >= ms) return;
+    if (now - start >= ms && (now - start >= ms + 5000 || tabs().every(x => now - x.lastNet >= 250))) return;
     if (now - start >= floor && tabs().every(x => x.inflight === 0 && now - x.lastNet >= 120)) return;
   }
 }
@@ -735,9 +859,9 @@ export const editorValue = p => p.evaluate(
 export const still = p => p.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'),
   null, { timeout: 5000 }).catch(() => {});
 // Notes open in Preview; switches the open note to Edit, for suites that type into it.
-export const edit = p => p.evaluate(() => { if (document.body.classList.contains('preview-view')) previewView(false); });
+export const edit = p => p.evaluate(() => { if (document.body.classList.contains('preview-view')) readView(false); });
 export const setEditor = (p, v) => p.evaluate(v => {
-  if (document.body.classList.contains('preview-view')) previewView(false);
+  if (document.body.classList.contains('preview-view')) readView(false);
   const ta = document.querySelector('#cm-stub, .fallback-editor');
   ta.value = v; ta.dispatchEvent(new Event('input', { bubbles: true }));
 }, v);
@@ -805,7 +929,7 @@ export const tick = (p, name) => p.getByRole('checkbox', { name, exact: true }).
 // Fixture setup for persisted pin lists; pin/unpin UI is covered by pinned-tree.
 export const setPins = (p, pins) => p.evaluate(pins => {
   cfg.pins = pins.split(',').map(p=>p.trim().replace(/^\/+/, '')).filter(Boolean);
-  saveCfg(); persist(UI_KEY,ui); renderPinTabs(); renderPins();
+  saveCfg(); persist(UI_KEY,ui); drawPinTabs(); drawPins();
 }, pins);
 export const status = p => p.evaluate(() => document.getElementById('status').textContent);
 export const dialogOpen = p => p.evaluate(() => document.getElementById('settings').open);

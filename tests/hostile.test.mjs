@@ -56,8 +56,8 @@ const dangerous = p => p.evaluate(() => {
   inside.forEach(id => {
     const el = document.getElementById(id);
     // N38: the app's own icons (an <svg class="i"> holding one <use href="#i-name">) are not payloads.
-    const ours = e => e.localName === 'svg' && e.getAttribute('class') === 'i' && e.attributes.length === 2 &&
-      e.getAttribute('aria-hidden') === 'true' && e.children.length === 1 && e.firstElementChild.localName === 'use' &&
+    const ours = e => e.localName === 'svg' && e.getAttribute('class') === 'i' && e.attributes.length === 3 &&
+      e.getAttribute('aria-hidden') === 'true' && e.getAttribute('viewBox') === '0 0 24 24' && e.children.length === 1 && e.firstElementChild.localName === 'use' &&
       e.firstElementChild.attributes.length === 1 && /^#i-[a-z]+$/.test(e.firstElementChild.getAttribute('href') || '');
     if (el) n += [...el.querySelectorAll('img, svg, script, iframe, a[href^="javascript"]')].filter(e => !ours(e)).length;
   });
@@ -66,7 +66,8 @@ const dangerous = p => p.evaluate(() => {
 const pwned = p => p.evaluate(() => window.__pwned || 0);
 
 {
-  const gh = H.fakeGitHub({ files: { ...FILES }, repos: REPOS });
+  // N58: a pin shows only when its note is in the list, so these two are there when the list is read.
+  const gh = H.fakeGitHub({ files: { ...FILES, [`${SVG}-missing.md`]: 'soon gone\n', [`${IFR}-broken.md`]: 'cannot be read\n' }, repos: REPOS });
   gh.user.login = IMG;
   const ctx = await H.context(gh);
   const p = await H.page(ctx);
@@ -122,16 +123,26 @@ const pwned = p => p.evaluate(() => window.__pwned || 0);
   const pinTab = async i => { await p.locator('#pin-tabs button').nth(i).click(); await H.settle(p, 300); };
   await pinTab(2);
   t.check('a pin named like an object property loads', (await H.editorValue(p) || '').includes('awkward name'));
+  delete gh.files[`${SVG}-missing.md`];   // deleted elsewhere since the list was read
+  await p.evaluate(() => resetReads());   // not on the device (N62): GitHub is the only place it can come from
   await pinTab(3);
-  t.check('an empty hostile pin is named as text', (await p.textContent('#crumb')).includes(`${SVG}-missing.md`),
-    await p.textContent('#crumb'));
+  // N66: no longer opened as an empty note under its name; the message names it.
+  t.check('a hostile pin that is gone is named as text', (await H.status(p)).includes(`${SVG}-missing.md is not in this repository`) && await p.locator('#status svg').count() === 0 && await pwned(p) === 0,
+    await H.status(p));
+  t.check('and it is a pin no longer', !(await p.$$eval('#pin-tabs button', b => b.map(x => x.textContent))).includes(`${SVG}-missing.md`), JSON.stringify(await p.$$eval('#pin-tabs button', b => b.map(x => x.textContent))));
   await p.route('https://api.github.com/**/contents/**', r => r.request().url().includes('broken')
     ? r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: IFR }) })
     : r.fallback());
-  await pinTab(4);
+  await p.locator('#pin-tabs button', { hasText: '-broken.md' }).click(); await H.settle(p, 300);
   t.check("a pin's hostile error is replaced by fixed retry wording", !(await H.status(p)).includes(IFR) && /GitHub is temporarily unavailable\. Try again/.test(await H.status(p)),
     await H.status(p));
   await pinTab(0);
+
+  // N62: one that is on the device opens, and is closed when GitHub says it is gone: that message names it.
+  gh.files[`${SVG}-gone.md`] = 'soon gone\n'; await p.evaluate(() => refreshTree()); await H.settle(p, 500);
+  delete gh.files[`${SVG}-gone.md`]; await H.clickRow(p, `${SVG}-gone.md`); await H.settle(p, 600);
+  t.check('a hostile note deleted on GitHub is closed, and named as text', (await H.status(p)).includes(`${SVG}-gone.md`) &&
+    await p.evaluate(() => !current) && await p.locator('#status svg').count() === 0 && await pwned(p) === 0, await H.status(p));
 
   await H.clickRow(p, `${IMG}.md`);
   t.check('hostile file opens with its contents as text', (await H.editorValue(p)) === BODY);

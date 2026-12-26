@@ -20,7 +20,7 @@ for(const noCdn of [false,true]) {
  t.check('tasks are editable in Preview',await p.locator('#preview input[type=checkbox]:enabled').count()===2);
  t.check('code stays literal',(await p.textContent('#preview pre code')).includes('<script>'));
  // N38: the app's own icons (an <svg class="i"> holding one <use href="#i-name">) are allowed; any other svg is not.
- t.check('dangerous markup and images absent',await p.evaluate(()=>[...document.querySelectorAll('#preview script,#preview iframe,#preview svg,#preview form,#preview img,#preview [onerror],#preview a[href^="javascript:"]')].filter(e=>!(e.localName==='svg'&&e.getAttribute('class')==='i'&&e.attributes.length===2&&e.children.length===1&&e.firstElementChild.localName==='use'&&e.firstElementChild.attributes.length===1&&/^#i-[a-z]+$/.test(e.firstElementChild.getAttribute('href')||''))).length)===0);
+ t.check('dangerous markup and images absent',await p.evaluate(()=>[...document.querySelectorAll('#preview script,#preview iframe,#preview svg,#preview form,#preview img,#preview [onerror],#preview a[href^="javascript:"]')].filter(e=>!(e.localName==='svg'&&e.getAttribute('class')==='i'&&e.getAttribute('viewBox')==='0 0 24 24'&&e.attributes.length===3&&e.children.length===1&&e.firstElementChild.localName==='use'&&e.firstElementChild.attributes.length===1&&/^#i-[a-z]+$/.test(e.firstElementChild.getAttribute('href')||''))).length)===0);
  t.check('payload never executes',await p.evaluate(()=>!window.pwned));
  }
  await p.click('#btn-preview');
@@ -30,6 +30,17 @@ for(const noCdn of [false,true]) {
  t.check('draft remains recoverable',await p.evaluate(()=>dirty()&&!!readDraft(current.path)));
  if(!noCdn){await p.getByRole('link',{name:'Read other',exact:true}).click();await p.waitForFunction(()=>current?.path==='Other.md');t.check('wikilink follows existing resolver',await p.locator('#preview').isVisible()&&(await p.textContent('#pin-list')).trim()==='Other');
   await p.evaluate(()=>openFile('Empty.md'));t.check('an empty note opens in Edit',await p.locator('#editor-pane').isVisible()&&!await p.evaluate(()=>document.body.classList.contains('preview-view')));}
+ await ctx.close();
+}
+{
+ // Found while testing N60: a note read before, and changed since by an agent or another device, showed its old text in Preview when it was
+ // opened again (Edit held the new text), and a tick there was refused.
+ const gh=H.fakeGitHub({files:{'Log.md':'# Log\n\n- [ ] old task\n','Other.md':'# Other\n\nText.\n'}}),ctx=await H.context(gh),p=await H.page(ctx);p.setDefaultTimeout(6000);await H.signIn(p);await p.waitForFunction(()=>treeState==='ok'&&!pinScanning);
+ await H.preview(p,'Log.md');await H.preview(p,'Other.md');gh.files['Log.md']='# Log\n\n- [ ] new task\n- [ ] old task\n';await H.preview(p,'Log.md');
+ await p.waitForFunction(()=>/new task/.test(document.getElementById('pin-list').textContent)).catch(()=>{});   // the device's copy comes first (N62)
+ t.check('a note changed elsewhere since it was read shows its new text when opened again',/new task/.test(await p.textContent('#pin-list')),await p.textContent('#pin-list'));
+ await H.tick(p,'old task');await p.waitForFunction(()=>!Object.keys(pinBusy).length&&!pinReading['Log.md']&&!saving);
+ t.check('and a tick there is saved to it',gh.files['Log.md']==='# Log\n\n- [ ] new task\n- [x] old task\n',gh.files['Log.md']);
  await ctx.close();
 }
 await H.stop();t.finish();

@@ -107,6 +107,13 @@ for (const fallback of [false, true]) {
     const after = await p.locator('.fallback-editor').evaluate(ta => ta.scrollTop);
     t.check('plain editor: a caret within a wrapped word is already visible', Math.abs(after - before) <= 1, JSON.stringify({ before, after }));
     t.check('plain editor: measuring a mid-word caret preserves the text', await p.evaluate(() => editor.getValue()) === words);
+    // Wherever the lines break: from anywhere in a word the same line is brought into view as from its end, also in one that has gone to the next line as a whole.
+    const off = await p.evaluate(() => {
+      const ta = editor.getWrapperElement(), wrong = [], top = i => { ta.setSelectionRange(i, i); ta.scrollTop = 0; editor.scrollIntoView(null); return ta.scrollTop; };
+      for (const m of ta.value.slice(400, 1300).matchAll(/\S{4,}/g)) for (const i of [1, 2, 3]) { const at = 400 + m.index, here = top(at + i), end = top(at + m[0].length); if (here !== end) wrong.push([m[0], i, here, end]); }
+      return wrong;
+    });
+    t.check('plain editor: the caret in the middle of a word is looked for in the line where the word is', !off.length, JSON.stringify(off.slice(0, 5)));
   }
   await ctx.close();
 }

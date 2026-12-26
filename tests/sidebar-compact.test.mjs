@@ -15,7 +15,7 @@ async function setup(w, h, touch) {
   const gh = H.fakeGitHub({ files: { ...FILES } });
   const ctx = await H.context(gh, { noCdn: true, viewport: { width: w, height: h }, ...(touch ? { touch } : {}) });
   const p = await H.page(ctx); await H.signIn(p); p.setDefaultTimeout(5000);
-  await p.waitForFunction(() => !accessPending && treeState === 'ok');
+  await p.waitForFunction(() => !checking && treeState === 'ok');
   if (w <= 820) { await p.click('#btn-tree'); await H.still(p); }
   return { ctx, p };
 }
@@ -23,6 +23,8 @@ const box = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel
 const tab = name => `#side-tabs button[aria-controls="${name}"]`;
 const state = p => p.evaluate(() => ({ recent: document.getElementById('recent-notes').open, tags: document.getElementById('tags-panel').open, deleted: document.getElementById('deleted-notes').open,
   expanded: [...document.querySelectorAll('#side-tabs button')].map(b => b.getAttribute('aria-controls') + '=' + b.getAttribute('aria-expanded')).join(' ') }));
+// Each tab says so once its own list has opened or closed, one after the other: wait until all have (the check then says what is wrong if they never do).
+const only = (p, id) => p.waitForFunction(id => [...document.querySelectorAll('#side-tabs button')].every(b => b.getAttribute('aria-expanded') === String(b.getAttribute('aria-controls') === id)), id).catch(() => {});
 
 for (const [w, h, touch] of [[1280, 800, false], [390, 844, true]]) {
   const where = w <= 820 ? `${w} (phone drawer)` : `${w} (computer)`;
@@ -44,7 +46,7 @@ for (const [w, h, touch] of [[1280, 800, false], [390, 844, true]]) {
   await p.click(tab('recent-notes')); await p.waitForFunction(() => document.querySelector('#side-tabs [aria-controls="recent-notes"]').getAttribute('aria-expanded') === 'true');
   let s = await state(p);
   t.check(`${where}: Recent opens its list`, s.recent && !s.tags && !s.deleted && await p.evaluate(() => document.getElementById('recent-list').getBoundingClientRect().height > 0 || document.getElementById('recent-status').textContent !== ''), JSON.stringify(s));
-  await p.click(tab('tags-panel')); await p.waitForFunction(() => document.querySelector('#side-tabs [aria-controls="tags-panel"]').getAttribute('aria-expanded') === 'true');
+  await p.click(tab('tags-panel')); await only(p, 'tags-panel');
   s = await state(p);
   t.check(`${where}: Tags opens and Recent closes, one list at a time`, s.tags && !s.recent && !s.deleted && s.expanded === 'recent-notes=false tags-panel=true deleted-notes=false', JSON.stringify(s));
   await p.click(tab('tags-panel')); await p.waitForFunction(() => document.querySelector('#side-tabs [aria-controls="tags-panel"]').getAttribute('aria-expanded') === 'false');
@@ -64,12 +66,13 @@ for (const [w, h, touch] of [[1280, 800, false], [390, 844, true]]) {
   await p.click(tab('recent-notes')); await p.waitForFunction(() => document.getElementById('recent-notes').open);
   await p.evaluate(() => openFile('Plans.md')); await p.waitForFunction(() => current?.path === 'Plans.md' && current.sha);
   await p.evaluate(() => [...document.querySelectorAll('#tag-chips button')].find(b => b.textContent === '#travel').click());
-  await p.waitForFunction(() => document.querySelector('#side-tabs [aria-controls="tags-panel"]').getAttribute('aria-expanded') === 'true');
+  await only(p, 'tags-panel');
   const s = await state(p);
   t.check('an inline #tag opens Tags, marks its tab and closes Recent', s.tags && !s.recent && s.expanded === 'recent-notes=false tags-panel=true deleted-notes=false', JSON.stringify(s));
   // A wide sidebar has room for New note's label.
   t.check('at the default width, New note is its + (named for screen readers)', await p.evaluate(() => { const b = document.getElementById('btn-new'); return b.getAttribute('aria-label') === 'New note' && getComputedStyle(b.querySelector('span')).display === 'none'; }));
-  await p.evaluate(() => document.documentElement.style.setProperty('--side-w', '420px')); await H.settle(p, 100);
+  // Dragged there: the page works out by itself, once its edge is let go, whether the words fit (a container query did, which Safari's engine cannot take: restyle.test.mjs).
+  const edge = await p.locator('#sidebar-resize').boundingBox(); await p.mouse.move(edge.x + 2, 400); await p.mouse.down(); await p.mouse.move(420, 400, { steps: 4 }); await p.mouse.up(); await H.settle(p, 100);
   const wide = await p.evaluate(() => { const b = document.getElementById('btn-new'), f = document.getElementById('filter').getBoundingClientRect(), r = b.getBoundingClientRect(); return { label: getComputedStyle(b.querySelector('span')).display !== 'none', row: Math.abs((r.top + r.bottom) / 2 - (f.top + f.bottom) / 2) <= 3 }; });
   t.check('a wide sidebar shows the label "New note", still on the find box\'s row', wide.label && wide.row, JSON.stringify(wide));
   await ctx.close();
@@ -101,7 +104,7 @@ for (const [w, h, touch] of [[1280, 800, false], [390, 844, true]]) {
   const ctx = await H.context(gh, { noCdn: true }); const p = await H.page(ctx); await H.signIn(p); p.setDefaultTimeout(5000);
   await p.waitForFunction(() => /repository is empty/i.test(document.getElementById('tree').textContent));
   t.check('an empty repository points to + (New note) beside the find box', /\+ \(New note\), beside the find box/.test(await p.textContent('#tree')), await p.textContent('#tree'));
-  t.check('the empty note area says the same', /\+ \(New note\) beside the find box/.test(await p.textContent('#placeholder')));
+  t.check('the empty note area says the same', /\+ \(New note\), beside the find box/.test(await p.textContent('#placeholder')));
   await ctx.close();
 }
 await H.stop();

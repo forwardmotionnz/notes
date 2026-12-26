@@ -7,7 +7,7 @@ for(const plain of [false,true]){
  const p=await H.page(c);p.setDefaultTimeout(5000);await H.signIn(p);await p.waitForFunction(()=>treeState==='ok');await p.evaluate(()=>openFile('a.md'));await H.edit(p);
  const exists=await p.locator('#format-toolbar').count();t.check(`${plain?'plain':'CM'} toolbar exists`,exists===1);
  if(exists){
-  const set=async(text,a,b)=>p.evaluate(({text,a,b})=>{editor.setValue(text);current.saved=text;current.touched=false;clearTimeout(autosaveTimer);AUTOSAVE_MS=60000;editor.focus();if(editor.caret)editor.getWrapperElement().setSelectionRange(a,b);else editor.setSelection(editor.posFromIndex(a),editor.posFromIndex(b));},{text,a,b});
+  const set=async(text,a,b)=>p.evaluate(({text,a,b})=>{editor.setValue(text);current.saved=text;current.touched=false;clearTimeout(saveTimer);AUTOSAVE_MS=60000;editor.focus();if(editor.caret)editor.getWrapperElement().setSelectionRange(a,b);else editor.setSelection(editor.posFromIndex(a),editor.posFromIndex(b));},{text,a,b});
   const value=()=>p.evaluate(()=>editor.getValue());
   await set('alpha',0,5);await p.getByRole('button',{name:'Bold',exact:true}).click();t.check(`${plain}: bold selection`,await value()==='**alpha**');
   await p.keyboard.press('Control+z');t.check(`${plain}: undo restores source`,await value()==='alpha');
@@ -15,6 +15,17 @@ for(const plain of [false,true]){
   await set('alpha',0,5);await p.keyboard.press('Control+i');t.check(`${plain}: italic shortcut`,await value()==='*alpha*');
   for(const [name,expected] of [['Heading','# alpha\n# beta'],['Bulleted list','- alpha\n- beta'],['Numbered list','1. alpha\n2. beta'],['Checklist','- [ ] alpha\n- [ ] beta'],['Quote','> alpha\n> beta']]){
    await set('alpha\nbeta',0,10);await p.getByRole('button',{name,exact:true}).click();t.check(`${plain}: ${name} transforms selected lines`,await value()===expected);
+  }
+  // A list, a heading or a quote is begun with its button and written on in (fresh review, 2026-12-24): the line stayed selected, so the next key replaced its words.
+  const press=name=>p.getByRole('button',{name,exact:true}).click();
+  for(const [name,mark] of [['Heading','# '],['Bulleted list','- '],['Numbered list','1. '],['Checklist','- [ ] '],['Quote','> ']]){
+   await set('one\n\nmy words\n\nlast',9,9);await press(name);await p.keyboard.type(' and more');t.check(`${plain}: ${name}, then more words: they come after the line's own`,await value()===`one\n\n${mark}my words and more\n\nlast`,JSON.stringify(await value()));
+   await set('one\n\n\nlast',5,5);await press(name);await p.keyboard.type('Milk');t.check(`${plain}: ${name} on an empty line, then words: the mark stays`,await value()===`one\n\n${mark}Milk\nlast`,JSON.stringify(await value()));
+   await set('alpha\nbeta',0,10);await press(name);await press(name);t.check(`${plain}: ${name} twice over several lines: as they were`,await value()==='alpha\nbeta',JSON.stringify(await value()));
+  }
+  // One kind of list made into another; a quote and a heading keep what is in the line.
+  for(const [name,from,to] of [['Checklist','- Milk\n* Bread\n  1. Rye\nEggs','- [ ] Milk\n- [ ] Bread\n  - [ ] Rye\n- [ ] Eggs'],['Bulleted list','- [x] Milk\n2. Bread','- Milk\n- Bread'],['Numbered list','- Milk\n- [ ] Bread','1. Milk\n2. Bread'],['Quote','- Milk\n- Bread','> - Milk\n> - Bread'],['Heading','1. Milk','# 1. Milk']]){
+   await set(from,0,from.length);await press(name);t.check(`${plain}: ${name} over ${JSON.stringify(from)}`,await value()===to,JSON.stringify(await value()));
   }
   await set('\nalpha',0,0);await p.getByRole('button',{name:'Heading',exact:true}).click();t.check(`${plain}: format initial blank line preserves following text`,await value()==='# \nalpha');
   await set('alpha',0,5);await p.keyboard.press('Control+Shift+k');t.check(`${plain}: link shortcut keeps switcher closed`,await value()==='[alpha](https://)'&&!await p.locator('#quick-switcher').evaluate(e=>e.open));

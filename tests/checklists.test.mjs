@@ -43,11 +43,11 @@ for(const [label,body] of [
 {
  const gh=H.fakeGitHub({files:{'probe.md':'- [ ] original\n'}}),c=await H.context(gh),p=await H.page(c);await H.signIn(p);await p.waitForFunction(()=>treeState==='ok');await H.preview(p,'probe.md');
  gh.files['probe.md']='- [ ] remote\n';
- await p.locator('#preview input[type=checkbox]').first().check();await p.waitForFunction(()=>!Object.keys(pinBusy).length&&!Object.keys(pinReloading).length);
+ await p.locator('#preview input[type=checkbox]').first().check();await p.waitForFunction(()=>!Object.keys(pinBusy).length&&!Object.keys(pinReading).length);
  t.check('conflict reloads confirmed remote checklist',await p.locator('[aria-label="Edit task: remote"]').count()===1);
  await p.locator('#preview input[type=checkbox]').first().check();await p.waitForFunction(()=>!Object.keys(pinBusy).length);t.check('retry uses fresh version',gh.files['probe.md']==='- [x] remote\n');
  await p.route('**/contents/probe.md',r=>r.request().method()==='PUT'?r.abort():r.fallback());
- await H.taskAction(p, 'Edit task: remote');await p.locator('.task-edit').fill('words never lost');await p.locator('.task-edit').press('Enter');await p.waitForFunction(()=>!Object.keys(pinBusy).length&&!Object.keys(pinReloading).length);
+ await H.taskAction(p, 'Edit task: remote');await p.locator('.task-edit').fill('words never lost');await p.locator('.task-edit').press('Enter');await p.waitForFunction(()=>!Object.keys(pinBusy).length&&!Object.keys(pinReading).length);
  t.check('failed task text persists as draft',await p.evaluate(()=>readDraft('probe.md')?.text.includes('words never lost')));
  await p.reload();await p.waitForFunction(()=>current?.path==='probe.md');t.check('failed edit survives reload',(await H.editorValue(p)).includes('words never lost'));await c.close();
 }

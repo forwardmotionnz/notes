@@ -138,7 +138,7 @@ for (const [label, set] of [['smaller pages than asked for', gh => { gh.maxPerPa
 
 /* ===== review: settings can be saved while a long list is still loading ===== */
 {
-  const gh = H.fakeGitHub({ files: { 'todo.md': '' }, repos: [repo('me', 'notes')] });
+  const gh = H.fakeGitHub({ files: { 'todo.md': '', 'quick.md': '' }, repos: [repo('me', 'notes')] });   // N58: only a pin whose note exists is listed
   const ctx = await H.context(gh);
   const p = await H.page(ctx);
   await H.signIn(p);

@@ -121,7 +121,9 @@ const tag = p => p.evaluate(() => document.querySelector('#crumb .tag')?.textCon
   await ctx.close();
 }
 
-/* ===== a lost reply is recognised by its exact bytes ===== */
+/* ===== a save without an answer, and the same words in other endings =====
+   Since N645 the words that were sent are looked for, not the bytes: they are the same, so there is nothing to ask. Until then this was a
+   conflict, for a note in which nobody else had written a word. */
 {
   const { gh, ctx, p } = await ready();
   await open(p, 'win.md');
@@ -136,14 +138,37 @@ const tag = p => p.evaluate(() => document.querySelector('#crumb .tag')?.textCon
   await p.click('#btn-save');
   await H.settle(p, 400);
   // Meanwhile another device commits the same words with LF endings.
-  gh.files['win.md'] = '# Windows\n\nfirst line\nsecond line!\n';
+  gh.files['win.md'] = '# Windows\n\nfirst line\nsecond line!\n'; gh.touch('Another device');
   await H.setEditor(p, '# Windows\n\nfirst line\nsecond line!!\n');
   await H.settle(p, 60);
   await p.click('#btn-save');
   await H.settle(p, 600);
-  t.check("a commit differing only in endings is someone else's: a conflict",
-    /conflict/i.test(await H.status(p)) && gh.files['win.md'] === '# Windows\n\nfirst line\nsecond line!\n',
-    await H.status(p));
+  t.check('a commit with the same words in other endings: what was written since goes in, and the endings stay as they are there',
+    gh.files['win.md'] === '# Windows\n\nfirst line\nsecond line!!\n' && !/conflict/i.test(await H.status(p)) &&
+    await H.editorValue(p) === '# Windows\n\nfirst line\nsecond line!!\n', JSON.stringify([gh.files['win.md'], await H.status(p)]));
+  await ctx.close();
+}
+// Endings alone do not make somebody else's words mine.
+{
+  const { gh, ctx, p } = await ready();
+  await open(p, 'win.md');
+  let lose = true;
+  await p.route('https://api.github.com/**/contents/**', r => {
+    if (!lose || r.request().method() !== 'PUT') return r.fallback();
+    lose = false;
+    return r.abort();
+  });
+  await H.setEditor(p, '# Windows\n\nfirst line\nsecond line!\n');
+  await H.settle(p, 60);
+  await p.click('#btn-save');
+  await H.settle(p, 400);
+  gh.files['win.md'] = '# Windows\n\nfirst line\nsecond line?\n'; gh.touch('Another device');
+  await H.setEditor(p, '# Windows\n\nfirst line\nsecond line!!\n');
+  await H.settle(p, 60);
+  await p.click('#btn-save');
+  await H.settle(p, 600);
+  t.check('a commit with other words in that line and other endings is a conflict, and theirs stays',
+    /conflict/i.test(await H.status(p)) && gh.files['win.md'] === '# Windows\n\nfirst line\nsecond line?\n', await H.status(p));
   await ctx.close();
 }
 

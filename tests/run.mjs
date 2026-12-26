@@ -8,6 +8,8 @@
     --dir <folder>                  suites from another folder (the runner's own test)
     --jobs <n>                      suites run at once (default: 2 per CPU, at most 8)
     --suite <name>                  exact suite name; repeat to select several
+    --part <i>/<n>                  the i-th of n parts, which together are
+                                    every suite once (CI runs halves side by side)
 
   Each suite has its own fake GitHub and its own browser, so several can run
   at once; each one's output is printed together when it finishes. Most of a
@@ -15,7 +17,7 @@
   (Measured on 4 CPUs: 4 at a time 109 s, 8 at a time 72 s, 12 at a time 60 s,
   each three runs in a row without a failure here; but 12 at a time on
   GitHub's slower 4-CPU runners failed sign-ins and loads for lack of time,
-  so the default is 8; CI now asks for 2 in each engine to limit contention.)
+  so the default is 8; CI now asks for 2 in each job to limit contention.)
 
   An engine that is not installed fails the run, with the command that
   installs it. It is never skipped: a run that quietly left out Safari's
@@ -43,6 +45,10 @@ while (args.includes('--suite')) {
 const jobsAt = args.indexOf('--jobs');
 const jobs = jobsAt === -1 ? Math.max(1, Math.min(8, 2 * cpus().length)) : Number(args.splice(jobsAt, 2)[1]);
 if (!Number.isInteger(jobs) || jobs < 1) { console.error('--jobs needs a whole number from 1.'); process.exit(2); }
+const partAt = args.indexOf('--part');
+const part = partAt === -1 ? '' : String(args.splice(partAt, 2)[1]);
+const [ith, parts] = part ? part.split('/').map(Number) : [1, 1];
+if (part && !(/^\d+\/\d+$/.test(part) && ith >= 1 && ith <= parts)) { console.error('--part needs a part of the whole, e.g. 1/2.'); process.exit(2); }
 const dirAt = args.indexOf('--dir');
 const here = dirAt === -1 ? new URL('./', import.meta.url)
   : new URL(args.splice(dirAt, 2)[1].replace(/\/?$/, '/'), 'file://' + process.cwd() + '/');
@@ -58,7 +64,9 @@ if (!allFiles.length || missingSuites.length) {
     : 'No test suites found; refusing an empty run.');
   process.exit(2);
 }
-const files = requested.length ? allFiles.filter(f => requested.includes(f)) : allFiles;
+// Dealt out one by one, biggest first, so that the parts take about as long.
+const files = (requested.length ? allFiles.filter(f => requested.includes(f)) : allFiles).filter((f, i) => i % parts === ith - 1);
+if (!files.length) { console.error(`Part ${part} has no suites; refusing an empty run.`); process.exit(2); }
 
 if (args[0] === '--list') { console.log(files.join('\n')); process.exit(0); }
 const unknown = args.filter(a => a.startsWith('--') && !['--list', '--engines'].includes(a));
@@ -105,7 +113,7 @@ function runOne(f, e) {
 }
 
 const queue = chosen.flatMap(e => files.map(f => [f, e]));
-if (requested.length) console.log(`Focused: ${files.length} of ${allFiles.length} suites in ${chosen.join(' and ')}. Full check: npm test.`);
+if (requested.length || part) console.log(`${requested.length ? 'Focused' : 'Part ' + part}: ${files.length} of ${allFiles.length} suites in ${chosen.join(' and ')}. Full check: npm test.`);
 const failed = [];
 const started = Date.now();
 await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () => {
@@ -116,7 +124,7 @@ await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () 
 }));
 const took = Math.round((Date.now() - started) / 1000) + ' s';
 console.log('\n' + (failed.length ? 'FAILED: ' + failed.join(', ') + ` (${took})`
-  : `${requested.length ? 'Selected' : 'All'} ${files.length} suites passed in ${chosen.join(' and ')} (${took}, ${jobs} at a time).`));
+  : `${requested.length ? 'Selected' : part ? `Part ${part}:` : 'All'} ${files.length} suites passed in ${chosen.join(' and ')} (${took}, ${jobs} at a time).`));
 console.log('Slowest suites: ' + timings.sort((a, b) => b.seconds - a.seconds).slice(0, 5)
   .map(t => `${t.suite} ${t.seconds.toFixed(1)}s`).join('; '));
 process.exit(failed.length ? 1 : 0);

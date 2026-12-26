@@ -42,7 +42,9 @@ Already done and tested:
 1. **One app file, no build step.** `index.html` is the app. No bundler, no
    framework, no transpiler. A runtime library may only come from a CDN, and
    the app must still work (degraded, with a visible notice) if it fails to
-   load. Dev dependencies for tests are fine.
+   load. Dev dependencies for tests are fine. One small file runs beside it,
+   `sw.js` (N67): it only keeps the app's own page and libraries on the device,
+   and the app must work without it.
 2. **The repository is the model.** Paths are paths, filenames are titles. No
    IDs, no required frontmatter, no app-specific files written into the user's
    repo. Everything the app does is an ordinary git change another editor
@@ -253,7 +255,7 @@ has never seen the app. Save them under `tests/screens/` (git-ignored) and
 list the paths in the ledger.
 
 **G-5 Rules.** No build step, no new runtime dependency without a fallback, no
-third-party requests, `index.html` under 300 KB (raised by the owner from 150 KB, 2026-09-27, to 250 KB, 2026-09-29, and to 300 KB, 2026-10-07; `tests/size.test.mjs`), and no text in the app that
+third-party requests, `index.html` under 320 KB (raised by the owner from 150 KB, 2026-09-27, to 250 KB, 2026-09-29, to 300 KB, 2026-10-07, and to 320 KB, 2026-12-25; `tests/size.test.mjs`), and no text in the app that
 contradicts the README.
 
 **G-6 Docs.** If behaviour a user would notice changed, the README or

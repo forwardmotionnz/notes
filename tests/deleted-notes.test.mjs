@@ -25,7 +25,8 @@ change('Delete twice.md again', f => { delete f['twice.md']; });
 
 const c = await H.context(gh), p = await H.page(c); p.setDefaultTimeout(5000);
 await H.signIn(p); await p.waitForFunction(() => treeState === 'ok');
-t.check('history is read only when asked', !gh.log.commitReads);
+await p.waitForFunction(() => !recentLoading && $('home-list').firstChild); await H.settle(p, 200); const home = gh.log.commitReads;   // N66: the home screen reads the list of changes (again once the files are listed) and ten of them
+t.check('history is read only when asked: by the home screen its ten changes, and no more', home > 0 && home <= 12, String(home));
 const open = async () => {
   // The status is emptied first: the toggle event comes later, and the last load's status still on show let this
   // return before the new load began, so the rows were read while the list was empty (WebKit in CI, 2026-11-25).
@@ -42,7 +43,7 @@ t.check('newest deletion first, and nothing else', JSON.stringify(listed) === JS
 t.check('a note deleted and made again is not listed', !listed.includes('again.md'));
 t.check('a moved note is not listed', !listed.includes('move me.md'));
 t.check('hidden files and pictures are not listed', !listed.some(x => /obsidian|photo/.test(x)));
-t.check('only the last 30 changes are read, and it says so', !listed.includes('Old/gone.md') && gh.log.commitReads <= 31 &&
+t.check('only the last 30 changes are read, and it says so', !listed.includes('Old/gone.md') && gh.log.commitReads - home <= 31 &&
   /last 30 changes/.test(await p.textContent('#deleted-status')), String(gh.log.commitReads));
 t.check('a hostile name is only text', await p.evaluate(() => !window.__pwned) && await p.locator('#deleted-list img').count() === 0);
 
@@ -126,6 +127,16 @@ await c.close();
   await p.evaluate(() => { document.getElementById('deleted-notes').open = true; });
   await p.waitForFunction(() => !deletedLoading && /deleted in the last/.test(document.getElementById('deleted-status').textContent));
   t.check('empty repository: nothing listed, nothing asked', await p.locator('#deleted-list > div').count() === 0 && !gh.log.commitReads);
+  await c.close();
+}
+{
+  // UX review, 2026-12-23: on a phone the restored note opened behind the Files sheet.
+  const gh = H.fakeGitHub({ files: { 'keep.md': 'k\n', 'gone.md': '# Gone\n' } }); delete gh.files['gone.md']; gh.touch('Delete gone.md');
+  const c = await H.context(gh, { viewport: { width: 390, height: 844 }, touch: true }), p = await H.page(c); p.setDefaultTimeout(5000);
+  await H.signIn(p); await p.waitForFunction(() => treeState === 'ok');
+  await p.tap('#btn-tree'); await H.still(p); await p.evaluate(() => { document.getElementById('deleted-notes').open = true; });
+  await p.getByRole('button', { name: 'Restore gone.md' }).tap(); await p.waitForFunction(() => current?.path === 'gone.md');
+  t.check('phone: a restored note is shown, not left behind the Files sheet', await p.evaluate(() => !document.body.classList.contains('tree-open')));
   await c.close();
 }
 await H.stop(); t.finish();

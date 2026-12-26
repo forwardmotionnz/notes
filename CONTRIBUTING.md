@@ -14,8 +14,10 @@ that a change is quick to review and easy to accept.
 
 ## Design rules
 
-1. **No build step, one app file.** `index.html` is the application. The
-   broker is the only other code that runs, and it only swaps tokens.
+1. **No build step, one app file.** `index.html` is the application. Two small
+   files run beside it: the broker, which only swaps tokens, and `sw.js`, which
+   only keeps the app's own page and libraries on the device so that it opens
+   without a signal. The app must work without `sw.js`.
 2. **The repository is the model.** Paths are paths, filenames are titles. No
    IDs, no required frontmatter, no special link syntax. Everything the app
    does maps to an obvious git operation.
@@ -28,7 +30,7 @@ that a change is quick to review and easy to accept.
    still work (with a visible notice) if it fails to load.
 5. **Nothing the app writes needs Padgit to read it.** No app-specific files
    in anyone's repository; a note stays an ordinary Markdown file.
-6. **`index.html` stays under 300 KB** (`tests/size.test.mjs` checks it).
+6. **`index.html` stays under 320 KB** (`tests/size.test.mjs` checks it).
 
 ## Running it locally
 
@@ -65,13 +67,15 @@ as Safari's storage limits is not covered.) `npm run test:chromium` or `npm run 
 runs one on purpose; a missing engine fails the run rather than being
 skipped. Suites run up to eight at a time (each has its own simulated
 GitHub and browser; `--jobs` changes it). The runner reports the slowest
-suites so performance changes are visible. The full release run currently
-takes about four minutes locally; it is not the development loop.
+suites so performance changes are visible. The full release run takes a good
+half hour on a computer with four cores (Chromium about 13 minutes, WebKit
+about 23); it is not the development loop.
 
 GitHub Actions runs the full suite in both engines for pull requests and
 pushes to `main`. A PR branch push starts one workflow, not duplicate push
-and PR workflows. New commits cancel obsolete runs. CI runs two suites at
-a time per engine to limit contention. Maintainers also run the whole suite three times
+and PR workflows. New commits cancel obsolete runs. CI runs each engine's
+suites in two halves side by side (`--part`), two suites at a time in each to
+limit contention. Maintainers also run the whole suite three times
 over before a release (the manual workflow's `repeat` input).
 
 The browser is headless, with GitHub simulated and the real broker code in

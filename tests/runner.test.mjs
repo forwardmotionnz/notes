@@ -1,5 +1,5 @@
 /* The runner runs every suite in every engine, and never passes by skipping one. */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import * as H from './harness.mjs';
 
@@ -61,6 +61,16 @@ t.check('duplicate suite names execute once', duplicate.status === 0 &&
 const selectedList = run(['--list', '--suite', 'csp']);
 t.check('list accepts the same exact suite selection', selectedList.status === 0 &&
   selectedList.stdout.trim() === 'csp.test.mjs', selectedList.stdout + selectedList.stderr);
+// CI runs the suites in halves: together they must be every suite, each once, and one half must not read like the whole.
+const halves = [1, 2].map(i => run(['--list', '--part', i + '/2']).stdout.trim().split('\n'));
+t.check('two halves together are every suite, each once, and about as many in each', JSON.stringify(halves.flat().sort()) === JSON.stringify(files) &&
+  Math.abs(halves[0].length - halves[1].length) < 2 && halves[0][0] === 'csp.test.mjs', JSON.stringify(halves));
+const half = run([here, '--dir', 'tests/fixtures/runner', '--suite', 'ok', '--part', '1/1']), other = [1, 2, 3].map(i => run([here, '--dir', 'tests/fixtures/runner', '--part', i + '/3']));
+t.check('a part runs its own suites only, says that it is a part, and fails if one of them does', half.status === 0 && other.filter(r => r.status === 1).length === 2 &&
+  other.every((r, i) => (r.stdout.match(/^── /gm) || []).length === 1 && r.stdout.startsWith(`Part ${i + 1}/3: 1 of 3 suites`) && !/All \d+ suites passed/.test(r.stdout)) &&
+  /Part \d\/3: 1 suites passed/.test(other.find(r => r.status === 0)?.stdout), other.map(r => r.stdout + r.stderr).join('\n'));
+t.check('a part that does not exist, or has nothing in it, fails instead of running nothing', ['0/2', '3/2', '1', 'x/2', '1/2/3', '--jobs'].every(x => run([here, '--part', x]).status === 2) &&
+  run([here, '--part']).status === 2 && run([here, '--dir', 'tests/fixtures/runner', '--part', '4/4']).status === 2);
 const fx = run([here, '--dir', 'tests/fixtures/runner']);
 const fxOut = fx.stdout + fx.stderr;
 t.check('a failing suite fails the run', fx.status === 1 && new RegExp(`FAILED: .*bad\\.test\\.mjs \\[${here}\\]`).test(fxOut), fxOut);
@@ -84,5 +94,16 @@ await H.stop();
 const wrong = spawnSync(process.execPath, ['-e', "import('./tests/harness.mjs').then(H => H.start()).then(() => process.exit(0), e => { console.log(String(e)); process.exit(3); })"],
   { cwd: root, env: { ...process.env, NOTES_TEST_ENGINE: 'netscape' }, encoding: 'utf-8', timeout: 60000 });
 t.check('and refuses one it does not know', wrong.status === 3 && /netscape/.test(wrong.stdout), wrong.stdout + wrong.stderr);
+
+// Playwright's WebKit for Linux can fall over by itself (see calm in the harness): only then does a suite start again, and it says so.
+if (here === 'webkit' && process.platform === 'linux') {
+  const fell = env => new Promise(done => { const child = spawn(process.execPath, ['tests/run.mjs', here, '--dir', 'tests/fixtures/again'], { cwd: root, env: { ...process.env, ...env } }); let out = ''; child.stdout.on('data', d => { out += d; }); child.stderr.on('data', d => { out += d; }); child.on('close', code => done({ code, out, again: out.split('Once more from the beginning').length - 1 })); });
+  const [check, off, wait, every, no] = await Promise.all([{ FELL: 'check' }, { FELL: 'break' }, { FELL: 'wait' }, { FELL: 'check', EVERY: '1' }, { FELL: 'no' }].map(fell));
+  t.check('the engine fell over and a check failed: the suite starts again, and says so', check.code === 0 && check.again === 1 && /fell \[webkit\]: 0\/1 passed[^]*fell \[webkit\]: 1\/1 passed/.test(check.out), check.out);
+  t.check('the same when the suite breaks off', off.code === 0 && off.again === 1 && /TimeoutError[^]*fell \[webkit\]: 1\/1 passed/.test(off.out), off.out);
+  t.check('and when it waits for an answer that never comes', wait.code === 0 && wait.again === 1 && /beginning[^]*fell \[webkit\]: 1\/1 passed/.test(wait.out), wait.out);
+  t.check('twice at most: then the run fails', every.code === 1 && every.again === 2 && /FAILED: fell\.test\.mjs/.test(every.out), every.out);
+  t.check('a failure without that stands at once', no.code === 1 && !no.again && /FAILED: fell\.test\.mjs/.test(no.out), no.out);
+}
 
 t.finish();

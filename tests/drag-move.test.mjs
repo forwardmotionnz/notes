@@ -54,7 +54,7 @@ t.check('a note changed elsewhere since moves as it is on GitHub now', gh.files[
   gh.commits.length === commits + 1, await H.status(p));
 
 // unsaved words in this browser go with it
-await p.evaluate(() => draftStore().setItem(draftKey('drafted.md'), JSON.stringify({ text: 'new words\n', sha: files.find(f => f.path === 'drafted.md').sha, at: Date.now() })));
+await p.evaluate(() => draftStore().setItem(keyOf('drafted.md'), JSON.stringify({ text: 'new words\n', sha: files.find(f => f.path === 'drafted.md').sha, at: Date.now() })));
 await drag('drafted.md', folder('Garden')); await done();
 t.check('a note with unsaved words moves, and its words go with it', gh.files['Garden/drafted.md'] === 'old\n' &&
   await p.evaluate(() => readDraft('Garden/drafted.md')?.text === 'new words\n' && !readDraft('drafted.md')));
@@ -118,6 +118,17 @@ await c.close();
   const c = await H.context(gh), p = await H.page(c);
   await H.signIn(p); await p.waitForFunction(() => treeState === 'ok' && !!readOnly);
   t.check('read-only: notes cannot be picked up', await p.locator('#tree .row[draggable=true]').count() === 0);
+  await c.close();
+}
+{
+  // the same when the list is there before the answer about the repository is
+  const gh = H.fakeGitHub({ files: { 'a.md': 'a\n', 'F/b.md': 'b\n' }, repos: [{ owner: { login: 'roldaof' }, name: 'vault',
+    full_name: 'roldaof/vault', default_branch: 'main', private: true, archived: true }] });
+  const c = await H.context(gh), p = await H.page(c); let free; const gate = new Promise(r => { free = r; });
+  await c.route('https://api.github.com/repos/roldaof/vault', async r => { await gate; return r.fallback().catch(() => {}); });
+  await H.signIn(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); await H.settle(p, 200);
+  const before = await p.locator('#tree .row[draggable=true]').count(); free(); await p.waitForFunction(() => !!readOnly); await H.settle(p, 100);
+  t.check('read-only, known only after the list is drawn: notes cannot be picked up any more', before === 1 && await p.locator('#tree .row[draggable=true]').count() === 0, String([before, await p.locator('#tree .row[draggable=true]').count()]));
   await c.close();
 }
 {

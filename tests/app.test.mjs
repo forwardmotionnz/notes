@@ -254,7 +254,6 @@ const editTask = async (p, from, to) => {
     contentType: 'application/json', body: '{"message":"Server Error"}' })));
   await p.locator('#pin-list .task input').nth(0).click();
   await p.locator('#pin-list .task input').nth(1).click();
-  await editTask(p, 'three', 'four');
   release();
   await H.settle(p, 4000);
   t.check('failed commit: nothing sent after it', JSON.stringify(seen) === '[502]', JSON.stringify(seen));
@@ -263,11 +262,35 @@ const editTask = async (p, from, to) => {
     JSON.stringify(await boxes(p)));
   t.check('failed commit: the error is shown', (await p.getAttribute('#status', 'class')) === 'err',
     await p.textContent('#status'));
-  t.check('failed commit: the waiting text edit is kept as a draft', (await p.evaluate(() => localStorage.getItem(draftKey('todo.md'))) || '').includes('four'));
   await ctx.close();
 }
 {
-  // A change made elsewhere is still a conflict: the queue never writes over it.
+  // Words waiting behind it are not taken back (N200): with the ticks, they become changes like any others in the open note, saved as those
+  // are. While GitHub goes on failing they stay in the note, and in this browser.
+  const { gh, ctx, p } = await ready(THREE());
+  await H.preview(p, 'todo.md');
+  let release, down = true;
+  const gate = new Promise(resolve => { release = resolve; });
+  const seen = await slowPuts(ctx, p, gate, () => down && (r => r.fulfill({ status: 502,
+    contentType: 'application/json', body: '{"message":"Server Error"}' })));
+  await p.locator('#pin-list .task input').nth(0).click();
+  await p.locator('#pin-list .task input').nth(1).click();
+  await editTask(p, 'three', 'four');
+  release();
+  await H.settle(p, 4000);
+  const ALL = '- [x] one\n- [x] two\n- [ ] four\n';
+  t.check('failed commit, words waiting: tried once more, not over and over', JSON.stringify(seen) === '[502,502]', JSON.stringify(seen));
+  t.check('failed commit, words waiting: the file is untouched', gh.files['todo.md'] === '- [ ] one\n- [ ] two\n- [ ] three\n');
+  t.check('failed commit, words waiting: the note holds them all, as changes not saved yet', await H.editorValue(p) === ALL && await p.evaluate(() => dirty()), JSON.stringify(await H.editorValue(p)));
+  t.check('failed commit, words waiting: the error is shown', (await p.getAttribute('#status', 'class')) === 'err', await p.textContent('#status'));
+  t.check('failed commit: the waiting text edit is kept as a draft', (await p.evaluate(() => localStorage.getItem(keyOf('todo.md'))) || '').includes('four'));
+  down = false; await p.click('#btn-save'); await H.settle(p, 1500);
+  t.check('failed commit, words waiting: Save sends them once GitHub answers', gh.files['todo.md'] === ALL, JSON.stringify(gh.files['todo.md']));
+  await ctx.close();
+}
+{
+  // The queue never writes over a change made elsewhere: the ticks go into that version (N335; until then both were refused). What cannot
+  // be put together is refused as before: refused-ticks.
   const { gh, ctx, p } = await ready(THREE());
   await H.preview(p, 'todo.md');
   const held = holdCommits();
@@ -278,9 +301,8 @@ const editTask = async (p, from, to) => {
   await p.locator('#pin-list .task input').nth(1).click();
   held.release();
   await H.settle(p, 4000);
-  t.check('change elsewhere: kept', gh.files['todo.md'].endsWith('- [ ] from the phone\n')
-    && !gh.files['todo.md'].includes('[x]'), JSON.stringify(gh.files['todo.md']));
-  t.check('change elsewhere: reported as a conflict', (await p.textContent('#status')).includes('Conflict'),
+  t.check('change elsewhere: kept, with both ticks', gh.files['todo.md'] === '- [x] one\n- [x] two\n- [ ] three\n- [ ] from the phone\n', JSON.stringify(gh.files['todo.md']));
+  t.check('change elsewhere: and the note says it was merged', (await p.textContent('#status')).includes('Merged'),
     await p.textContent('#status'));
   await ctx.close();
 }
@@ -382,13 +404,18 @@ const editTask = async (p, from, to) => {
 /* ===== pinned file that does not exist yet ===== */
 {
   const { gh, ctx, p } = await ready({ pins: 'scratch.md' });
-  // N37: a missing pinned note opens as a new note, like + would.
-  await p.locator('#pin-tabs button', { hasText: 'scratch.md' }).click();
-  await p.waitForFunction(() => current?.path === 'scratch.md');
-  t.check('missing pin opens as an empty note', (await H.editorValue(p)) === '' && !('scratch.md' in gh.files), await p.textContent('#crumb'));
+  const listed = () => p.locator('#pin-tabs button', { hasText: 'scratch.md' }).count();
+  // N58 (it changes N37, where the shortcut was listed and opened an empty note): no shortcut to a note that is not there.
+  await p.waitForFunction(() => treeState === 'ok');
+  t.check('a pin whose note does not exist is not listed', await listed() === 0);
+  await p.evaluate(() => openFile('scratch.md'));   // as a link to it does
+  // N66 (it changes N37, where it opened as an empty note, as if its words were lost).
+  t.check('a note that is not there is not opened as an empty one: it says so', /^scratch\.md is not in this repository/.test(await H.status(p)) && await p.evaluate(() => !current) && !('scratch.md' in gh.files), await H.status(p));
+  await p.evaluate(() => startNote('scratch.md', ''));
   await H.saveNote(p, 'scratch.md', '- [ ] first\n');
   await H.settle(p, 400);
   t.check('saving creates the file', gh.files['scratch.md'] === '- [ ] first\n');
+  t.check('and then its shortcut is listed', await listed() === 1);
   await ctx.close();
 }
 

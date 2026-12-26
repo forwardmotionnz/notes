@@ -24,6 +24,16 @@ for (const width of [1280, 390]) {
   t.check(`${width}: a name that exists offers to open it`, (await p.textContent('#nn-path')).includes('already exists') && (await p.textContent('#nn-go')) === 'Open');
   await p.fill('#nn-name', '');
   t.check(`${width}: no name, no note`, await p.isDisabled('#nn-go'));
+  for (const theme of ['light', 'dark']) {   // the words had the colour of the page: a box with nothing in it
+    const ratio = await p.evaluate(theme => {
+      applyTheme(theme);
+      const rgb = c => { const s = document.createElement('canvas').getContext('2d'); s.fillStyle = c; s.fillRect(0, 0, 1, 1); return [...s.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const lum = c => { const [r, g, b] = rgb(c).map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const a = lum(getComputedStyle(document.getElementById('nn-go')).color), b = lum(getComputedStyle(document.getElementById('new-note')).backgroundColor);
+      applyTheme('auto'); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }, theme);
+    t.check(`${width}: what the button would do can still be read, ${theme}`, ratio >= 4.5, ratio.toFixed(2));
+  }
   await p.selectOption('#nn-folder', '\u0000new');
   t.check(`${width}: New folder asks for its name`, await p.locator('#nn-new-folder').isVisible() && await p.evaluate(() => document.activeElement.id === 'nn-new-folder'));
   await p.fill('#nn-new-folder', 'Recipes/Soups');
@@ -117,7 +127,7 @@ for (const width of [1280, 390]) {
   t.check('and its text is still there', await H.editorValue(p) === '# mine\n' && await p.evaluate(() => current.path) === 'Garden/Idea.md');
   // 3: names with a dot
   await p.evaluate(() => { current.conflict = false; });
-  await p.evaluate(() => openFile('Dr. Smith.md')); await p.waitForFunction(() => current?.path === 'Dr. Smith.md' && !openingPath);
+  await p.evaluate(() => openFile('Dr. Smith.md')); await p.waitForFunction(() => current?.path === 'Dr. Smith.md' && !opening);
   await H.noteAction(p, '#btn-rename');
   t.check('a name with a dot opens ready to move', await p.inputValue('#nn-name') === 'Dr. Smith' && /where it is now/.test(await p.textContent('#nn-path')));
   await p.selectOption('#nn-folder', 'Garden');

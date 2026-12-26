@@ -29,8 +29,8 @@ notes, no account needed, nothing saved.
    [No notes repository yet?](docs/guide.md#no-notes-repository-yet) Follow the two steps
    in Padgit to create one and let the app use it.
 3. Back in Padgit, choose your repository if asked, then press **Save** to
-   close settings. On a phone, open **☰ Files** first. Choose **+** *New note*
-   in the file list, give your note a name such as `Hello` and pick a folder
+   close settings. Choose **New note** (at the foot of the screen on a phone, the
+   **+** in the file list on a computer), give your note a name such as `Hello` and pick a folder
    if you like, write a few words and press **Save** at the top.
    Your note is now a plain file in your repository; you can edit it in
    Obsidian or on GitHub too.
@@ -44,16 +44,24 @@ and sign-in helper they run. Only use a copy whose owner you trust. To run your 
 
 ## What it does
 
-- **Write anywhere.** Folders, filtering and search across note contents;
-  an editor that saves itself (one commit per save) and keeps unsaved words
+- **Write anywhere.** Folders, and a search through every note that opens it at
+  the line; an editor that saves itself (one commit per save) and keeps unsaved words
   in the browser, so a reload, a closed tab or a phone closing the app in
   the background loses nothing.
+- **Opens at once.** A copy of your notes stays on the device: they open and
+  can be searched without waiting, and read without a signal, when Padgit itself
+  opens too. It goes when you sign out.
+- **One tap on a phone.** Home, Search, New note and Today are at the foot of the
+  screen. Today opens ready to type, and Home shows what others, an agent say,
+  changed since you last looked.
 - **Never overwrites anyone.** If a note changed elsewhere, changes to
   different lines are merged; otherwise you keep both versions.
 - **Checklists in any note.** Tick, edit, move and remove tasks in Preview,
   with Undo for removal. Pin notes to find them on every device.
-- **Daily notes**, Markdown **preview** with images from the repository,
-  **wikilinks**, rename, move and delete.
+- **Daily notes**, and Markdown **preview** with images from the repository.
+- **Links between notes** work as in Obsidian, and follow when you rename or
+  move a note: they are changed in the same commit. A deleted note can be
+  brought back.
 - **Works with Obsidian vaults** as they are: hidden folders, attachments,
   frontmatter and line endings are left alone.
 - **Phones**: add it to the home screen; the editor stays above the keyboard.

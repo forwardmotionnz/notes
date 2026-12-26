@@ -15,12 +15,13 @@ for(const width of [1280,390])for(const theme of ['light','dark']){
   t.check(`${width} ${theme} ${view}: zero serious/critical violations`,!serious.length,JSON.stringify(serious.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))));
  }
  await scan('sign-in');await H.signIn(p);await H.preview(p,'todo.md');await p.waitForSelector('#pin-list .task');await scan('checklist preview');
- await p.evaluate(()=>openFile('note.md'));
+ await p.evaluate(()=>openFile('note.md'));await H.edit(p);
  t.check(`${width} ${theme}: the editor scanned is CodeMirror`,await p.locator('.CodeMirror').count()===1);await scan('editor');
+ await p.evaluate(()=>{editor.focus();caret(editor.getValue().length);});await p.keyboard.type('\n\n[[');await p.locator('#link-list').waitFor();await scan('note suggestions');await p.keyboard.press('Escape');await p.evaluate(()=>{editor.setValue(current.saved);});
  await H.noteAction(p, '#btn-outline');await scan('heading outline');await p.click('#outline-close');
  await p.evaluate(()=>{document.querySelector('#backlinks').open=true;});await p.waitForFunction(()=>document.querySelector('#backlinks-status').textContent.includes('linking notes'));await scan('backlinks');
  await p.click('#btn-preview');await p.waitForFunction(()=>!document.querySelector('#preview [data-loading]'));await scan('preview');
- if(width===390)await p.click('#btn-tree');await p.fill('#filter','paragraph');await p.click('#btn-search');await p.waitForFunction(()=>!searchRunning);await scan('files/search');
+ if(width===390)await p.click('#btn-tree');await p.fill('#filter','paragraph');await p.click('#btn-search');await p.waitForFunction(()=>!searching);await scan('files/search');
  await c.route('https://api.github.com/**/commits**',r=>r.fulfill({json:[]}));await p.evaluate(()=>{document.querySelector('#tags-panel').open=true;document.querySelector('#recent-notes').open=true;});await p.waitForFunction(()=>!recentLoading&&document.querySelector('#tags-status').textContent.includes('loaded Markdown'));await scan('files/tags/recent');
  if(width===390)await p.click('#btn-tree');
  /* N38: phones search from the Files sheet; the switcher button shows on wider screens */await (width===390?p.evaluate(()=>quickOpen()):p.click('#btn-switcher'));await scan('quick switcher');await p.click('#quick-close');

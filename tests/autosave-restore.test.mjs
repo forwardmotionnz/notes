@@ -89,27 +89,30 @@ async function slowGet(p, name, ms) {
 }
 
 
-/* ===== review: a file being left is committed once, and nothing else is ===== */
+/* ===== review: a file being left is committed once, and nothing else is =====
+   Until the next one shows, the one that is left is still on the screen, and what is typed then is its own (N479): that is committed too, once. */
 {
   const { gh, ctx, p } = await ready();
   await H.clickRow(p, 'inbox.md');
+  await p.evaluate(() => resetReads());   // not on the device (N62): GitHub is the only place it can come from
   await slowGet(p, 'todo.md', IDLE + 800);
   await type(p, 'left behind');
   await p.waitForTimeout(100);
   await H.clickRow(p, 'todo.md');                  // commits inbox on the way out
   await type(p, 'typed while todo loads');         // lands on the file being left
   await p.waitForTimeout(IDLE + 1200);
-  t.check('while the next file loads, the one left is committed exactly once',
-    p.puts === 1 && gh.files['inbox.md'] === 'left behind' && gh.files['todo.md'] === FILES()['todo.md'],
+  t.check('while the next file loads, the one left is committed once, and once more what was typed until then',
+    p.puts === 2 && gh.commits.length === 2 && gh.files['inbox.md'] === 'typed while todo loads' && gh.files['todo.md'] === FILES()['todo.md'],
     p.puts + ' ' + JSON.stringify(gh.files['inbox.md']));
   await H.clickRow(p, 'inbox.md');
-  t.check('and what was typed during the load comes back as a draft',
-    (await H.editorValue(p)) === 'typed while todo loads', JSON.stringify(await H.editorValue(p)));
+  t.check('and it is there when that one is opened again, with nothing left to save',
+    (await H.editorValue(p)) === 'typed while todo loads' && await drafts(p) === 0 && !await p.evaluate(() => dirty()), JSON.stringify(await H.editorValue(p)));
   await ctx.close();
 }
 {
   const { gh, ctx, p } = await ready();
   await H.clickRow(p, 'inbox.md');
+  await p.evaluate(() => resetReads());   // not on the device (N62): GitHub is the only place it can come from
   await slowGet(p, 'todo.md', 1500);
   await type(p, 'left behind');
   await p.waitForTimeout(100);
@@ -117,8 +120,8 @@ async function slowGet(p, name, ms) {
   await type(p, 'typed while todo loads');
   await hide(p);                                   // switched apps while it loads
   await p.waitForTimeout(2000);
-  t.check('and hiding the page meanwhile adds nothing', p.puts === 1 &&
-    gh.files['inbox.md'] === 'left behind' && gh.files['todo.md'] === FILES()['todo.md'], String(p.puts));
+  t.check('and hiding the page meanwhile adds nothing to that', p.puts === 2 &&
+    gh.files['inbox.md'] === 'typed while todo loads' && gh.files['todo.md'] === FILES()['todo.md'], p.puts + ' ' + JSON.stringify(gh.files['inbox.md']));
   await ctx.close();
 }
 

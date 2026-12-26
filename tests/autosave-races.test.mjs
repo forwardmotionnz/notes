@@ -97,7 +97,7 @@ async function slowGet(p, name, ms) {
     // GitHub makes the commit; the reply never reaches the phone.
     const b = JSON.parse(r.request().postData());
     gh.files['inbox.md'] = Buffer.from(b.content, 'base64').toString('utf-8');
-    gh.commits.push({ path: 'inbox.md', message: b.message, branch: b.branch });
+    gh.commits.push({ path: 'inbox.md', message: b.message, branch: b.branch }); gh.touch(b.message, gh.self());
     return r.abort();
   });
   await type(p, '# Inbox\n\nfirst');
@@ -120,7 +120,7 @@ async function slowGet(p, name, ms) {
   });
   await type(p, '# Inbox\n\nmine');
   await p.waitForTimeout(IDLE + 500);
-  gh.files['inbox.md'] = '# Inbox\n\ntheirs\n';    // and someone else edits meanwhile
+  gh.files['inbox.md'] = '# Inbox\n\ntheirs\n'; gh.touch('agent');    // and someone else edits meanwhile
   await type(p, '# Inbox\n\nmine too');
   await p.waitForTimeout(IDLE + 800);
   t.check('after a failed save, a real conflict is still a conflict',

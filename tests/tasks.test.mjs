@@ -43,6 +43,8 @@ const undoShown = p => p.isVisible('#pin-undo');
   t.check('no confirmation asked', p.asked.length === 0, JSON.stringify(p.asked));
   t.check('the list no longer shows it', !(await tasks(p)).includes('ring the panelbeater'));
   t.check('an Undo is offered', await undoShown(p));
+  const [bar, pane, last] = await p.evaluate(() => [document.getElementById('pin-undo'), document.getElementById('preview'), document.getElementById('pin-list').lastElementChild].map(el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }));
+  t.check('at the foot of the window, off the words of a short note', bar.bottom <= pane.bottom && bar.bottom > pane.bottom - 30 && bar.top > last.bottom, JSON.stringify({ bar, pane, last }));
   t.check('saying what went', (await p.textContent('#pin-undo')).includes('ring the panelbeater'),
     await p.textContent('#pin-undo'));
   await p.click('#pin-undo button');
@@ -179,13 +181,46 @@ const undoShown = p => p.isVisible('#pin-undo');
   const edited = gh.files['todo.md'];
   await H.preview(p);
   t.check('lines added above since: setup', edited.startsWith('NEW LINE\n') && await undoShown(p));
-  const before = gh.commits.length;
   await p.click('#pin-undo button');
   await H.settle(p, 1500);
-  t.check('lines added above since: nothing put back', gh.files['todo.md'] === edited && gh.commits.length === before,
+  // Until N335 nothing was put back here, as Undo knew the place only by its number: it now finds it as a merge does.
+  t.check('lines added above since: put back in its own place, and they stay', gh.files['todo.md'] === 'NEW LINE\nNEW LINE 2\n' + TODO,
     JSON.stringify(gh.files['todo.md']));
-  t.check('lines added above since: says why', /not undone/i.test(await p.textContent('#status')), await p.textContent('#status'));
   t.check('lines added above since: the offer goes', !(await undoShown(p)));
+  await ctx.close();
+}
+{
+  // The line below it changed since: that is another line, so its place is known (N175), and the change stays.
+  const { gh, ctx, p } = await ready();
+  await removeBtn(p, 0).click();
+  await H.settle(p, 1500);
+  await H.setEditor(p, gh.files['todo.md'].replace('swap the spare', 'swap the spare wheel'));
+  await H.settle(p, 60);
+  await p.click('#btn-save');
+  await H.settle(p, 1500);
+  await H.preview(p);
+  await p.click('#pin-undo button');
+  await H.settle(p, 1500);
+  t.check('the line below it changed since: put back above it, and the change stays', gh.files['todo.md'] === TODO.replace('swap the spare', 'swap the spare wheel'), JSON.stringify(gh.files['todo.md']));
+  await ctx.close();
+}
+const ONE = s => s.replace('- [x] swap the spare\n  - [ ] indented, not done\n', 'both done\n'); // which of the two lines was next to it is lost
+for (const [what, change] of [['the lines below it made into one since', ONE], ['everything around it gone', () => 'Nothing left.\n']]) {
+  // Its place cannot be told any more: Undo leaves the note alone.
+  const { gh, ctx, p } = await ready();
+  await removeBtn(p, 0).click();
+  await H.settle(p, 1500);
+  await H.setEditor(p, change(gh.files['todo.md']));
+  await H.settle(p, 60);
+  await p.click('#btn-save');
+  await H.settle(p, 1500);
+  const edited = gh.files['todo.md'], before = gh.commits.length;
+  await H.preview(p);
+  await p.click('#pin-undo button');
+  await H.settle(p, 1500);
+  t.check(`${what}: nothing put back`, gh.files['todo.md'] === edited && gh.commits.length === before, JSON.stringify(gh.files['todo.md']));
+  t.check(`${what}: says why`, /not undone/i.test(await p.textContent('#status')), await p.textContent('#status'));
+  t.check(`${what}: the offer goes`, !(await undoShown(p)));
   await ctx.close();
 }
 {
@@ -204,7 +239,7 @@ const undoShown = p => p.isVisible('#pin-undo');
 
 {
   // Re-review: the line above a task is often not unique (a blank line under
-  // each heading); a section added above must still stop the Undo.
+  // each heading); with a section added above, the line goes back into its own.
   const SECTIONS = '## A\n\n- [ ] a1\n## B\n\n- [ ] b1\n## C\n\n- [ ] c1\n';
   const { gh, ctx, p } = await ready({ gh: { files: { 'todo.md': SECTIONS } } });
   await removeBtn(p, 1).click();
@@ -214,12 +249,10 @@ const undoShown = p => p.isVisible('#pin-undo');
   await H.settle(p, 60);
   await p.click('#btn-save');
   await H.settle(p, 1500);
-  const edited = gh.files['todo.md'];
   await H.preview(p);
   await p.click('#pin-undo button');
   await H.settle(p, 1500);
-  t.check('a section added above: nothing put back', gh.files['todo.md'] === edited, JSON.stringify(gh.files['todo.md']));
-  t.check('a section added above: says why', /not undone/i.test(await p.textContent('#status')));
+  t.check('a section added above: put back into its own section', gh.files['todo.md'] === '## Z\n\n- [ ] z\n' + SECTIONS, JSON.stringify(gh.files['todo.md']));
   await ctx.close();
 }
 {
@@ -239,22 +272,31 @@ const undoShown = p => p.isVisible('#pin-undo');
   await ctx.close();
 }
 {
-  // Re-review: another tab changed the file; the Undo's commit is refused.
-  // The offer comes back, and then says the list has moved on.
+  // Re-review: another tab changed the file, so GitHub refuses the Undo's commit. It goes into the version of the other tab (N335).
   const { gh, ctx, p } = await ready();
   await removeBtn(p, 0).click();
   await H.settle(p, 1500);
   gh.files['todo.md'] = 'from the other tab\n' + gh.files['todo.md'];
   gh.touch();
+  await p.click('#pin-undo button');
+  await H.settle(p, 2000);
+  t.check('changed in another tab: the line is back, and their text kept', gh.files['todo.md'] === 'from the other tab\n' + TODO && !(await undoShown(p)), JSON.stringify(gh.files['todo.md']));
+  await ctx.close();
+}
+{
+  // The same, where its place cannot be told: it says at once that the list has moved on (until N349 the offer came back first, to say so when pressed).
+  const { gh, ctx, p } = await ready();
+  await removeBtn(p, 0).click();
+  await H.settle(p, 1500);
+  gh.files['todo.md'] = ONE(gh.files['todo.md']);
+  gh.touch();
   const theirs = gh.files['todo.md'];
   await p.click('#pin-undo button');
   await H.settle(p, 2000);
-  t.check('changed in another tab: the Undo comes back after the refusal', await undoShown(p));
-  if (await undoShown(p)) await p.click('#pin-undo button');
-  await H.settle(p, 1500);
-  t.check('changed in another tab: then says the list moved on', /not undone/i.test(await p.textContent('#status')),
+  t.check('its place changed in another tab: no Undo that cannot work is offered', !await undoShown(p));
+  t.check('its place changed in another tab: it says that the list has moved on', /^Not undone: the list has changed since\./.test(await p.textContent('#status')),
     await p.textContent('#status'));
-  t.check('changed in another tab: their text kept', gh.files['todo.md'] === theirs);
+  t.check('its place changed in another tab: their text kept', gh.files['todo.md'] === theirs);
   await ctx.close();
 }
 

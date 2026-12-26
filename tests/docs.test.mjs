@@ -37,8 +37,8 @@ t.check('unfinished sign-in is stated before the shared link', !/REPLACE_ME/.tes
 t.check('self-hosting and architecture follow user guidance', readme.indexOf('## How it fits together') > readme.indexOf('## What it does') &&
   readme.indexOf('](docs/self-hosting.md)') > readme.indexOf('## Try it') && !/^## Setup/m.test(readme) &&
   ['## 1. ', '## 2. Register a GitHub App', '## 3. Deploy the broker', '## 4. ', '## 5. Sign in'].every(h => selfHosting.includes(h)));
-t.check('phone readers can find New behind Files', /Files[\s\S]*\*\*\+\*\*[\s\S]*New note/.test(intro));
-t.check('the repository choice is saved before making a note', /choose your repository[^.]*Save[\s\S]*Files/i.test(firstNote));
+t.check('phone readers can find New note at the foot of the screen, others beside the file list', /\*\*New note\*\*\s*\(at the foot of the screen on a phone,\s*the\s*\*\*\+\*\*\s*in the file list/.test(intro));   // N66: no longer behind Files
+t.check('the repository choice is saved before making a note', /choose your repository[^.]*Save[\s\S]*New note/i.test(firstNote));
 
 // Markdown templates require name/about in YAML frontmatter on the default branch:
 // https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates

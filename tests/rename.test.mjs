@@ -184,6 +184,17 @@ for (const step of ['git/ref/heads', 'git/commits/', 'git/trees', 'git/commits',
   await ctx.close();
 }
 
+/* ===== review: words not saved in another tab go along with the note, and stay under its old name if the browser is full ===== */
+for (const full of [false, true]) {
+  const { gh, ctx, p } = await ready(), words = '# Inbox\n\nkeep me\nnot saved yet\n', b = await H.page(ctx);
+  const kept = () => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('notes.draft')).map(k => [k.split(':').pop(), JSON.parse(localStorage.getItem(k)).text])));
+  await H.settle(b, 700); await H.clickRow(b, 'inbox.md'); await b.evaluate(() => { AUTOSAVE_MS = 60000; }); await H.setEditor(b, words); await H.settle(b, 100);
+  for (const x of [p, b]) if (full) await x.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k.startsWith('notes.draft') && k.endsWith('moved.md')) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+  await H.clickRow(p, 'plan.md'); await p.evaluate(() => moveFile('inbox.md', 'moved.md', fileAt('inbox.md').sha, fileAt('inbox.md').mode).then(() => { followMove('inbox.md', 'moved.md'); })); await H.settle(p, 200);
+  t.check(`unsaved words of a note that is moved ${full ? 'stay under the old name when the browser is full' : 'go to its new name'}`, 'moved.md' in gh.files && JSON.stringify(await kept()) === JSON.stringify({ [full ? 'inbox.md' : 'moved.md']: words }), JSON.stringify([Object.keys(gh.files), await kept()]));
+  await ctx.close();
+}
+
 /* ===== review: words typed right after a rename are kept ===== */
 {
   const { gh, ctx, p } = await ready();

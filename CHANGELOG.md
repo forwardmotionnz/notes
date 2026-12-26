@@ -10,6 +10,22 @@ owner reported the real-phone and real-GitHub checks completed on 2026-09-27 (th
 in the [development ledger](docs/dev/MVP.md)).
 
 ### Added
+- **On a phone, Home, Search, New note and Today are one tap away**, in a bar at the foot of the screen that makes room for the keyboard while you type.
+- **Home**: what you see when no note is open. Your pinned notes, what others (an agent, say) changed since you last looked, with the first words, when and by whom, and the notes you used last. Browser Back leads there from the first note, and closing the last tab does too.
+- **Today** and a new note open ready to type, after the last words. Today does not wait for GitHub: it opens or begins the day's note at once, also without a signal, and the note is saved when the signal is back. What you type before it is there shows, and goes into it. If another device began the same day meanwhile, the two become one note.
+- A copy of your notes on this device. The app opens at your last note, and every other note opens, at once; without a signal they can be read and searched. GitHub is still asked each time: a newer version takes the place of the one shown, in the same place on the page, and never over words you have not saved. The copy goes when you sign out, and **Settings → Keep a copy of my notes on this device** turns it off.
+- When the signal comes back Padgit notices by itself, saves what you wrote meanwhile and puts it together with changes made elsewhere. A note left with words that are not saved yet says *(unsaved)* on its tab.
+- A note that was moved or renamed on GitHub while you had it open stays open under its new name.
+- Search, Tags and Linked from look through every note on the device instead of the first 300, and ask GitHub for newer versions first.
+- The note you have open keeps up with GitHub: when you come back to the page, or press Refresh, a version an agent or another device wrote shows without opening the note again.
+- **Padgit opens without a signal**, with the notes on the device, once it has been opened there with the copy on. A small file beside the page (`sw.js`) keeps the page and its libraries, and nothing of yours; a new version still arrives at the next launch.
+- Lists carry on as you type: Enter starts the next bullet, number or tick box, and ends the list on an empty one. Tab and Shift+Tab, or **Indent** and **Outdent** in the formatting bar, move an item with everything under it (quotes and code too, to the letter), and numbers go on counting.
+- Type `[[` (or press **Link to a note**) and choose the note from a list; the link has the note's name, and its folders only where two notes share one.
+- **Search takes you to the match.** Each result shows the place in the note where your words stand together, and choosing it opens the note there. Words are found in any order, with or without their accents; words between quotes stay together, also over the end of a line. On a slow connection, what is found so far shows while the search goes on. The best matches come first, and **Ctrl/Cmd+K** ends with a search through the notes as well.
+- The arrow keys go from the find box through Files, or what was found, and back; Enter opens, and the right and left arrows open and close a folder. A screen reader is told what each row is. While you are finding something, Pinned, Recent and Tags make room for the list, and on a phone the keyboard goes once the search starts.
+- Every kind of link works in **Preview**: Markdown links to other notes as well as wikilinks, mail and telephone addresses, and links to a heading or a block (`[[Q4#Week 2]]`, `[[#Later]]`, `[[Q4#^block]]`, or `#week-2` at the end of a Markdown link), which go to that place in the note. An embedded note (`![[Note]]`) shows as a link to it instead of an image error. A link to a picture shows it, and one to a PDF or another file opens it on GitHub. A link to a note that does not exist is grey, with a dashed line.
+- **Rename or move** keeps links working: links to the note, in all your notes and their properties, and the note's own links are changed in the same commit, and the message says in how many notes. Before, they went on naming the old place.
+- `==Highlights==` and footnotes (`[^1]`) show in Preview as they do in Obsidian; choosing a footnote's number goes to it, and back.
 - The sidebar gives more room to Files: **New note** (+) and **Today** sit beside the find box, **Refresh** is in the Files heading, and **Recent**, **Tags** and **Recently deleted** are one row of tabs (**Recent · Tags · Deleted**), each opening its list one at a time. About four more files fit on a laptop screen.
 - While you scroll Files, the folders above the notes in view stay at the top of the list, outermost first, so a note deep in a folder never looks out of place.
 - The line under **Pinned** explaining where pins are kept now shows until you choose **Got it**, then stays out of the way; the **ⓘ** beside Pinned shows it again. A partial pin search is still reported there.
@@ -127,6 +143,66 @@ in the [development ledger](docs/dev/MVP.md)).
   result.
 
 ### Fixed
+- **A note that an agent moves or deletes while you are writing in it is no conflict any more**: Padgit follows it and saves your words at its new place, ticks and stars too. Before, Discard threw them away and Save as copy put them at the old one. If it was deleted, your words stay, and Save brings the note back. Words left unsaved at its old place are there when you open it, and take nothing away from what was written at the new one.
+- On a shared computer, a tab that slept while one person signed out and another signed in starts again before it does anything: it can no longer send the first person's words with the second person's sign-in, put the first sign-in back, or leave unsaved words behind. Somebody who signs in with a token over a page left open starts with a repository of their own, and does not see the words the other person had not saved.
+- Two tabs typing in the same note without a signal no longer write over each other's unsaved words: the other tab's are kept beside the note as *(unsaved copy)*. Nor does **Discard**, **Save as copy** or a save in one tab take away newer words of the other. A tab in which you have not typed shows at once what the other has saved, and follows what is still unsaved there. Words begun in one tab can be gone on with in the other: the first follows, and what you take out or throw away there does not come back from it.
+- A new note you only looked at (Today, say) leaves nothing behind: no draft, no tab, no question when you close the page. It used to count as unsaved words, which could later stand in the way of the same day's note from another device.
+- What you typed just before opening another note now reaches GitHub also when a second note is waiting to be saved, or while Padgit is still asking whether the repository can be changed. Its tab no longer goes on saying *(unsaved)*.
+- Words typed in a task's field are saved when you open or begin another note or press Edit, or when the phone puts the page away. They used to vanish. If the note is moved or deleted meanwhile, or an agent has just changed that very task, they are kept too: in the note, or in one beside it.
+- A save that failed is tried again after any trouble that may pass (GitHub's limit, or a hotel's sign-in page in between), not only while there is no signal, and also when you have gone on to another note since, or there and back. A star that could not be saved at once is too, and so is what you saved with **Save** or **Restore this version**.
+- Several notes written without a signal are all saved when it is back, one after another. They used to be sent together, and GitHub refused most of them.
+- A new note written without a signal can be left and opened again without one.
+- When GitHub is a few seconds behind, a note no longer goes back to an earlier version after two quick saves, or lacks its last words when opened again at once. And what you tick, change or bring back with **Undo** at that moment is saved too.
+- When the answer to a save is lost (a tunnel, a lift, a phone that closes the page at that moment), Padgit looks in the note's history on GitHub whether it got there. What you typed since, or took out and put back, goes on top of what GitHub has, also if an agent has written in the note meanwhile or GitHub is a few seconds behind. It could end as a conflict with your own words, as a second note if you renamed a new one, or as *Save outcome unknown* for good. Nothing is saved twice.
+- A large note is saved over a slow line too: it is given as much time as it needs to get there. 800 KB used to be broken off after 30 seconds, again and again.
+- A tab signed in with **Forget me** no longer signs out a remembered one beside it when you star a note there, or when its sign-in is renewed. **Sign out** names the notes with unsaved words in both.
+- **Forget me** stays ticked when the sign-in runs out and the page is loaded again. The next one used to be remembered, unless you ticked it once more. And the dialog goes on saying why you were signed out when you come back from making a new token.
+- When the sign-in runs out while you are typing, your next space or Enter no longer presses **Sign in with GitHub**, which led away from the page. What you had typed is kept, as before.
+- **Sign in** can be pressed again after Back from GitHub's page. A browser that keeps nothing for the page says that this is why signing in does not work.
+- A new note is in Files at once, also when GitHub's list is some seconds behind.
+- While **Save as copy** is on its way, another note can be opened and written in, and a double tap no longer ends with the copy "exists already". If the answer is lost, the copy that is there counts, and no second one is made. After **Discard**, nothing can be typed until the other version is there; it used to vanish with what was thrown away.
+- Notes with words that are not saved yet always stand in **Recent** and on Home, marked *(unsaved)*, also with their tab closed or many notes later.
+- The buttons for lists, headings and quotes leave the cursor at the end of the line, to write on. The line used to stay selected, so the next key replaced it. They turn one kind of list into another too; a number or a tick box used to be put in front of the bullet.
+- Words half typed in a task's field are kept when your sign-in ends at that moment: they are in the note, unsaved, once you have signed in again.
+- Cells copied in a spreadsheet, or words copied in a word processor, are pasted as words. Padgit used to upload the picture of them that comes along.
+- On a phone, the *read-only* badge and a long repository name no longer lie over one another or run under the Settings button, and with the phone on its side and its keyboard up there is room for three lines to write in; there was none. The name of a note that is not saved yet has more room in the header, and in a conflict all the buttons fit on one line.
+- The first dialog after signing in no longer starts on **Sign out**, so pressing Enter does not ask whether to sign out. A screen reader reads out the messages at the top.
+- A change made by somebody whose git name is "you" is no longer taken for one of your own.
+- When Today cannot open, words you had typed for it are shown if they cannot be kept, and a mistake in Obsidian's settings for daily notes or attachments is named by its file.
+- Renaming a note in one tab while another is saving it is no conflict any more, and the same box ticked on two devices no longer makes a commit with nothing in it.
+- In Safari, long notes show and tick about thirty times faster: 100 KB took 1.8 seconds to draw, at every tick again, and now takes 0.06.
+- In Safari, turning a phone, or making a window wider or narrower, no longer leaves the header half in the layout it had before.
+- An address whose note was renamed or deleted (a bookmark, Back, a reload after deleting the open note) says so. It used to open an empty page under the note's name, as if the words in it were lost.
+- **Recent** shows the notes others changed first. Once twenty notes had been opened on a device, changes to any other were missing from it.
+- A new note left without a word written no longer keeps a tab, which opened as an empty page without its template. **Discard** on a new note closes it.
+- Messages stay long enough to be read, and *Opening…* or *Saving…* stay while it goes on.
+- Without a signal, a search and the lists look through what is on the device at once; they used to try every other note one by one.
+- Choosing another repository with a note open no longer says that a link belongs elsewhere.
+- A box ticked, or a task edited, removed or brought back with **Undo**, while the note had changed on GitHub (an agent at work, another device) goes into the newer version, as a save does. It used to be refused, the box sprang back, and the words of an edited task seemed gone. Only when the same line was changed there are you asked to look, with your words in the note, not saved yet.
+- Changes to lines next to each other, one here and one on another device, are put together: two people ticking boxes one below the other in a shared list no longer meet a conflict. Nor do you if you have only just begun a line where somebody else adds one: yours goes under it. The same tasks ticked on the phone and on the computer, and a line added on one of them, are put together too, each task once; if that line is the same task for the next day, it stays.
+- Tapping the next task while the words of one are still open in **Preview** saves those first, as **Save** does. With two open at once, what was written in one of them could be gone, although it said *Saved*.
+- What you are reading in **Preview** stays where it is on the screen when the note changes around it: a tick, the star, **Clear done**, a version from GitHub or from **History**, photos that arrive late on an iPhone. A callout you folded open stays open when you tick a box in it.
+- Words typed after scrolling away from the cursor go on where the cursor was. In a long note they could land at the top of what was on screen, in front of the note's properties at worst.
+- After **Sign out**, a page left open in another tab, or brought back with the browser's Back button, starts again at the sign-in screen. It used to keep the notes readable behind it, and to write their names and text to the browser again; on a shared computer it could even go on under the next person's sign-in. A page waiting at the sign-in goes on by itself once you have signed in in another tab.
+- The last words typed before going to another note reach GitHub too. Typed while a save was still on its way, or when the note had changed there meanwhile, they used to wait in this browser until the note was opened again.
+- Words found again after closing Padgit are put together with what changed on GitHub since, and you are asked only when the same line was changed in both.
+- On Android, the word being typed is no longer left out when a note is saved, left, starred or formatted before the keyboard has finished it.
+- **Create** in New note and **Save** in Settings can be read while there is nothing to create or save yet. They were boxes with nothing in them.
+- A tag added in **Preview** while the plain editor is in use (the editor library blocked or offline) is no longer lost.
+- Opening a note while a search of the notes' text is still running no longer ends the search without a word: its results show when it is done.
+- A note changed on GitHub (by an agent, or on another device) after you had read it here shows its new text when you open it again. **Preview** went on showing the old text until Padgit was reopened, though Edit had the new.
+- **Edit** opens where you were reading, with the cursor in the text there. It used to open at the very start, before the note's properties, so words typed at once went in front of the `---` and the saved note lost its pin and tags. An image added while reading went to the same wrong place.
+- Your place in a note is kept: **Preview** shows the part you were writing in, and going to another note and back (by its tab, Back, or opening Padgit again) returns to where you were, instead of the top.
+- Photos stay on the page when you tick a box or look at **Edit** and back, instead of being loaded from GitHub again each time; on an iPhone the page used to jump by more than a screen as they went and came back.
+- An older version restored from **History**, a tag added, and changes merged from GitHub while you write leave the cursor in the line it was in. Undo takes a restored version back.
+- Selected words in **Edit** can be read in the dark theme.
+- Text in Edit can be read in the dark theme: lists, quotes, addresses and rules had the editor library's colours, made for a white page (a list's text had a contrast of 1.8 to 4, now that of any other text). In both themes a note's properties no longer look like a heading, nor tick boxes like links.
+- Printing a note, or saving it as a PDF, gives the whole note over as many pages as it needs, without the app's own bars, dark on white in the dark theme too, with folded callouts open. Before, a long note came out as one page, cut off.
+- Removing the last task of a list leaves the footnotes written straight under it. They used to go with it.
+- On a phone, a note chosen in **Recent**, or brought back with **Restore**, is shown at once instead of opening behind the Files sheet.
+- A pin whose note is not in the repository is no longer shown (every new browser used to list `todo.md`). An empty repository still offers it, as somewhere to start.
+- A new note is no longer called *Saved* at the top while the line below says it is not.
+- Tick boxes are the size they were meant to be, with more room around them to press.
 - On a short window (a phone held sideways, or a small laptop window) the Files list no longer ends up below the bottom of the screen. The sections above it (Pinned, Recent, Recently deleted, Tags) now scroll in their own area and make room, with a shade at the edge when there is more. On a tall window they show in full, up to nearly half its height, and the lists inside them no longer scroll on their own. Tapping a #tag in a note brings Tags into view.
 - The link that installs Padgit's GitHub App on a repository (**Choose repositories**, and first run) now goes to the app under its current name, Padgit Notes.
 - Tables in Preview no longer break words in the middle to fit a narrow screen ("Subur / b"): cells wrap between words, and a table too wide for the screen scrolls sideways on its own.
@@ -149,7 +225,7 @@ in the [development ledger](docs/dev/MVP.md)).
 
 ### Known limitations
 
-- A connection is needed to load and commit notes; there is no offline sync.
+- A connection is needed to load notes that are not on the device and to commit; there is no offline sync.
   A failed save keeps a browser draft. A note changed on GitHub and here in
   the same lines (or a restored draft based on an older version) is a
   conflict: **Save as copy** keeps yours as a new note beside theirs, while

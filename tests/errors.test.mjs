@@ -104,7 +104,7 @@ for (const reply of ['<html>STACK</html>', '{}']) {
   await ctx.route('https://api.github.com/**/contents/todo.md?*', r => blocked
     ? r.fulfill({ status: 200, contentType: 'application/json', body: reply }) : r.fallback());
   await p.evaluate(() => openFile('todo.md'));
-  await p.waitForFunction(() => document.querySelector('#status').textContent !== 'Opening...');
+  await p.waitForFunction(() => !['', 'Opening...'].includes(document.querySelector('#status').textContent));   // the note shows from this device first, with nothing to say
   t.check(`bad read ${reply}: says how to retry`, human(await H.status(p)), await H.status(p));
   t.check(`bad read ${reply}: does not replace the note with an empty file`, await H.editorValue(p) === gh.files['todo.md'] && await p.evaluate(() => !!current.sha));
   blocked = false; await p.evaluate(() => openFile('todo.md'));

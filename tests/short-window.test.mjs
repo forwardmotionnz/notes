@@ -16,7 +16,7 @@ async function setup(w, h, files = FILES, touch = true) {   // WebKit has no mou
   const gh = H.fakeGitHub({ files: { ...files } });
   const ctx = await H.context(gh, { noCdn: true, viewport: { width: w, height: h }, ...(touch ? { touch } : {}) });
   const p = await H.page(ctx); await H.signIn(p); p.setDefaultTimeout(5000);
-  await p.waitForFunction(() => !accessPending && treeState === 'ok');
+  await p.waitForFunction(() => !checking && treeState === 'ok');
   if (w <= 820) { await p.click('#btn-tree'); await H.still(p); }
   return { ctx, p };
 }

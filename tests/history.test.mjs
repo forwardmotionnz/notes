@@ -13,7 +13,7 @@ async function setup(opts={}) {
   const ctx=await H.context(gh,{noCdn:true});
   const p=await H.page(ctx); await H.signIn(p);
   p.setDefaultTimeout(5000);
-  await p.waitForFunction(()=>!accessPending&&treeState==='ok');
+  await p.waitForFunction(()=>!checking&&treeState==='ok');
   return {gh,ctx,p};
 }
 async function recent(p) {

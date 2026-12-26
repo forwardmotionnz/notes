@@ -28,4 +28,22 @@ t.check('the wide table scrolls sideways inside the note', wide.length === 2 && 
 t.check('the ordinary one fits without scrolling', wide.length === 2 && !wide[0].scrolls, JSON.stringify(wide));
 t.check('a very long word outside a table still breaks', await lines('A line with averyveryverylongwordthatcannotfitonaphonescreenwithoutbeingbrokensomewhereinsideitatall.') > 1);
 t.check('and the page never scrolls sideways', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.getElementById('preview').scrollWidth <= document.getElementById('preview').clientWidth + 1));
-await c.close(); await H.stop(); t.finish();
+await c.close();
+
+// Tick boxes: 18px as designed (an older rule had squeezed them to 13), with room around them for a finger.
+for (const [name, opts] of [['phone', { viewport: { width: 390, height: 800 }, touch: true }], ['computer', {}]]) {
+  const gh = H.fakeGitHub({ files: { 'List.md': '- [ ] one\n- [ ] two\n\t- [ ] under two\n- [ ] three\n' } }), c = await H.context(gh, opts), p = await H.page(c); p.setDefaultTimeout(5000);
+  await H.signIn(p); await p.waitForFunction(() => treeState === 'ok'); await H.preview(p, 'List.md');
+  const box = await p.evaluate(() => [...document.querySelectorAll('#pin-list .task input')].map(b => {
+    const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, on = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && b.closest('label').contains(e); };
+    let l = 0, rt = 0, u = 0, d = 0; while (on(x - l - 1, y)) l++; while (on(x + rt + 1, y)) rt++; while (on(x, y - u - 1)) u++; while (on(x, y + d + 1)) d++;
+    return { w: r.width, h: r.height, tapW: l + rt + 1, tapH: u + d + 1 };
+  }));
+  t.check(`${name}: tick boxes are 18px`, box.length === 4 && box.every(b => b.w === 18 && b.h === 18), JSON.stringify(box));
+  t.check(`${name}: with at least 30px to press each way`, box.length === 4 && box.every(b => b.tapW >= 30 && b.tapH >= 30), JSON.stringify(box));
+  const at = await p.evaluate(() => { const r = document.querySelectorAll('#pin-list .task input')[2].getBoundingClientRect(); return [r.left - 7, r.top + 9]; });
+  await (name === 'phone' ? p.touchscreen.tap(...at) : p.mouse.click(...at)); await p.waitForFunction(() => !Object.keys(pinBusy).length);
+  t.check(`${name}: a press just beside a box ticks that box`, gh.files['List.md'] === '- [ ] one\n- [ ] two\n\t- [x] under two\n- [ ] three\n', JSON.stringify(gh.files['List.md']));
+  await c.close();
+}
+await H.stop(); t.finish();

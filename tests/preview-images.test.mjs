@@ -22,6 +22,7 @@ if(has){
  await p.click('#btn-preview');
  let release,entered;const gate=new Promise(r=>release=r),requested=new Promise(r=>entered=r);
  await p.route('**/contents/assets/picture%20one.png?*',async r=>{entered();await gate;await r.fallback();});
+ await p.evaluate(()=>{pictures=[];});   // Since N60's review pictures shown once are kept for the next look; this one has to load.
  await p.click('#btn-preview');let deadline;
  await Promise.race([requested,new Promise((_,r)=>{deadline=setTimeout(()=>r(Error('Image request not started')),5000);})]).finally(()=>clearTimeout(deadline));
  await p.evaluate(()=>openFile('other.md'));release();await H.settle(p,300);

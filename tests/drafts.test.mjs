@@ -149,7 +149,7 @@ async function type(p, text) {
   const { gh, ctx, p } = await ready();
   await H.clickRow(p, 'inbox.md');
   await type(p, '# Inbox\n\nmine\n');
-  gh.files['inbox.md'] = '# Inbox\n\ntheirs\n';
+  gh.files['inbox.md'] = '# Inbox\n\ntheirs\n'; gh.touch('Agent');
   await reloadUnsaved(p);
   await H.settle(p, 700);
   t.check('stale draft still restored', (await H.editorValue(p)) === '# Inbox\n\nmine\n');
@@ -241,7 +241,9 @@ async function type(p, text) {
   await H.settle(other, 300);
   await other.click('#f-forget');
   await H.settle(other, 700);
-  await type(p, 'typed after sign-out elsewhere');
+  // Since N344 the page starts again at the sign-in: there is nothing left to type into.
+  t.check('signed-out tab shows the sign-in, and no note to type in', await p.evaluate(() => !signedIn() && !current && document.getElementById('settings').open));
+  if (await p.locator('#cm-stub, .fallback-editor').count()) await type(p, 'typed after sign-out elsewhere');
   const d = await drafts(p);
   t.check('signed-out tab leaves no draft behind', d.local.length === 0 && d.session.length === 0,
     JSON.stringify(d));
@@ -307,9 +309,10 @@ async function type(p, text) {
   await type(b, 'from tab B');
   await p.click('#btn-save');
   await H.settle(p, 350);
-  const left = await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('notes.draft.'))
-    .map(k => JSON.parse(localStorage.getItem(k)).text));
-  t.check("saving in tab A keeps tab B's draft", JSON.stringify(left) === '["from tab B"]', JSON.stringify(left));
+  const left = await p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('notes.draft.'))
+    .map(k => [k.split(':').pop(), JSON.parse(localStorage.getItem(k)).text])));
+  // N418: tab B has put aside what tab A had not saved yet, before writing its own words in the note's one place.
+  t.check("saving in tab A keeps tab B's draft", left['inbox.md'] === 'from tab B' && left['inbox (unsaved copy).md'] === 'from tab A' && Object.keys(left).length === 2, JSON.stringify(left));
   await ctx.close();
 }
 

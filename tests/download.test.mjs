@@ -16,7 +16,7 @@ async function setup(opts = {}) {
   const ctx = await H.context(gh, { noCdn: true, ...(opts.ctx || {}) });
   const p = await H.page(ctx); await H.signIn(p);
   p.setDefaultTimeout(5000);
-  await p.waitForFunction(() => !accessPending && treeState === 'ok');
+  await p.waitForFunction(() => !checking && treeState === 'ok');
   return { gh, ctx, p };
 }
 async function open(p, path) { await p.evaluate(path => openFile(path), path); await p.waitForFunction(path => current?.path === path && current.sha, path); }
@@ -79,7 +79,7 @@ async function download(p, opts) {
   const p = await H.page(ctx); await H.signIn(p); p.setDefaultTimeout(5000);
   await p.waitForSelector('#f-save:not([disabled])');
   await p.selectOption('#f-repo', { label: 'roldaof/alpha' }); await p.click('#f-save');
-  await p.waitForFunction(() => !accessPending && treeState === 'ok');
+  await p.waitForFunction(() => !checking && treeState === 'ok');
   await open(p, 'Plan.md');
   await p.click('#btn-settings'); await p.waitForSelector('#f-save:not([disabled])');
   await p.selectOption('#f-repo', { label: 'roldaof/beta' }); await p.click('#f-save');

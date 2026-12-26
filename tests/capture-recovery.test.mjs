@@ -16,15 +16,16 @@ for (const status of [0,503,429]) {
   });
   await edit(p,'one','ALPHA');await sent;
   await edit(p,'two','BETA');
-  release();await p.evaluate(()=>pinWriting);await p.waitForFunction(()=>!Object.keys(pinReloading).length);
-  const draft=await p.evaluate(()=>localStorage.getItem(draftKey('todo.md'))||'');
+  release();await p.evaluate(()=>pinWriting);await p.waitForFunction(()=>!Object.keys(pinReading).length);
+  const draft=await p.evaluate(()=>localStorage.getItem(keyOf('todo.md'))||'');
   t.check(`${status}: both edits survive as a draft`,draft.includes('ALPHA')&&draft.includes('BETA'),draft);
   t.check(`${status}: and nothing reached GitHub`,gh.files['todo.md']==='- [ ] one\n- [ ] two\n');
   fail=false;await p.evaluate(()=>apiRetryAt=0);
   await p.evaluate(()=>openFile('inbox.md'));await p.waitForFunction(()=>current?.path==='inbox.md');
   await p.evaluate(()=>openFile('todo.md'));await p.waitForFunction(()=>current?.path==='todo.md');
   t.check(`${status}: reopening restores both edits`,await H.editorValue(p)==='- [ ] ALPHA\n- [ ] BETA\n',await H.editorValue(p));
-  await p.click('#btn-save');await p.waitForFunction(()=>!saving);
+  // N348: leaving the note sent them on already, or Save does.
+  if(await p.isEnabled('#btn-save'))await p.click('#btn-save');await p.waitForFunction(()=>!saving&&!Object.keys(pinBusy).length&&!dirty());
   t.check(`${status}: and Save keeps them`,gh.files['todo.md']==='- [ ] ALPHA\n- [ ] BETA\n',gh.files['todo.md']);
   await ctx.close();
 }

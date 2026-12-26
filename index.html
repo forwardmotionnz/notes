@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-hXdeS9HfI7/Ds0n/9MKHdOZzf2UNmip57D18Yx2Aq7c=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-sOk0q3wnGceu5sf6cXifXx80ANdVKdqg4Iqk+wTmMTc=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -5034,7 +5034,7 @@ function sendPin(path) {
 				if (to) {
 					job.news = movedTo(path, to);
 					if (readDraft(path) && (isOpen(to) || readDraft(to))) { place = to; throw Error(job.news); }
-					followMove(path, to); carry([pinCache, pinNext, pinBusy, pinActive, pinSent], path, to);
+					carry([pinCache, pinNext, pinBusy, pinActive, pinSent], path, to); followMove(path, to); // N701
 					r = await readNote(path = place = to);
 				} else if (sha) {
 					keepWrote(path); // N329

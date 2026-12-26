@@ -3520,3 +3520,9 @@ A sign-in runs out while somebody is writing, and this comes up by itself. Its b
    Enter, meant for the note, would press it and lead away to GitHub. So the heading has the focus then, and Tab leads on from there. Nobody
    was at work here at a first visit: then the button has it, and Enter signs in. And while a token is typed in, the focus stays where it
    is, whatever else fails meanwhile for want of a sign-in.
+
+## N701
+
+A tick finds that the note was moved, and the next one comes while the note is being read at its new place. From then on the list belongs to
+   the new name, so the text with the first tick has to be there before it does. Otherwise the list is drawn from the text before it: the
+   first tick seems to be undone, a second one is refused, and Remove does nothing.

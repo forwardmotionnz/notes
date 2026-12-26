@@ -52,7 +52,7 @@ for (const [name, opts] of [['computer', {}], ['phone', { viewport: { width: 390
   t.check(`${name}: and Edit comes back with the cursor where it was`, c2.line === c1.line && c2.ch === c1.ch && c2.shown && near(await at(p, 'Part 33'), y33, 4), JSON.stringify([c1, c2]) + ` ${y33} then ${await at(p, 'Part 33')}`);
   await toggle(p); await scrollTo(p, 'Part 8'); await toggle(p);
   t.check(`${name}: unless you scrolled Preview meanwhile`, near(await at(p, 'Part 8'), 60, 45) && (await caret(p)).shown, String(await at(p, 'Part 8')));
-  await p.click('#btn-save'); await p.waitForFunction(() => !saving && !dirty());
+  await p.evaluate(() => { saveNow(); }); await p.waitForFunction(() => !saving && !dirty());   // (by itself, if that was quicker)
 
   // The end of a long note in view: write on from the end.
   await toggle(p); await p.evaluate(() => { const b = document.getElementById('preview'); b.scrollTop = b.scrollHeight; }); await p.waitForTimeout(60); await toggle(p);

@@ -12,8 +12,8 @@ async function open(files = { 'Jobs.md': LIST }, opts = {}) {
   const text = () => p.evaluate(() => editor.getValue()), errors = () => p.errors.filter(e => !/409/.test(e));
   return { gh, c, p, agent, box, done, text, errors };
 }
-// Holds back writes (or answers) until told.
-async function hold(c, method = 'PUT') { let go; const gate = new Promise(r => { go = r; }), seen = { n: 0 }; await c.route(API, async r => { if (r.request().method() !== method || !/\/contents\/Jobs\.md/.test(r.request().url())) return r.fallback(); seen.n++; await gate; return r.fallback(); }); return { seen, go: () => { go(); } }; }
+// Holds back writes (or answers) until told, and then lets them through, or whatever `then` does with them.
+async function hold(c, method = 'PUT', then = r => r.fallback()) { let go; const gate = new Promise(r => { go = r; }), seen = { n: 0 }; await c.route(API, async r => { if (r.request().method() !== method || !/\/contents\/Jobs\.md/.test(r.request().url())) return r.fallback(); seen.n++; await gate; return then(r); }); return { seen, go: () => { go(); } }; }
 const NEWS = '- [ ] from the agent';
 
 { // Another line changed: the tick goes in with it.
@@ -166,17 +166,17 @@ const PINNED = '---\npinned: true\n---\n', star = p => p.click('#btn-pin');
   t.check('a tick and the star over a newer version: both go in', gh.files['Jobs.md'] === PINNED + LIST.replace('- [ ] two', '- [x] two').replace('End', 'The end') && /^Merged/.test(await H.status(p)) && await box('two').isChecked(), JSON.stringify([gh.files['Jobs.md'], await H.status(p)])); await c.close();
 }
 { // Neither gets through: the star says what is.
-  const { gh, c, p, box, done } = await open(), h = await hold(c); await c.route(API, async r => { if (r.request().method() !== 'PUT') return r.fallback(); await new Promise(d => setTimeout(d, 300)); return r.abort(); }); await box('two').click(); await H.settle(p, 60); await star(p); const on = await p.evaluate(() => isPinned('Jobs.md')); h.go(); await done(); await H.settle(p, 300);
+  const { gh, c, p, box, done } = await open(), h = await hold(c, 'PUT', r => r.abort()); await box('two').click(); await H.settle(p, 60); await star(p); const on = await p.evaluate(() => isPinned('Jobs.md')); h.go(); await done(); await H.settle(p, 300);
   t.check('a tick and the star, and neither gets through: neither shows', on && !await p.evaluate(() => isPinned('Jobs.md')) && !await box('two').isChecked() && gh.files['Jobs.md'] === LIST, JSON.stringify([on, await H.status(p)])); await c.close();
 }
 { // Undo pressed while the removal is on its way, and it does not get through: the task is there, once, and there is nothing to undo.
-  const { gh, c, p, box, done } = await open(); await c.route(API, async r => { if (r.request().method() !== 'PUT') return r.fallback(); await new Promise(d => setTimeout(d, 300)); return r.abort(); });
-  await H.taskAction(p, 'Remove task: four'); await p.locator('#pin-undo button').click(); await done(); await H.settle(p, 300);
+  const { gh, c, p, box, done } = await open(), h = await hold(c, 'PUT', r => r.abort());
+  await H.taskAction(p, 'Remove task: four'); await p.locator('#pin-undo button').click(); h.go(); await done(); await H.settle(p, 300);
   t.check('a removal and its Undo, and neither gets through: the task is there once, and no Undo', await box('four').count() === 1 && !await p.isVisible('#pin-undo') && gh.files['Jobs.md'] === LIST, JSON.stringify([await box('four').count(), await p.isVisible('#pin-undo')])); await c.close();
 }
 { // The same, but the removal did get there and only its answer was lost: then the task is gone, and Undo is offered again.
-  const { gh, c, p, box, done } = await open(); let n = 0; await c.route(API, async r => { if (r.request().method() !== 'PUT' || n) return r.fallback(); n++; const lost = r.fulfill; r.fulfill = async () => { r.fulfill = lost; await new Promise(d => setTimeout(d, 300)); return r.abort(); }; return r.fallback(); });
-  await H.taskAction(p, 'Remove task: four'); await p.locator('#pin-undo button').click(); await done(); await H.settle(p, 300); const gone = await box('four').count(), offered = await p.isVisible('#pin-undo');
+  const { gh, c, p, box, done } = await open(); let n = 0, go; const told = new Promise(d => { go = d; }); await c.route(API, async r => { if (r.request().method() !== 'PUT' || n) return r.fallback(); n++; const lost = r.fulfill; r.fulfill = async () => { r.fulfill = lost; await told; return r.abort(); }; return r.fallback(); });
+  await H.taskAction(p, 'Remove task: four'); await p.locator('#pin-undo button').click(); go(); await done(); await H.settle(p, 300); const gone = await box('four').count(), offered = await p.isVisible('#pin-undo');
   t.check('a removal whose answer was lost, and its Undo: what GitHub has shows, and Undo is offered again', gone === 0 && offered && gh.files['Jobs.md'] === LIST.replace('- [ ] four\n', ''), JSON.stringify([gone, offered, gh.files['Jobs.md'], await H.status(p)]));
   await p.locator('#pin-undo button').click({ timeout: 2000 }).catch(() => {}); await done(); await H.settle(p, 200); t.check('and puts it back', gh.files['Jobs.md'] === LIST && await box('four').count() === 1, JSON.stringify(gh.files['Jobs.md'])); await c.close();
 }
@@ -185,8 +185,8 @@ const PINNED = '---\npinned: true\n---\n', star = p => p.click('#btn-pin');
   await p.locator('#pin-undo button').click({ timeout: 2000 }).catch(() => {}); await done(); await H.settle(p, 200); t.check('Undo without a signal is offered again, and works once it is back', offered && gh.files['Jobs.md'] === LIST && await box('two').count() === 1, JSON.stringify([offered, gh.files['Jobs.md']])); await c.close();
 }
 { // The removal went in, its Undo does not, and by then another note is open: that note shows no Undo.
-  const { c, p, done } = await open(); await H.taskAction(p, 'Remove task: two'); await done(); await c.route(API, async r => { if (r.request().method() !== 'PUT') return r.fallback(); await new Promise(d => setTimeout(d, 400)); return r.abort(); });
-  await p.locator('#pin-undo button').click(); await H.settle(p, 60); await p.evaluate(() => { openFile('Other.md'); }); await p.waitForFunction(() => current?.path === 'Other.md'); await done(); await H.settle(p, 300); t.check('an Undo that fails after another note was opened is not offered over that one', !await p.isVisible('#pin-undo')); await c.close();
+  const { c, p, done } = await open(); await H.taskAction(p, 'Remove task: two'); await done(); const h = await hold(c, 'PUT', r => r.abort());
+  await p.locator('#pin-undo button').click(); await H.settle(p, 60); await p.evaluate(() => { openFile('Other.md'); }); await p.waitForFunction(() => current?.path === 'Other.md'); h.go(); await done(); await H.settle(p, 300); t.check('an Undo that fails after another note was opened is not offered over that one', !await p.isVisible('#pin-undo')); await c.close();
 }
 { // Windows line endings and what is under them stay.
   const { gh, c, p, agent, box, done } = await open({ 'Jobs.md': '\uFEFF' + LIST.replace(/\n/g, '\r\n') }); agent(s => s.replace('Intro', 'Intro\r\nmore')); await box('two').click(); await done();

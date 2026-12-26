@@ -229,7 +229,8 @@ for (const due of [true, false]) { // a tab that slept through it, and is looked
 
 { // Settings says how it stands.
   const { c, p } = await device({ 'a.md': '# a\n', 'b.md': '# b\n' }), q = await H.page(c); await filled(q); const says = async x => { await x.click('#btn-settings'); await x.waitForSelector('#f-save:not([disabled])'); const w = await x.textContent('#copy-count'); await x.click('#settings .close, #f-cancel').catch(() => x.keyboard.press('Escape')); return w; };
-  t.check('(how many notes are here)', /^2 of 2/.test(await says(p)), await says(p)); await q.evaluate(() => { localStorage.setItem('notes.nocopy', '1'); return dropCopy(); }); t.check('the copy turned off in another tab: nothing is said of notes that are not here', await says(p) === '', await says(p)); await q.evaluate(() => { localStorage.removeItem('notes.nocopy'); });
+  t.check('(how many notes are here)', /^2 of 2/.test(await says(p)), await says(p)); await q.evaluate(() => { localStorage.setItem('notes.nocopy', '1'); return dropCopy(); }); t.check('the copy turned off in another tab: nothing is said of notes that are not here', await says(p) === '', await says(p)); await q.evaluate(() => { localStorage.removeItem('notes.nocopy'); }); await q.close();   // what the other tab keeps would be here too
+  await p.evaluate(() => { listedAt = 0; return refreshTree(true); }); let again = ''; for (let i = 0; i < 40 && !/^2 of 2/.test(again); i++) { await p.waitForTimeout(100); again = await says(p); } t.check('(turned on again)', /^2 of 2/.test(again), again);
   await p.evaluate(() => { Cache.prototype.put = () => Promise.reject(new DOMException('refused', 'QuotaExceededError')); return keepList(); }); t.check('no room on the device: it says so', /no room/.test(await says(p)), await says(p)); await c.close();
 }
 { // Forget me taken back: what was counted meanwhile lies in the store of that choice.

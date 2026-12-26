@@ -67,8 +67,9 @@ as Safari's storage limits is not covered.) `npm run test:chromium` or `npm run 
 runs one on purpose; a missing engine fails the run rather than being
 skipped. Suites run up to eight at a time (each has its own simulated
 GitHub and browser; `--jobs` changes it). The runner reports the slowest
-suites so performance changes are visible. The full release run currently
-takes about four minutes locally; it is not the development loop.
+suites so performance changes are visible. The full release run takes a good
+half hour on a computer with four cores (Chromium about 13 minutes, WebKit
+about 23); it is not the development loop.
 
 GitHub Actions runs the full suite in both engines for pull requests and
 pushes to `main`. A PR branch push starts one workflow, not duplicate push

@@ -157,6 +157,7 @@ in the [development ledger](docs/dev/MVP.md)).
 - A large note is saved over a slow line too: it is given as much time as it needs to get there. 800 KB used to be broken off after 30 seconds, again and again.
 - A tab signed in with **Forget me** no longer signs out a remembered one beside it when you star a note there, or when its sign-in is renewed. **Sign out** names the notes with unsaved words in both.
 - **Forget me** stays ticked when the sign-in runs out and the page is loaded again. The next one used to be remembered, unless you ticked it once more. And the dialog goes on saying why you were signed out when you come back from making a new token.
+- When the sign-in runs out while you are typing, your next space or Enter no longer presses **Sign in with GitHub**, which led away from the page. What you had typed is kept, as before.
 - **Sign in** can be pressed again after Back from GitHub's page. A browser that keeps nothing for the page says that this is why signing in does not work.
 - A new note is in Files at once, also when GitHub's list is some seconds behind.
 - While **Save as copy** is on its way, another note can be opened and written in, and a double tap no longer ends with the copy "exists already". If the answer is lost, the copy that is there counts, and no second one is made. After **Discard**, nothing can be typed until the other version is there; it used to vanish with what was thrown away.

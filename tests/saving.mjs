@@ -10,8 +10,8 @@ export const bothKnow = (a, b) => until(b, async () => { const [x, y] = [await d
 export const tabs = p => p.evaluate(() => [...document.querySelectorAll('#note-tabs span')].map(s => s.textContent)), none = x => !Object.keys(x).length;
 // As somebody types: at the end of the note, a key at a time.
 export const type = async (p, words) => { await p.evaluate(() => { if (inPreview()) readView(false); editor.focus(); const ta = document.getElementById('cm-stub'); ta.setSelectionRange(ta.value.length, ta.value.length); }); await p.keyboard.type(words); };
-// The waits made short: two seconds after the last key, and ten or thirty between two tries.
-export const quick = p => p.evaluate(() => { AUTOSAVE_MS = 200; const later = window.setTimeout0 = window.setTimeout; window.setTimeout = (f, ms, ...x) => later(f, ms === 1e4 || ms === 3e4 ? 600 : ms, ...x); });
+// The waits made short: two seconds after the last key, and ten or thirty between two tries. A request keeps its thirty seconds: an answer held back here is waited for, however slow the machine.
+export const quick = p => p.evaluate(() => { AUTOSAVE_MS = 200; const later = window.setTimeout0 = window.setTimeout; window.setTimeout = (f, ms, ...x) => later(f, (ms === 1e4 || ms === 3e4) && !/abort/.test(f) ? 600 : ms, ...x); });
 export const saved = p => p.waitForFunction(() => !saving && !saveAgain.size && !Object.keys(pinBusy).length && !checking && treeState === 'ok' && !opening, null, { timeout: 15000 }).then(() => H.settle(p, 200));
 export async function tab(c) { const p = await H.page(c); p.setDefaultTimeout(8000); await p.waitForFunction(() => treeState === 'ok' && !pinScanning, null, { timeout: 20000 }); await quick(p); return p; }
 export async function device(files, opts = {}) { const gh = H.fakeGitHub({ files: { ...files }, ...opts.gh }), c = await H.context(gh, opts); await opts.before?.(c, gh); const p = await H.page(c); p.setDefaultTimeout(8000); await H.signIn(p, opts.sign); await p.waitForFunction(() => treeState === 'ok' && !pinScanning, null, { timeout: 20000 }); await H.settle(p, 200); await quick(p); return { gh, c, p }; }

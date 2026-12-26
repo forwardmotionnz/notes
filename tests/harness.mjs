@@ -236,8 +236,18 @@ export async function relay(ctx, req, res) {
   });
 }
 
+/* Playwright's WebKit for Linux has libsoup 3.6.5, which ends a request twice when it is given up just as its answer arrives, and so frees
+   what is still in use: the browser's network process falls over ("WebKit encountered an internal error"; 13 times in 1,350 when a page was
+   left as soon as it was loaded, never in 1,380 when the site had finished). Repaired in libsoup 3.6.6:
+   https://github.com/GNOME/libsoup/blob/3.6.6/NEWS ("caused by 'finishing' queue item twice"). Safari has another library.
+   So in that engine a page is left once each request has its answer and, where the site is a scene's own (setSite), nothing has come or
+   gone for a moment; two seconds at most, for a site that does not answer. */
+const asked = new Set(); let stirred = 0;
+async function calm() { for (let i = 0; i < 80 && ([...asked].some(res => !res.headersSent) || site && Date.now() - stirred < 250); i++) await new Promise(r => setTimeout(r, 25)); }
+
 export async function start() {
   server = createServer(async (req, res) => {
+    asked.add(res); stirred = Date.now(); res.once('close', () => { asked.delete(res); stirred = Date.now(); });
     if (site && await site(req, res)) return;
     const asset = new URL(req.url, 'http://localhost').pathname.split('/').pop();
     const types = { 'manifest.webmanifest': 'application/manifest+json', 'icon.svg': 'image/svg+xml', 'sw.js': 'text/javascript',
@@ -702,6 +712,7 @@ export async function context(gh, opts = {}) {
     return json({ message: 'no route: ' + p }, 404);
   });
 
+  if (ENGINE === 'webkit') { const shut = ctx.close.bind(ctx); ctx.close = async (...x) => { await calm(); return shut(...x); }; }
   return ctx;
 }
 
@@ -717,7 +728,7 @@ async function holdCaches(ctx) {
 export async function page(ctx, url = APP()) {
   const p = await ctx.newPage();
   if (ENGINE === 'webkit') for (const leave of ['reload', 'close', 'goto']) {
-    const act = p[leave].bind(p); p[leave] = async (...x) => { await holdCaches(ctx); return act(...x); };
+    const act = p[leave].bind(p); p[leave] = async (...x) => { await holdCaches(ctx); await calm(); return act(...x); };
   }
   // Requests in flight, for settle().
   p.inflight = 0; p.lastNet = Date.now();

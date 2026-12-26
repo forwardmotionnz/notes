@@ -36,7 +36,7 @@ for (const way of ['another note opened', 'Edit pressed']) { // An agent has cha
 }
 for (const words of [PAINT, '']) { // Another tab deletes the note.
   const { gh, c, p } = await jobs(), q = await tab(c); await go(q, 'Jobs.md'); await H.settle(q, 200); await field(p, words); await H.noteAction(q, '#btn-delete'); await until(q, () => !('Jobs.md' in gh.files));
-  if (words) { await until(p, async () => (await text(p)).includes(PAINT)); t.check('another tab deletes the note while a task is being reworded: the words are in the note, and it says so', await text(p) === JOBS.replace('buy paint', PAINT) && /Jobs\.md was deleted in another tab\. Your unsaved words are still here; Save brings the note back/.test(await said(p)), JSON.stringify([await text(p), await said(p)])); await p.waitForTimeout(700); t.check('it does not come back by itself', !('Jobs.md' in gh.files), JSON.stringify(gh.files)); }
+  if (words) { await until(p, async () => (await text(p)).includes(PAINT) && /was deleted in another tab/.test(await said(p))); t.check('another tab deletes the note while a task is being reworded: the words are in the note, and it says so', await text(p) === JOBS.replace('buy paint', PAINT) && /Jobs\.md was deleted in another tab\. Your unsaved words are still here; Save brings the note back/.test(await said(p)), JSON.stringify([await text(p), await said(p)])); await p.waitForTimeout(700); t.check('it does not come back by itself', !('Jobs.md' in gh.files), JSON.stringify(gh.files)); }
   else t.check('with nothing written in the field, the note is closed as always', await until(p, async () => await path(p) === null) && none(await drafts(p)), JSON.stringify([await path(p), await drafts(p)]));
   await c.close();
 }

@@ -10,6 +10,7 @@ owner reported the real-phone and real-GitHub checks completed on 2026-09-27 (th
 in the [development ledger](docs/dev/MVP.md)).
 
 ### Added
+- **Autocorrect and capitals on a phone.** While you write a note, the keyboard of a phone or tablet corrects words and starts sentences with a capital, as in other apps; until now both were off. On an iPhone or iPad, code, properties, tags, addresses and a name looked for after `[[` stay as typed.
 - **On a phone, Home, Search, New note and Today are one tap away**, in a bar at the foot of the screen that makes room for the keyboard while you type.
 - **Home**: what you see when no note is open. Your pinned notes, what others (an agent, say) changed since you last looked, with the first words, when and by whom, and the notes you used last. Browser Back leads there from the first note, and closing the last tab does too.
 - **Today** and a new note open ready to type, after the last words. Today does not wait for GitHub: it opens or begins the day's note at once, also without a signal, and the note is saved when the signal is back. What you type before it is there shows, and goes into it. If another device began the same day meanwhile, the two become one note.
@@ -143,6 +144,9 @@ in the [development ledger](docs/dev/MVP.md)).
   result.
 
 ### Fixed
+- A word that the browser has just put right (from its list of spelling suggestions, say) no longer goes back to the old one when you type on at once.
+- On an iPhone, a new line from the keyboard app of another maker is no longer lost, and carries a list on.
+- `Tags:` with a capital, as a phone writes it at the start of a line, counts as tags too, and `[^Note]:` is the text of the footnote `[^note]`.
 - **A note that an agent moves or deletes while you are writing in it is no conflict any more**: Padgit follows it and saves your words at its new place, ticks and stars too. Before, Discard threw them away and Save as copy put them at the old one. If it was deleted, your words stay, and Save brings the note back. Words left unsaved at its old place are there when you open it, and take nothing away from what was written at the new one.
 - On a shared computer, a tab that slept while one person signed out and another signed in starts again before it does anything: it can no longer send the first person's words with the second person's sign-in, put the first sign-in back, or leave unsaved words behind. Somebody who signs in with a token over a page left open starts with a repository of their own, and does not see the words the other person had not saved.
 - Two tabs typing in the same note without a signal no longer write over each other's unsaved words: the other tab's are kept beside the note as *(unsaved copy)*. Nor does **Discard**, **Save as copy** or a save in one tab take away newer words of the other. A tab in which you have not typed shows at once what the other has saved, and follows what is still unsaved there. Words begun in one tab can be gone on with in the other: the first follows, and what you take out or throw away there does not come back from it.

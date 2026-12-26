@@ -23,10 +23,11 @@ change('Delete twice.md', f => { delete f['twice.md']; });
 change('Create twice.md again', f => { f['twice.md'] = 'two\n'; });
 change('Delete twice.md again', f => { delete f['twice.md']; });
 
-const c = await H.context(gh), p = await H.page(c); p.setDefaultTimeout(5000);
+const c = await H.context(gh), p = await H.page(c), changes = new Set(); p.setDefaultTimeout(5000);
+p.on('request', r => { const m = /\/commits\/([0-9a-f]{40})/.exec(r.url()); if (m) changes.add(m[1]); });
 await H.signIn(p); await p.waitForFunction(() => treeState === 'ok');
-await p.waitForFunction(() => !recentLoading && $('home-list').firstChild); await H.settle(p, 200); const home = gh.log.commitReads;   // N66: the home screen reads the list of changes (again once the files are listed) and ten of them
-t.check('history is read only when asked: by the home screen its ten changes, and no more', home > 0 && home <= 12, String(home));
+await p.waitForFunction(() => !recentLoading && $('home-list').firstChild); await H.settle(p, 200); const home = gh.log.commitReads;   // N66: the home screen reads the list of changes (again once the files are listed, when up to four changes may still be on their way: they are asked for twice then) and ten of them
+t.check('history is read only when asked: by the home screen its ten changes, and no more', changes.size === 10 && home >= 11 && home <= 16, changes.size + ' of ' + home);
 const open = async () => {
   // The status is emptied first: the toggle event comes later, and the last load's status still on show let this
   // return before the new load began, so the rows were read while the list was empty (WebKit in CI, 2026-11-25).

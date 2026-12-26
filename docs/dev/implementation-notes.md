@@ -3513,3 +3513,10 @@ For half a minute after a save here, a version other than that one may be older,
 
 A store that is nearly full has no room for the words twice. They are written under the new name first, so that they are never nowhere; if
    that fails, they are written again as soon as the old name has let go of them.
+
+## N700
+
+A sign-in runs out while somebody is writing, and this comes up by itself. Its button (`autofocus`) would have the focus: the next space or
+   Enter, meant for the note, would press it and lead away to GitHub. So the heading has the focus then, and Tab leads on from there. Nobody
+   was at work here at a first visit: then the button has it, and Enter signs in. And while a token is typed in, the focus stays where it
+   is, whatever else fails meanwhile for want of a sign-in.

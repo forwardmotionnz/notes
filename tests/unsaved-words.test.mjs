@@ -1,7 +1,7 @@
 /* Words that are not saved yet: where somebody finds them again, that they go on by themselves after a tick, and that the next person on a
    shared computer neither sees nor sends them (the last fresh review of saving and signing in, 2026-12-24). */
 import * as H from './harness.mjs';
-import { tab, device, hold, noSignal, API, PHONE, said, text, path, footer, until, at, go, drafts, none, type, saved, putting, reading, fails, lose, killed, signal, agent, edits, moves, scenes, clear, today, NEW, AGENT, tabs, FILES, gates, real } from './saving.mjs';
+import { tab, device, hold, noSignal, bothKnow, API, PHONE, said, text, path, footer, until, at, go, drafts, none, type, saved, putting, reading, fails, lose, killed, signal, agent, edits, moves, scenes, clear, today, NEW, AGENT, tabs, FILES, gates, real } from './saving.mjs';
 const t = H.suite('unsaved-words'); await H.start();
 const J = JSON.stringify, scene = scenes(t), repo = (who, name) => ({ owner: { login: who }, name, full_name: who + '/' + name, default_branch: 'main', private: true });
 
@@ -9,7 +9,7 @@ const J = JSON.stringify, scene = scenes(t), repo = (who, name) => ({ owner: { l
 const listed = async (p, name) => { await p.evaluate(() => { goHome(); document.getElementById('recent-notes').open = true; }); const has = id => p.evaluate(([id, name]) => [...document.querySelectorAll('#' + id + ' button')].some(b => b.value === name && /\(unsaved\)/.test(b.textContent)), [id, name]); return await until(p, () => has('home-list'), 4000) && await until(p, () => has('recent-list'), 2000); };
 const twoTabs = async (files = {}) => {   // two tabs with one note and no signal, words in both; the second one's are saved, the first one's are kept beside it
   const { gh, c, p: a } = await device({ 'Plan.md': '# Plan\n\n', 'B.md': '# B\n', ...files }); await go(a, 'Plan.md'); await H.settle(a, 200); const b = await tab(c); await go(b, 'Plan.md'); await H.settle(b, 200); const cut = await noSignal(c); await a.evaluate(() => { AUTOSAVE_MS = 9e5; });   // (it does not try in the middle of the other one's words: how long those take is up to the machine)
-  await type(a, 'FIRST paragraph.'); await type(b, 'SECOND paragraph.'); await b.waitForTimeout(300); await killed(a); cut.back(); await signal(b); await until(b, () => /SECOND/.test(gh.files['Plan.md'])); await saved(b); return { gh, c, b, aside: Object.keys(await drafts(b)).find(k => /unsaved copy/.test(k)) };
+  await type(a, 'FIRST paragraph.'); await bothKnow(a, b); await type(b, 'SECOND paragraph.'); await b.waitForTimeout(300); await killed(a); cut.back(); await signal(b); await until(b, () => /SECOND/.test(gh.files['Plan.md'])); await saved(b); return { gh, c, b, aside: Object.keys(await drafts(b)).find(k => /unsaved copy/.test(k)) };
 };
 await scene('The tab of the other words closed', async () => {
   const { c, b, aside } = await twoTabs(); await b.locator('#note-tabs [aria-label="Close ' + aside + '"]').click(); await H.settle(b, 300);
@@ -23,7 +23,7 @@ await scene('Too large by now, and hardly any room on the device', async () => {
 await scene('Too large by now, and written in from two tabs', async () => {   // GitHub's answer comes when both have written: the device's copy was shown meanwhile
   const { gh, c, p: a } = await device({ 'Big.md': '# Big\n\n', 'B.md': '# B\n' }), b = await tab(c); for (const p of [a, b]) await go(p, 'Big.md').then(() => H.settle(p, 300)); await go(a, 'B.md'); await saved(a); gh.files['Big.md'] = 'x'.repeat(1100000); gh.touch('agent', agent);
   for (const p of [a, b]) await real(p); await a.evaluate(() => { AUTOSAVE_MS = 9e5; });
-  const big = await hold(c, reading('Big.md')); await a.evaluate(() => { openFile('Big.md'); }); await until(a, async () => big.n > 0 && await path(a) === 'Big.md'); await type(a, 'FIRST paragraph.'); await type(b, 'SECOND paragraph.'); await b.waitForTimeout(100); await killed(b); const before = await drafts(a); big.free();
+  const big = await hold(c, reading('Big.md')); await a.evaluate(() => { openFile('Big.md'); }); await until(a, async () => big.n > 0 && await path(a) === 'Big.md'); await type(a, 'FIRST paragraph.'); await bothKnow(a, b); await type(b, 'SECOND paragraph.'); await b.waitForTimeout(100); await killed(b); const before = await drafts(a); big.free();
   const there = await until(a, async () => /unsaved copy/.test(await path(a) || '')), left = await drafts(a), has = x => Object.values(left).some(y => y.includes(x));
   t.check('two tabs have words for a note that has grown too large to show: the open one keeps its own as a new note, and those of the other one stay', /SECOND/.test(before['Big.md']) && there && /FIRST/.test(await text(a)) && has('FIRST') && has('SECOND'), J([before, there, await path(a), await text(a), left, await said(a)])); await c.close();
 });

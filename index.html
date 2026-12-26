@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-uAuyU8qLkbj4eldf1Jx5/KLJwQ4cj9CooUiVMaGH5P4=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-hXdeS9HfI7/Ds0n/9MKHdOZzf2UNmip57D18Yx2Aq7c=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -53,7 +53,7 @@ body.side-hidden .side-note{display:inline}
 #editor-pane .CodeMirror,.fallback-editor{flex:1;min-height:0;width:100%;max-width:800px;align-self:center;font-family:var(--mono);line-height:1.65}
 #editor-pane .CodeMirror{height:auto;background:var(--bg);color:var(--fg);padding:6px 4px}
 .fallback-editor{border:0;border-radius:0;resize:none;padding:10px 12px}
-.fallback-editor:focus{outline:none}
+.fallback-editor:focus,h2:focus{outline:none}
 .CodeMirror-cursor{border-left-color:var(--fg)}
 .CodeMirror-selected,.CodeMirror ::selection{background:var(--select) !important}
 /* N220 */
@@ -574,7 +574,7 @@ applyTheme(theme);
 	<!-- N601 -->
 	<div id="view-signin">
 		<div class="dlg-body">
-			<h2>Padgit</h2>
+			<h2 tabindex="-1">Padgit</h2>
 			<!-- N233 -->
 			<p id="about">Notes on any device, kept as Markdown files in your own GitHub
 				repository, which AI tools you connect can read.</p>
@@ -3284,7 +3284,7 @@ function saveNow(auto) {
 		if (elsewhere()) return;
 		doc.saveError = err.offline ? "offline" : "failed";
 		if (attempted) unanswered(err, path, text);
-		if (current !== doc && doc.leaving < 2 && doc.path === path && !readDraft(path)) try { keepDraft(path, ownDraft[key], base, doc); } catch {} // N558
+		if (current !== doc && doc.path === path && !readDraft(path)) try { keepDraft(path, ownDraft[key], base, doc); } catch {} // N558
 		if (clashed(err)) {
 			return mergeTheirs(doc, key, err).catch(e => {
 				doc.merged = 0;
@@ -5112,7 +5112,9 @@ function showSignIn(message, info) {
 	$("why-csp").hidden = !filledIn() || brokerAllowed();
 	$("f-session-in").checked = tabOnly;
 	if (message || info || !$("settings").open) [["signin-info", info], ["signin-error", message]].forEach(([id, words]) => { $(id).hidden = !words; tell(id, words || ""); }); // N547
+	var busy = !$("settings").open && document.activeElement !== document.body;
 	openDialog("settings");
+	if (busy) $("view-signin").querySelector("h2").focus(); // N700
 }
 // N635
 async function signInWithToken() {

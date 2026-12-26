@@ -2,7 +2,7 @@
    it meanwhile, and are tried again until they are there; no tab writes over another's; and nothing a tab does after it has slept
    belongs to somebody else's sign-in. */
 import * as H from './harness.mjs';
-import { tab, device, hold, gates, noSignal, API, BROKER, PHONE, CORS, said, text, path, footer, until, at, go, drafts, tabs, none, type, quick, saved, real, forget, slow, agent, moves, reading, putting, asking, killed } from './saving.mjs';
+import { tab, device, hold, gates, noSignal, bothKnow, API, BROKER, PHONE, CORS, said, text, path, footer, until, at, go, drafts, tabs, none, type, quick, saved, real, forget, slow, agent, moves, reading, putting, asking, killed } from './saving.mjs';
 const t = H.suite('saving-review'); await H.start();
 
 /* ===== a note that an agent moves or deletes while somebody writes in it ===== */
@@ -130,11 +130,12 @@ for (const next of ['nobody', 'the second person']) { // Its own renewal was on 
 
 /* ===== the same note in two tabs ===== */
 {
-  const { gh, c, p: a } = await device({ 'Plan.md': '# Plan\n\n', 'B.md': '# B\n' }); await go(a, 'Plan.md'); await H.settle(a, 200); const b = await tab(c); await go(b, 'Plan.md'); await H.settle(b, 200); const net = await noSignal(c);
-  await type(a, 'FIRST paragraph.'); await type(b, 'SECOND paragraph.'); const two = await drafts(a), names = Object.keys(two).sort();
+  const { gh, c, p: a } = await device({ 'Plan.md': '# Plan\n\n', 'B.md': '# B\n' }); await go(a, 'Plan.md'); await H.settle(a, 200); const b = await tab(c); await go(b, 'Plan.md'); await H.settle(b, 200); const net = await noSignal(c); for (const p of [a, b]) await p.evaluate(() => { AUTOSAVE_MS = 9e5; });   // one after the other, as a person writes (in the very same moment: unsaved-words)
+  await type(a, 'FIRST paragraph.'); await bothKnow(a, b); await type(b, 'SECOND paragraph.'); await bothKnow(a, b); const two = await drafts(a), names = Object.keys(two).sort();
   t.check('without a signal: what the second tab writes does not take the place of what the first has written', names.join() === 'Plan (unsaved copy).md,Plan.md' && /FIRST/.test(two[names[0]]) && /SECOND/.test(two[names[1]]), JSON.stringify(two));
   t.check('it says where the other words are, and they have a tab', /Other unsaved words for it are kept as Plan \(unsaved copy\)\.md\./.test(await said(b)) || /Could not reach/.test(await said(b)), await said(b)); t.check('(with its mark)', (await tabs(b)).includes('Plan (unsaved copy) (unsaved)'), JSON.stringify(await tabs(b)));
-  await type(a, ' And on.'); await type(b, ' And more.'); await type(a, ' Again.'); const still = await drafts(a); t.check('both go on writing: two drafts, each with the last words of one tab', Object.keys(still).length === 2 && Object.values(still).some(x => /FIRST paragraph\. And on\. Again\./.test(x)) && Object.values(still).some(x => /SECOND paragraph\. And more\./.test(x)), JSON.stringify(still));
+  for (const [p, words] of [[a, ' And on.'], [b, ' And more.'], [a, ' Again.']]) { await type(p, words); await bothKnow(a, b); } const still = await drafts(a), of = (all, x, y) => Object.keys(all).length === 2 && [x, y].every(r => Object.values(all).some(text => r.test(text))); t.check('both go on writing: two drafts, each with the last words of one tab', of(still, /FIRST paragraph\. And on\. Again\.$/, /SECOND paragraph\. And more\.$/), JSON.stringify(still));
+  for (const x of [' One.', ' Two.', ' Three.']) { await a.evaluate(() => { saveNow(true); }); await until(a, () => a.evaluate(() => !saving)); await bothKnow(a, b); await type(b, x); await bothKnow(a, b); } const tried = await drafts(a); t.check('the first one tries to save now and then while the second is being written in: they stay two', of(tried, /FIRST paragraph\. And on\. Again\.$/, /SECOND paragraph\. And more\. One\. Two\. Three\.$/), JSON.stringify(tried));
   await a.close(); await go(b, 'Plan (unsaved copy).md'); t.check('the copy opens, with a signal or without', /FIRST|SECOND/.test(await text(b)) && await path(b) === 'Plan (unsaved copy).md', JSON.stringify([await path(b), await text(b)]));
   net.back(); await b.click('#btn-save'); t.check('and can be saved as a note of its own', await until(b, () => 'Plan (unsaved copy).md' in gh.files), JSON.stringify([Object.keys(gh.files), await said(b)])); await c.close();
 }

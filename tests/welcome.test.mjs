@@ -12,6 +12,7 @@ for (const [w, h, label] of [[1280, 820, 'desktop'], [390, 780, 'phone'], [320, 
   ctx.on('request', r => { if (/screenshot\.png/.test(r.url())) shots.push(r.url()); });
   const p = await H.page(ctx);
   await p.waitForSelector('#f-signin:not([disabled])');
+  const focus = await p.evaluate(() => document.activeElement.id);   // before anything is pressed here
   const about = (await p.textContent('#about')).replace(/\s+/g, ' ').trim();
   if (label === 'desktop') {
     const count = s => s.split(/(?<=[.!?])\s+/).filter(x => /\w/.test(x));
@@ -59,7 +60,7 @@ for (const [w, h, label] of [[1280, 820, 'desktop'], [390, 780, 'phone'], [320, 
     t.check('in a new tab, so the sign-in screen stays', a && (await a.getAttribute('target')) === '_blank' &&
       /noopener/.test(await a.getAttribute('rel')));
     t.check('Sign in has the focus, so Enter signs in rather than opening the note',
-      (await p.evaluate(() => document.activeElement.id)) === 'f-signin', await p.evaluate(() => document.activeElement.id));
+      focus === 'f-signin', focus);
     t.check('"Forget me" promises no more than PRIVACY.md does', !/nothing is kept on disk/i.test(await p.textContent('#view-signin')) &&
       /sign out before you leave/i.test(await p.textContent('#view-signin')));
     t.check('above the sign-in button', await p.evaluate(() => ['about', 'trust'].every(id =>

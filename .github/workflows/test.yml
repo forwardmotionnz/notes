@@ -47,7 +47,7 @@ jobs:
     needs: plan
     name: suite (${{ matrix.engine }}, part ${{ matrix.part }}, run ${{ matrix.run }})
     runs-on: ubuntu-24.04  # Playwright 1.57 has no WebKit build for ubuntu-latest (26.04)
-    timeout-minutes: 45  # half of the suites, two at a time: about 22 in WebKit, 11 in Chromium
+    timeout-minutes: 45  # half of the suites, two at a time: up to 31 in WebKit, 17 in Chromium
     strategy:
       fail-fast: false
       matrix:

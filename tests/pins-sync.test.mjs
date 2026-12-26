@@ -178,13 +178,15 @@ async function device(gh, opts = {}) {
   // mine.md first: the scan reads it before the pin, and must not undo it later.
   const gh = H.fakeGitHub({ files: { 'mine.md': '# Mine\n', ...files } });
   const ctx = await H.context(gh);
-  let slow = true;
-  await ctx.route('https://api.github.com/repos/**/contents/s/**', async r => { if (slow) await new Promise(res => setTimeout(res, 150)); return r.fallback(); });
+  let answer; const pinned = new Promise(done => { answer = done; });
+  await ctx.route('https://api.github.com/repos/**/contents/s/**', async r => { await pinned; return r.fallback(); });
   const p = await H.page(ctx);
   await H.signIn(p);
   await H.clickRow(p, 'mine.md');
   t.check('mid-scan: a scan is running', await p.evaluate(() => pinScanning));
   await p.click('#btn-pin');
+  for (let i = 0; i < 100 && !/pinned: true/.test(gh.files['mine.md']); i++) await p.waitForTimeout(50);
+  t.check('mid-scan: and still is when the pin is saved', /pinned: true/.test(gh.files['mine.md']) && await p.evaluate(() => pinScanning), gh.files['mine.md']); answer();
   await p.waitForFunction(() => treeState === 'ok' && !pinScanning && !saving, null, { timeout: 30000 });
   await H.settle(p, 500);
   t.check('mid-scan: the pin stays listed', (await pinTabs(p)).includes('mine.md'), JSON.stringify(await pinTabs(p)));

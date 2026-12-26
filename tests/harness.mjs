@@ -754,8 +754,9 @@ export async function realEditor(ctx) {
 /* Wait for the app to settle after an action, instead of a fixed pause:
    at least 150 ms (so a check that something did NOT happen still gives it
    time, even to encode a large note), then until no page of the test (any
-   tab) has had a request in flight for 120 ms, and never longer than `ms`, the
-   pause this replaces. Not for time measured against the app's timers, nor
+   tab) has had a request in flight for 120 ms. No longer than `ms`, the pause
+   this replaces, unless requests are still coming and going then: a slow
+   machine, which gets the time it needs. Not for time measured against the app's timers, nor
    for another tab reacting to a storage event, which makes no request. The app's own timers (autosave
    at 2 s, the status line) are longer than anything this replaces; waits
    for those stay fixed. */
@@ -766,7 +767,7 @@ export async function settle(p, ms) {
   for (;;) {
     await p.waitForTimeout(20);
     const now = Date.now();
-    if (now - start >= ms) return;
+    if (now - start >= ms && (now - start >= ms + 5000 || tabs().every(x => now - x.lastNet >= 250))) return;
     if (now - start >= floor && tabs().every(x => x.inflight === 0 && now - x.lastNet >= 120)) return;
   }
 }

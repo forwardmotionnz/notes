@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Both CSP policies apply. App scripts use hashes and pinned CDN paths;
 connect-src below must name your broker. Update the inline hash after edits. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-sOk0q3wnGceu5sf6cXifXx80ANdVKdqg4Iqk+wTmMTc=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73ktQxeOrob91yhgPcengpZADSsLKX9+OZTF+3VSYow=' 'sha256-avA2jR3pwhw792GF+doIIpQHxGLgaiTW0Bgf0ZEb0PI=' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/ https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js; style-src 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/; connect-src https:; img-src 'self' data: https://avatars.githubusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com https://notes-token-broker.forwardmotionnz.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Padgit</title>
@@ -1779,6 +1779,8 @@ function setLock() {
 	var shut = !!readOnly || moving || !current || current.leaving > 1;
 	if (current) $("placeholder").hidden = true;
 	editor?.setOption("readOnly", shut);
+	// N702
+	if (editor?.getInputField && !canDrag()) ["autocorrect", "autocapitalize", "writingsuggestions"].forEach((k, i) => { editor.getInputField().setAttribute(k, i > 1 ? "false" : isNote(current?.path) ? "on" : "off"); });
 	$("format-toolbar").hidden = !current;
 	$("format-toolbar").querySelectorAll("button").forEach(b => { b.disabled = shut; });
 	drawFoot();
@@ -2696,14 +2698,66 @@ imagePicker.type="file";imagePicker.accept="image/png,image/jpeg,image/gif,image
 imagePicker.onchange=function(){var file=this.files[0];this.value="";if(file)uploadImage(file);};
 imageButton.className="plain ib";imageButton.append(icon("image"));imageButton.title = imageButton.ariaLabel = "Add image";imageButton.onclick=()=>{imagePicker.click();};
 $("format-toolbar").append(imageButton,imagePicker);
+// N703
+var iPhone = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1, shifted, byKey;
+on(document, "keyup", () => { byKey = Date.now() + 200; }, true);
 on(document, "keydown", e=>{
+	byKey = Infinity;
+	shifted = iPhone ? e.key === "Shift" || shifted && e.shiftKey && /^(Enter|Tab)$/.test(e.key) : e.shiftKey; // N704
 	// N318
 	if (e.keyCode === 229 || e.altKey || e.isComposing && !editor.display || !editor || !editBox.contains(e.target)) return;
-	var key = String(e.key).toLowerCase(), kind = key === "b" ? "bold" : key === "i" ? "italic" : key === "k" && e.shiftKey ? "link" : "", done = false;
+	var key = String(e.key).toLowerCase(), kind = key === "b" ? "bold" : key === "i" ? "italic" : key === "k" && e.shiftKey ? "link" : "", done = false, wait = iPhone && e.isTrusted && !e.isComposing;
 	if (e.ctrlKey || e.metaKey) { if (kind && !e.isComposing) { done = true; formatNote(kind); } }
-	else if (key === "tab" || !e.shiftKey) done = linkKey(e.key) || (key === "tab" || key === "enter") && (takeTyped(), listKey(key === "tab", e.shiftKey));
+	else if (key === "tab" || !shifted) {
+		done = linkKey(e.key) || (key === "tab" || key === "enter" && !wait) && (takeTyped(), listKey(key === "tab", shifted));
+		e.codemirrorIgnore = wait && /^(enter|backspace)$/.test(key);
+	}
 	if (done) { halt(e); e.stopPropagation(); }
 }, true);
+// N705
+function phoneKeys(e) {
+	var input = editor.display && editor.display.input, kind = e.inputType, swap = /Repl/.test(kind), shut = input && editor.getOption("readOnly"), at, text, range, drawn;
+	if (input && input.composing && !input.composing.done) return;
+	if (/^insert(Paragraph|LineBreak)$/.test(kind)) {
+		takeTyped();
+		if (!shut && (shifted || !linkKey("Enter") && !listKey())) {
+			if (!input) return;
+			editor.execCommand("newlineAndIndent");
+		}
+		return halt(e);
+	}
+	if (!input || !/^(insert(Replacement)?Text|delete\w+ward)$/.test(kind)) return;
+	range = e.getTargetRanges()[0];
+	text = e.data || e.dataTransfer && e.dataTransfer.getData("text/plain") || "";
+	// N706
+	if (swap && !(range && text && Date.now() < byKey)) return;
+	halt(e);
+	if (shut) return;
+	takeTyped();
+	at = editor.getCursor();
+	if (swap && (literal(at) || /([#@\/]|\]\(|www\.)\S+$/i.test(editor.getLine(at.line).slice(0, at.ch)))) return input.showPrimarySelection();
+	at = editor.listSelections()[0];
+	drawn = editor.getViewport();
+	if (!input.selectionChanged() && (at.from().line < drawn.from || at.to().line >= drawn.to)) range = null;
+	// N707
+	function place(node, offset) {
+		var view = editor.display.view.find(v => v.text.contains(node)), part = new Range();
+		if (!view) return;
+		part.setStart(view.text, 0); part.setEnd(node, offset); part = part.cloneContents();
+		part.querySelectorAll("[cm-text]").forEach(el => { if (el.textContent) el.textContent = el.getAttribute("cm-text"); });
+		return { line: editor.getLineNumber(view.line), ch: part.textContent.length };
+	}
+	editor.operation(() => {
+		var from = range && place(range.startContainer, range.startOffset) || at.from(), to = range && place(range.endContainer, range.endOffset) || at.to(), cmp = CodeMirror.cmpPos;
+		if (cmp(editor.getCursor("from"), from) < 0 || cmp(editor.getCursor("to"), to) > 0) editor.setCursor(to);
+		if (text || cmp(from, to)) editor.replaceRange(text, from, to, text ? "+input" : "+delete");
+		else if (kind[0] === "d") editor.execCommand("delCharBefore");
+		editor.scrollIntoView(null);
+	});
+}
+function literal(at) {
+	return linkBox.isConnected || !isNote(current?.path) || /comment|tag|attribute/.test(editor.getTokenTypeAt(at)) || inCode(edited(), editor.indexFromPos(at)) || editor.getLine(0) === "---" && !/^(---|\.\.\.)$/m.test(editor.getRange({ line: 1, ch: 0 }, at));
+}
 // N255
 if (window.CodeMirror) CodeMirror.defineMode("note", config => {
 	var md = CodeMirror.getMode(config, { name: "markdown", taskLists: true, strikethrough: true });
@@ -2751,6 +2805,11 @@ function ensureEditor() {
 			editor.scrollIntoView(null); editor.focus();
 			if (!plain) { halt(e); editor.getInputField().dispatchEvent(new KeyboardEvent("keydown", e)); }
 		});
+		// N708
+		editor.on("keypress", (cm, e) => {
+			if (!cm.display.input.composing) takeTyped();
+			e.codemirrorIgnore = iPhone && !/['"-]/.test(e.key) && (e.key !== " " || !literal(cm.getCursor()));
+		});
 		// N392
 		[["role", "textbox"], ["aria-multiline", "true"], ["aria-label", "Note text"]].forEach(([k, v]) => { editor.getInputField().setAttribute(k, v); });
 	} else {
@@ -2772,6 +2831,7 @@ function ensureEditor() {
 		}
 		syncDraft();
 	});
+	if (iPhone) on(editBox, "beforeinput", phoneKeys);
 	on(editBox, "input", offerSoon);
 	["keyup", "click", "focusout"].forEach(type => { on(editBox, type, () => { setTimeout(offerLinks); }); });
 	["paste", "drop"].forEach(type => { on(editBox, type, imageEvent, true); });
@@ -4086,7 +4146,7 @@ async function previewImages(items, seq, scope, note, had) {
 // N265
 var noteParser = null, footnotes = new Set();
 function parserFor(text) {
-	function number(kind, id) { return '<sup data-note-foot="' + kind + id + '">' + id + "</sup>"; }
+	function number(kind, id) { return '<sup data-note-foot="' + kind + id.toLowerCase() + '">' + id + "</sup>"; }
 	// N415
 	if (!noteParser) [marked.Lexer.rules.block.gfm, marked.Lexer.rules.inline.gfm].forEach(rules => {
 		Object.entries(rules).forEach(([k, re]) => { if (re.source?.[0] === "^" && !re.global) (rules[k] = RegExp(re, re.flags + "y")).exec = function (s) { this.lastIndex = 0; return RegExp.prototype.exec.call(this, s); }; });
@@ -4101,19 +4161,19 @@ function parserFor(text) {
 		renderer(t) { return "<mark>" + this.parser.parseInline(t.tokens) + "</mark>"; }
 	}, {
 		name: "footref", level: "inline",
-		tokenizer: s => { var m = /^\[\^([^\]\s]+)\]/.exec(s); if (m && footnotes.has(m[1])) return { type: "footref", raw: m[0], id: m[1] }; },
+		tokenizer: s => { var m = /^\[\^([^\]\s]+)\]/.exec(s); if (m && footnotes.has(m[1].toLowerCase())) return { type: "footref", raw: m[0], id: m[1] }; },
 		renderer: t => number("r", t.id)
 	}, {
 		// N402
 		name: "footnote", level: "block", start: s => { var m = footnotes.size && /[^\n]*\n(?:[^\n\S]*\S[^\n]*\n){0,40}?(?=\[\^[^\]\s]+\]:)/y.exec(s); return m ? m[0].length : -1; },
 		tokenizer(s) {
-			var m = /^\[\^([^\]\s]+)\]:[ \t]*/.exec(s); if (!m || !footnotes.has(m[1])) return;
+			var m = /^\[\^([^\]\s]+)\]:[ \t]*/.exec(s); if (!m || !footnotes.has(m[1].toLowerCase())) return;
 			var raw = this.lexer.tokenizer.rules.block.paragraph.exec(s)[0].split(/\n(?=\[\^[^\]\s]+\]:)/)[0];
 			return { type: "footnote", raw: raw, id: m[1], tokens: this.lexer.inline(raw.slice(m[0].length)) };
 		},
 		renderer(t) { return "<p>" + number("d", t.id) + " " + this.parser.parseInline(t.tokens) + "</p>\n"; }
 	}] });
-	footnotes = new Set(Array.from(text.matchAll(/^\[\^([^\]\s<>"'&]+)\]:/gm), m => m[1])); // N582
+	footnotes = new Set(Array.from(text.matchAll(/^\[\^([^\]\s<>"'&]+)\]:/gm), m => m[1].toLowerCase())); // N582, N709
 	return noteParser;
 }
 // N403
@@ -4735,8 +4795,8 @@ function tagFront(text){
 	var m=frontOf(text),lines=m?(m[1]||"").split("\n"):[],start=-1,end=-1,tags=[],safe=!/^---(?:\n|$)/.test(text)||!!m;
 	if(/^\s/.test(lines.find(l=>l.trim()&&!l.trim().startsWith("#"))||""))safe=false;
 	for(var i=0;i<lines.length;i++){
-		if(/^(?:[?:](?:\s|$)|["']tags["']\s*:|tags\s+:|\s*<<:|\s*[\[{])/.test(lines[i]))safe=false;
-		if(!/^tags:/.test(lines[i]))continue;
+		if(/^(?:[?:](?:\s|$)|["']tags["']\s*:|tags\s+:|\s*<<:|\s*[\[{])/i.test(lines[i]))safe=false;
+		if(!/^tags:/i.test(lines[i]))continue; // N709
 		if(start!==-1){safe=false;continue;}start=i;end=i+1;
 		var value=lines[i].slice(5).trim(),values=[];
 		if(value.startsWith("[")&&value.endsWith("]"))values=value.slice(1,-1).trim()?value.slice(1,-1).split(","):[];

@@ -1,5 +1,5 @@
 /* The runner runs every suite in every engine, and never passes by skipping one. */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import * as H from './harness.mjs';
 
@@ -94,5 +94,16 @@ await H.stop();
 const wrong = spawnSync(process.execPath, ['-e', "import('./tests/harness.mjs').then(H => H.start()).then(() => process.exit(0), e => { console.log(String(e)); process.exit(3); })"],
   { cwd: root, env: { ...process.env, NOTES_TEST_ENGINE: 'netscape' }, encoding: 'utf-8', timeout: 60000 });
 t.check('and refuses one it does not know', wrong.status === 3 && /netscape/.test(wrong.stdout), wrong.stdout + wrong.stderr);
+
+// Playwright's WebKit for Linux can fall over by itself (see calm in the harness): only then does a suite start again, and it says so.
+if (here === 'webkit' && process.platform === 'linux') {
+  const fell = env => new Promise(done => { const child = spawn(process.execPath, ['tests/run.mjs', here, '--dir', 'tests/fixtures/again'], { cwd: root, env: { ...process.env, ...env } }); let out = ''; child.stdout.on('data', d => { out += d; }); child.stderr.on('data', d => { out += d; }); child.on('close', code => done({ code, out, again: out.split('Once more from the beginning').length - 1 })); });
+  const [check, off, wait, every, no] = await Promise.all([{ FELL: 'check' }, { FELL: 'break' }, { FELL: 'wait' }, { FELL: 'check', EVERY: '1' }, { FELL: 'no' }].map(fell));
+  t.check('the engine fell over and a check failed: the suite starts again, and says so', check.code === 0 && check.again === 1 && /fell \[webkit\]: 0\/1 passed[^]*fell \[webkit\]: 1\/1 passed/.test(check.out), check.out);
+  t.check('the same when the suite breaks off', off.code === 0 && off.again === 1 && /TimeoutError[^]*fell \[webkit\]: 1\/1 passed/.test(off.out), off.out);
+  t.check('and when it waits for an answer that never comes', wait.code === 0 && wait.again === 1 && /beginning[^]*fell \[webkit\]: 1\/1 passed/.test(wait.out), wait.out);
+  t.check('twice at most: then the run fails', every.code === 1 && every.again === 2 && /FAILED: fell\.test\.mjs/.test(every.out), every.out);
+  t.check('a failure without that stands at once', no.code === 1 && !no.again && /FAILED: fell\.test\.mjs/.test(no.out), no.out);
+}
 
 t.finish();

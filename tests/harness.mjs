@@ -7,7 +7,8 @@
   after one use, as GitHub's do.
 */
 import * as playwright from 'playwright';
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync, readdirSync } from 'fs';
+import { spawn } from 'child_process';
 import { createServer } from 'http';
 import { createHash } from 'crypto';
 import { fileURLToPath } from 'url';
@@ -73,7 +74,7 @@ export function suite(name) {
       console.log('\n' + '='.repeat(60) + `\n${name} [${ENGINE}]: ${results.length - bad.length}/${results.length} passed`);
       if (bad.length) {
         bad.forEach(b => console.log(' FAIL ' + b.n + '  ' + b.detail));
-        process.exitCode = 1;
+        process.exitCode = 1; again();
       }
     },
   };
@@ -245,6 +246,35 @@ export async function relay(ctx, req, res) {
 const asked = new Set(); let stirred = 0;
 async function calm() { for (let i = 0; i < 80 && ([...asked].some(res => !res.headersSent) || site && Date.now() - stirred < 250); i++) await new Promise(r => setTimeout(r, 25)); }
 
+/* It can still fall over while a page is open: then an answer never comes, and a check fails that says nothing about Padgit. Each context has a
+   network process of its own there. A suite that starts sw.js (workers) asks its site through it, so it is looked after: if it has gone before
+   its context was closed, and the suite fails or that context is still open 20 seconds later (evaluate waits for ever), the suite says so and
+   starts again from the beginning, twice at most. Any other failure stands. */
+const watched = new Map(); let fell = false, restarted = false, waited = 0;
+const stat = n => { try { return readFileSync(`/proc/${n}/stat`, 'utf8').match(/^\d+ \((.*)\) (.) (\d+)/); } catch { return null; } };
+const ours = n => { for (let s; n > 1 && (s = stat(n)); n = +s[3]) if (n === process.pid) return true; return false; };
+const runs = n => { const s = stat(n); return !!s && s[2] !== 'Z'; };
+export const networks = () => { try { return readdirSync('/proc').filter(n => /^\d+$/.test(n) && /NetworkProc/.test(stat(n)?.[1]) && runs(n) && ours(+n)); } catch { return []; } };
+const look = () => { const now = [...watched.values()].some(own => !own.every(runs)); fell ||= now; return now; };
+function watch(ctx, own) {
+  if (!process.listenerCount('uncaughtException')) {
+    process.on('uncaughtException', async e => {
+      if (restarted) return; console.error(e);
+      for (let i = 0; i < 20 && !fell; i++) { look(); await new Promise(r => setTimeout(r, 100)); }   // it may still be writing down how it fell
+      if (!again()) process.exit(1);
+    });
+    setInterval(() => { waited = look() ? waited + 1 : 0; if (waited > 20 && !again()) process.exit(1); }, 1000).unref();
+  }
+  watched.set(ctx, own); const shut = ctx.close;
+  ctx.close = async (...x) => { if (!look()) watched.delete(ctx); try { return await shut(...x); } finally { watched.delete(ctx); } };
+}
+function again() {
+  const n = +process.env.NOTES_TEST_AGAIN || 0; if (restarted) return true; if (!fell || n > 1) return false; restarted = true;
+  console.log('\nThe network process of Playwright\u2019s WebKit fell over (see calm in harness.mjs): this says nothing about Padgit. Once more from the beginning:\n');
+  Promise.resolve(browser?.close()).catch(() => {}).then(() => spawn(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, NOTES_TEST_AGAIN: n + 1 } }).on('close', code => process.exit(code ?? 1)));
+  return true;
+}
+
 export async function start() {
   server = createServer(async (req, res) => {
     asked.add(res); stirred = Date.now(); res.once('close', () => { asked.delete(res); stirred = Date.now(); });
@@ -275,7 +305,7 @@ export async function start() {
 }
 
 export async function stop() {
-  await browser?.close();
+  look(); watched.clear(); await browser?.close();
   await new Promise(r => server.close(r));
 }
 
@@ -344,6 +374,7 @@ export function library(url) {
 /* A browser context wired to the fake GitHub. One context is one browser
    profile: tabs in it share localStorage, each tab has its own session. */
 export async function context(gh, opts = {}) {
+  const before = opts.workers ? networks() : [];
   const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 820 },
     // N67: a scene that holds back or fails requests must see them all: only app-offline.test.mjs lets the app start its service worker.
     // https://playwright.dev/docs/service-workers (serviceWorkers: 'block')
@@ -712,7 +743,7 @@ export async function context(gh, opts = {}) {
     return json({ message: 'no route: ' + p }, 404);
   });
 
-  if (ENGINE === 'webkit') { const shut = ctx.close.bind(ctx); ctx.close = async (...x) => { await calm(); return shut(...x); }; }
+  if (ENGINE === 'webkit') { const shut = ctx.close.bind(ctx); ctx.close = async (...x) => { await calm(); return shut(...x); }; if (opts.workers) watch(ctx, networks().filter(n => !before.includes(n))); }
   return ctx;
 }
 

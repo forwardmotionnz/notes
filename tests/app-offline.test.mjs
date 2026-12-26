@@ -98,8 +98,9 @@ const opened = (p, path) => p.waitForFunction(path => current?.path === path && 
   H.setPageEdit(() => '<title>Back soon</title>'); await p.reload(); t.check('a page that is not the app is shown', await title(p) === 'Back soon'); site.now = 'gone'; await p.reload(); t.check('but never kept', await title(p) === 'Padgit 1', await title(p)); await c.close();
 }
 { // It cannot be had, or cannot keep anything: the app is as it was.
-  const refuse = (what, words) => `${what} = () => Promise.reject(new DOMException("no", "${words}"));\n`; version(1);
-  for (const [name, sw] of [['no sw.js on the site', 404], ['a device that is full', refuse('Cache.prototype.put', 'QuotaExceededError')], ['storage refused', refuse('CacheStorage.prototype.open', 'SecurityError')],
+  // A device that is full says so once it has looked, when the rest of what was asked for is there: a worker that ends in the middle of that makes WebKit fall over (calm in harness.mjs).
+  const refuse = (what, words, ms = 0) => `${what} = () => new Promise((_, no) => { setTimeout(no, ${ms}, new DOMException("no", "${words}")); });\n`; version(1);
+  for (const [name, sw] of [['no sw.js on the site', 404], ['a device that is full', refuse('Cache.prototype.put', 'QuotaExceededError', 400)], ['storage refused', refuse('CacheStorage.prototype.open', 'SecurityError')],
     ['a store that stops working later', 'let on = true; addEventListener("activate", () => { on = false; }); for (const f of ["open", "match"]) { const was = CacheStorage.prototype[f]; CacheStorage.prototype[f] = function (...a) { return on ? was.apply(this, a) : Promise.reject(new DOMException("no", "UnknownError")); }; }\n']]) {
     const { c, p, gh } = await device({ sw }); await H.settle(p, 500); await p.reload(); await list(p); const whole = await p.evaluate(() => !!window.marked && !!window.CodeMirror); await H.preview(p, 'Quince.md'); await H.edit(p); await H.setEditor(p, '# Quince\n\nchanged\n'); await p.click('#btn-save'); await p.waitForFunction(() => !saving && !dirty());
     const bad = p.errors.filter(e => sw !== 404 || !/^console: .*(script|sw\.js)/i.test(e)); t.check(`${name}: the app opens and saves as ever`, whole && gh.files['Quince.md'] === '# Quince\n\nchanged\n' && !bad.length, `${whole} ${bad.join(' | ')}`); await c.close();   // the browser itself says that a script is not there

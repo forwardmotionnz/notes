@@ -96,6 +96,7 @@ const DEPTHS = texts => {
 const words = p => p.evaluate(() => editor.getValue());   // after Undo, some browsers select what came back
 const list = p => p.locator('#link-list [role=option]').allTextContents(), open = p => p.locator('#link-list').isVisible();
 const typed = async (p, s) => { await p.keyboard.type(s); await H.settle(p, 60); };
+const asks = p => p.evaluate(() => ['autocorrect', 'autocapitalize', 'writingsuggestions'].map(k => editor.getInputField().getAttribute(k)).join(' '));   // what a phone's keyboard is asked for
 
 const FILES = { 'Home.md': '# Home\n', 'Project plan.md': '# Plan\n', 'Work/Cafe brief.md': 'b\n', 'Work/Plan.md': 'w\n', 'Plan.md': 'p\n', 'Garden/Seeds.md': 's\n', 'Garden/Seeds list.md': 's\n',
   '.hidden/Plan.md': 'h\n', 'plan.png': 'x', 'C# notes.md': 'c\n', '<img src=x onerror=alert(1)>.md': 'i\n', 'Win.md': '- a\r\n- b\r\n' };
@@ -227,6 +228,12 @@ for (const plain of [false, true]) for (const phone of [false, true]) {
     await p.evaluate(v => { editor.setValue(v); editor.focus(); editor.setCursor({ line: 2, ch: 8 }); }, CODE); await p.keyboard.press('Shift+Tab');
     t.check(`${who}: with nothing selected it moves that line only`, await p.evaluate(() => editor.getValue()) === CODE.replace('    if name', '  if name'), JSON.stringify(await p.evaluate(() => editor.getValue())));
   }
+  if (!plain) {
+    t.check(`${who}: ${phone ? 'its keyboard is asked for corrections and capitals' : 'no corrections or capitals are asked for'}`, await asks(p) === (phone ? 'on on false' : 'off off '), await asks(p));
+    // What a keyboard, or the browser's own menu of spelling suggestions, changes by itself is read 80 ms later: a key must not come first.
+    await put(p, 'say teh¦'); await p.evaluate(() => { const s = getSelection(); s.setBaseAndExtent(s.focusNode, s.focusOffset - 3, s.focusNode, s.focusOffset); document.execCommand('insertText', false, 'the'); }); await p.keyboard.press(' '); await H.settle(p, 200);
+    t.check(`${who}: a word put right by the browser, and a key straight after`, await now(p) === 'say the ¦', JSON.stringify(await now(p)));
+  }
   // Leaving the note or the view closes the list.
   await put(p, '¦'); await typed(p, '[[pla'); await p.click('#btn-preview'); await H.settle(p, 80); await p.click('#btn-preview'); await H.settle(p, 80); t.check(`${who}: Preview and back closes it`, !await open(p));
   await put(p, '¦'); await typed(p, '[[pla'); await p.evaluate(() => { current.saved = editor.getValue(); return openFile('Garden/Seeds.md'); }); await p.waitForFunction(() => current?.path === 'Garden/Seeds.md'); await H.edit(p); t.check(`${who}: so does another note`, !await open(p));
@@ -255,6 +262,8 @@ if (H.engine() === 'chromium') {
   await half('x ¦'); await p.evaluate(() => { window.blurs = 0; editor.getInputField().addEventListener('blur', () => { blurs++; }); }); await cdp.send('Input.insertText', { text: 'cd' });
   const finished = await p.evaluate(() => { const was = editor.getValue(), done = editor.display.input.composing?.done; takeTyped(); return [was, done, blurs, editor.getValue()]; });
   t.check('a word finished a moment ago is taken in without letting go of the keyboard', JSON.stringify(finished) === '["x ",true,0,"x cd"]', JSON.stringify(finished));
+  await half('x ¦'); await p.evaluate(() => { blurs = 0; }); await p.keyboard.press('!'); await H.settle(p, 200); const kept = await p.evaluate(() => { const n = blurs; takeTyped(); return [n, editor.getValue()]; }); t.check('nor does a key that comes while a word is held back', JSON.stringify(kept) === '[0,"x cd!"]', JSON.stringify(kept));
+  await half('- say ¦', 'teh'); await cdp.send('Input.insertText', { text: 'the' }); await p.keyboard.press('Enter'); await H.settle(p, 200); const right = await now(p); await p.evaluate(() => { editor.undo(); editor.undo(); }); t.check('a word the keyboard corrects as it is finished is one change, and the list goes on', right === '- say the\n- ¦' && await words(p) === '- say ', JSON.stringify([right, await words(p)]));
   // The star writes the note's properties, and saves.
   await half('# Home\n\nab¦'); await p.locator('#btn-pin').tap(); await H.settle(p, 400);
   t.check('then the star', /^---\npinned: true\n---\n[\s\S]*abcd$/.test(await words(p)) && await words(p) === gh.files['Home.md'], JSON.stringify([await words(p), gh.files['Home.md']]));
@@ -297,5 +306,149 @@ if (H.engine() === 'chromium') for (const how of ['the tick is saved', 'an agent
   for (const w of ['f', 'fl', 'flo', 'flow']) { await cdp.send('Input.imeSetComposition', { text: w, selectionStart: w.length, selectionEnd: w.length }); await p.waitForTimeout(40); }
   const known = await p.evaluate(() => editor.getValue()); go(); await p.waitForFunction(() => !Object.keys(pinBusy).length && !Object.keys(pinReading).length); await p.waitForTimeout(300); await cdp.send('Input.insertText', { text: 'ers ' }); await p.waitForTimeout(300); await p.evaluate(() => saveNow()); await H.settle(p, 500);
   t.check(`a word half typed in Today while ${how}: all its letters are kept`, !/flow/.test(known) && puts > 0 && /(^|\W)flow\s*ers /.test(await words(p)), JSON.stringify([known, await words(p), await H.status(p)])); await c.close();
+}
+/* N68: a phone corrects words and starts sentences with a capital. No browser here corrects anything by itself, so the iPhone's keyboard is played, as WebKit's source tells it.
+   It is asked for a key as the default action of keydown (Backspace) and of keypress (the rest): of a key the page prevented it never hears. And it puts a correction in place of the word
+   by itself, between the keypress and the character that ended the word. handleEditingKeyboardEvent and applyAutocorrectionInternal in
+   https://github.com/WebKit/WebKit/blob/main/Source/WebKit/WebProcess/WebPage/ios/WebPageIOS.mm */
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1', IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
+const keyboard = p => p.evaluate(() => {
+  const f = editor.getInputField ? editor.getInputField() : editor.getWrapperElement(), fixes = { teh: 'the', wont: 'won\u2019t', pla: 'play' }, own = f.selectionStart !== undefined;
+  const before = () => own ? f.value.slice(0, f.selectionStart) : (getSelection().focusNode.data || '').slice(0, getSelection().focusOffset);
+  // What the keyboard does to the text by itself: it says so first, and does it unless the page says no.
+  window.say = (inputType, text, range, done) => {
+    const e = new InputEvent('beforeinput', { inputType, bubbles: true, cancelable: true, data: inputType === 'insertText' ? text : null });
+    if (!own) Object.defineProperties(e, { dataTransfer: { value: inputType === 'insertReplacementText' && text ? { getData: () => text } : null }, getTargetRanges: { value: () => range ? [new StaticRange(range)] : [] } });
+    if (f.dispatchEvent(e)) { done?.(); f.dispatchEvent(new InputEvent('input', { inputType, bubbles: true })); }
+  };
+  window.system = (inputType, from, text) => {
+    if (own) return say(inputType, text, null, () => { f.setRangeText(text, f.selectionStart + from, f.selectionStart, 'end'); });
+    const s = getSelection(), n = s.focusNode, at = s.focusOffset; if (from) s.setBaseAndExtent(n, at + from, n, at);
+    say(inputType, text, s.getRangeAt(0), () => { n.replaceData(at + from, -from, text); s.collapse(n, at + from + text.length); });
+  };
+  window.fix = () => { const word = /[\p{L}\u2019']*$/u.exec(before())[0]; if (Object.hasOwn(fixes, word)) system('insertReplacementText', -word.length, fixes[word]); };
+  window.heard = []; let late = '';
+  addEventListener('keydown', e => { if (e.key === 'Backspace' && !e.defaultPrevented) heard.push(e.key); });
+  addEventListener('keypress', e => {
+    if (e.defaultPrevented) return; heard.push(e.key);
+    if (window.slow && e.key !== 'Enter') { e.preventDefault(); late = e.key; return; }
+    if (/^(Enter|[ .,!?])$/.test(e.key)) fix();
+    if (e.key === ' ' && /[\p{L}\p{N}] $/u.test(before())) { e.preventDefault(); system('deleteContentBackward', -1, ''); system('insertText', 0, '. '); }
+    // "Smart Punctuation", which is on unless the person turned it off: two hyphens become a dash, and quotation marks curl.
+    if (e.key === '-' && before().endsWith('-')) { e.preventDefault(); system('insertText', -1, '\u2014'); }
+    if (/['"]/.test(e.key)) { e.preventDefault(); system('insertText', 0, e.key === '"' ? '\u201c' : '\u2019'); }
+  });
+  // A keyboard that answers only once the key is up.
+  addEventListener('keyup', () => { const key = late; late = ''; if (key) { if (/\W/.test(key)) fix(); system('insertText', 0, key); } });
+  // With a capital due, every key says Shift is down, though nobody pressed it: onKeyDown in https://github.com/facebook/lexical/blob/main/packages/lexical/src/LexicalEvents.ts
+  addEventListener('keydown', e => { if (e.key === 'Shift' && window.due) e.stopImmediatePropagation(); }, true);
+});
+for (const plain of [false, true]) {
+  const who = plain ? 'iPhone, plain editor' : 'iPhone', gh = H.fakeGitHub({ files: { ...FILES, 'data.json': '{}\n' } }), c = await H.context(gh, { noCdn: plain, touch: true, agent: IPHONE, viewport: { width: 390, height: 760 } }), modes = plain ? null : await H.realEditor(c), p = await H.page(c);
+  p.setDefaultTimeout(6000); await H.signIn(p); if (modes) await modes(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); const go = async path => { await p.evaluate(path => openFile(path), path); await p.waitForFunction(path => current?.path === path, path); await H.edit(p); };
+  const due = async (on, key) => { await p.evaluate(on => { window.due = on; }, on); await p.keyboard.press(key); }, write = async (before, keys) => { await put(p, before); await p.keyboard.type(keys); return now(p); };
+  await go('data.json'); const code = plain || await asks(p); await keyboard(p); const kept = await write('¦', 'port: 80  # web'); await go('Home.md');
+  for (const [what, before, after] of ENTER) { await put(p, before); await p.keyboard.press('Enter'); const got = await now(p); t.check(`${who}: Enter: ${what}`, got === after, JSON.stringify(got)); }
+  for (const [what, before, keys, after] of [
+    ['a word is corrected at Enter', 'say ¦', 'teh\n', 'say the\n¦'], ['and in a list, which carries on', '- say ¦', 'teh\nx', '- say the\n- x¦'], ['in a task', '- [x] ¦', 'teh\n', '- [x] the\n- [ ] ¦'],
+  ]) { const got = await write(before, keys); t.check(`${who}: ${what}`, got === after, JSON.stringify(got)); }
+  await put(p, '- a¦'); await due(false, 'Enter'); await due(true, 'Shift+Enter'); t.check(`${who}: a second Enter ends the list, with a capital due`, await now(p) === '- a\n¦', JSON.stringify(await now(p)));
+  await put(p, '- a¦'); await due(false, 'Shift+Enter'); t.check(`${who}: Shift and Enter still give a bare line`, await now(p) === '- a\n¦', JSON.stringify(await now(p)));
+  await put(p, '- a¦'); await due(false, 'Shift+!'); await due(true, 'Shift+Enter'); t.check(`${who}: Enter after a sign carries the list on, with Shift still said to be down`, await now(p) === '- a!\n- ¦', JSON.stringify(await now(p)));
+  await write('- a\n- ¦', 'b'); await due(true, 'Shift+Tab'); const deep = await now(p); await due(false, 'Shift+Tab'); t.check(`${who}: Tab moves an item in with a capital due, and Shift and Tab back out`, deep === '- a\n  - b¦' && await now(p) === '- a\n- b¦', JSON.stringify([deep, await now(p)]));
+  // The notes to choose from after [[: what was typed is what is looked for.
+  await put(p, '¦'); await typed(p, '[[pla'); await due(true, 'Shift+Enter'); t.check(`${who}: Enter picks the note, also while a capital is due`, await now(p) === '[[Plan]]¦', JSON.stringify(await now(p)));
+  if (plain) { t.check(`${who}: no page errors`, p.errors.length === 0, p.errors.join(' | ')); await c.close(); continue; }
+  for (const [key, at] of [[' ', 'x '], ['.', 'in ']]) { await put(p, at + '¦'); await typed(p, '[[pla'); const offered = await list(p); await typed(p, key); t.check(`iPhone: a name being looked for stays as typed, with "${key}" after it`, offered.length > 1 && await now(p) === `${at}[[pla${key}¦`, JSON.stringify([offered, await now(p)])); await p.keyboard.press('Escape'); }
+
+  t.check('iPhone: a note asks for corrections and capitals, and for no words written ahead', await asks(p) === 'on on false', await asks(p)); t.check('iPhone: a file for a program does not', code === 'off off false', code); t.check('iPhone: and two spaces in it stay two', kept === 'port: 80  # web¦', JSON.stringify(kept));
+  for (const [what, before, keys, after] of [
+    ['a word is corrected at the space', 'say ¦', 'teh cat', 'say the cat¦'], ['at a full stop', 'say ¦', 'teh.', 'say the.¦'], ['in the middle of a line', 'say ¦ cat', 'teh ', 'say the ¦ cat'], ['by a longer one', 'I ¦', 'wont ', 'I won\u2019t ¦'],
+    ['in the words of a link', '[say ¦](https://x.org)', 'teh ', '[say the ¦](https://x.org)'], ['in a heading', '# ¦', 'teh ', '# the ¦'], ['on the first line of an empty note', '¦', 'teh ', 'the ¦'], ['under the properties', '---\ntitle: a\n---\n\n¦', 'teh ', '---\ntitle: a\n---\n\nthe ¦'], ['also when three dots end them', '---\ntitle: a\n...\n\n¦', 'teh ', '---\ntitle: a\n...\n\nthe ¦'],
+    ['two spaces make a full stop, as everywhere on it', 'say ¦', 'hi  x', 'say hi. x¦'],
+    ['a word in code stays as typed', '```\nsay ¦\n```', 'teh cat', '```\nsay teh cat¦\n```'], ['at a full stop and at Enter too', '```\n¦\n```', 'teh.teh\n', '```\nteh.teh\n¦\n```'], ['two spaces in code stay two', '```\n¦\n```', 'a  b', '```\na  b¦\n```'], ['in code within a line', 'run `say ¦', 'teh.`', 'run `say teh.`¦'],
+    ['in code in a quote', '> ```\n> ¦\n> ```', 'teh cat  x', '> ```\n> teh cat  x¦\n> ```'], ['in code that is a note itself', '```markdown\n¦\n```', 'teh cat  x', '```markdown\nteh cat  x¦\n```'], ['between the tags of a page', '```xml\n¦\n```', '<a>teh cat</a>', '```xml\n<a>teh cat</a>¦\n```'], ['but not after the code', '> ```\n> a\n> ```\n\n¦', 'teh ', '> ```\n> a\n> ```\n\nthe ¦'],
+    ['in the properties', '---\ntitle: ¦\n---\n', 'teh cat\n', '---\ntitle: teh cat\n¦\n---\n'], ['also before they are finished', '¦', '---\nteh: teh\n', '---\nteh: teh\n¦'],
+    ['in an address', 'see ¦', 'https://x.org/teh cat', 'see https://x.org/teh cat¦'], ['in one that begins with www', 'see ¦', 'www.teh.org cat', 'see www.teh.org cat¦'], ['in the address of a link', '[a](¦', 'teh.md)', '[a](teh.md)¦'], ['also of a finished one', '[a](¦)', 'teh.', '[a](teh.¦)'], ['in a tag', 'see ¦', '#teh cat', 'see #teh cat¦'], ['in the name of a person', 'ask ¦', '@teh cat', 'ask @teh cat¦'], ['in HTML', '¦', '<teh teh.', '<teh teh.¦'],
+    ['three hyphens stay three hyphens', '¦', '---\n', '---\n¦'], ['quotation marks stay straight', 'say ¦', '"it\'s"', 'say "it\'s"¦'],
+  ]) { const got = await write(before, keys); t.check(`iPhone: ${what}`, got === after, JSON.stringify(got)); }
+  // A key the keyboard does not hear of leaves it with a capital, or without one, where the other is due.
+  const hears = async (before, keys) => { await put(p, before); await p.evaluate(() => { heard = []; }); for (const key of keys) await p.keyboard.press(key); return (await p.evaluate(() => heard)).join(); };
+  const all = await hears('say ¦', ['T', 'h', ' ', 'Backspace', '.', 'Enter']), fewer = await hears('```\nsay ¦\n```', ['T', ' ', 'Enter']); t.check('iPhone: its keyboard hears of every key, but not of a space in code', all === 'T,h, ,Backspace,.,Enter' && fewer === 'T,Enter', JSON.stringify([all, fewer]));
+  await p.evaluate(() => { slow = true; }); const slow = [await write('say ¦', 'teh.'), await write('```\n¦\n```', 'teh.')]; await p.evaluate(() => { slow = false; }); t.check('iPhone: the same when the keyboard answers after the key is up', slow[0] === 'say the.¦' && slow[1] === '```\nteh.¦\n```', JSON.stringify(slow));
+  await write('```\n¦\n```', 'teh'); await p.waitForTimeout(250); await p.keyboard.type('.'); t.check('iPhone: a word in code stays after a pause as well', await now(p) === '```\nteh.¦\n```', JSON.stringify(await now(p)));
+  // A suggestion that is tapped is no key: it goes in wherever it is, as one change, and one Undo takes it back.
+  await put(p, '```\nsay teh¦\n```'); await p.waitForTimeout(250); await p.evaluate(() => { window.changes = 0; editor.on('change', () => { changes++; }); fix(); }); await p.waitForFunction(() => changes, null, { timeout: 2000 }).catch(() => {});
+  const tapped = [await now(p), await p.evaluate(() => changes)]; await p.evaluate(() => editor.undo()); t.check('iPhone: a suggestion tapped in code goes in, as one change', JSON.stringify(tapped) === JSON.stringify(['```\nsay the¦\n```', 1]) && await words(p) === '```\nsay teh\n```', JSON.stringify([tapped, await words(p)]));
+  await write('say ¦', 'teh cat'); await p.evaluate(() => editor.undo()); const back = await words(p); await p.evaluate(() => editor.redo()); t.check('iPhone: Undo and Redo with a correction in between', back === 'say ' && await words(p) === 'say the cat', JSON.stringify([back, await words(p)]));
+  /* Writing Tools: the words change without a word to the page, and one correction that brings no text ends it; after that each one can be put back, and brings its text along.
+     replaceContentsOfRangeWithFragment and commit in https://github.com/WebKit/WebKit/blob/main/Source/WebCore/editing/WritingToolsCompositionCommand.cpp, and
+     replaceContentsOfRangeInSession in https://github.com/WebKit/WebKit/blob/main/Source/WebCore/page/writing-tools/WritingToolsController.mm */
+  const read = async () => { await H.settle(p, 200); return p.evaluate(() => { takeTyped(); return editor.getValue(); }); };
+  for (const [what, before, after] of [['a passage', 'Dear Ann\n‹this are a leter from me›\nBye', 'Dear Ann\nThis is a letter from me.\nBye'], ['two lines', 'Dear Ann\n‹this are\na leter from me›\nBye', 'Dear Ann\nThis is a letter from me.\nBye'], ['a whole note', '‹this are a leter from me›', 'This is a letter from me.']]) {
+    await put(p, before); await p.keyboard.press('Shift'); await p.waitForTimeout(250);
+    await p.evaluate(text => { const quiet = e => e.stopImmediatePropagation(), kinds = ['beforeinput', 'input'], s = getSelection(); for (const kind of kinds) addEventListener(kind, quiet, true); document.execCommand('insertHTML', false, text); for (const kind of kinds) removeEventListener(kind, quiet, true); for (const _ of text) s.modify('extend', 'backward', 'character'); say('insertReplacementText', null, s.getRangeAt(0)); }, 'This is a letter from me.');
+    const got = await read(); await p.evaluate(() => editor.undo()); t.check(`iPhone: ${what} written anew by Writing Tools is there, and Undo takes it back`, got === after && await words(p) === before.replace(/[‹›]/g, ''), JSON.stringify([got, await words(p)]));
+  }
+  await put(p, 'this are a leter¦'); await p.waitForTimeout(250); await p.evaluate(() => { const s = getSelection(), n = s.focusNode; for (const [from, to, text] of [[0, 4, 'This'], [5, 8, 'is'], [10, 15, 'letter']]) { s.setBaseAndExtent(n, from, n, to); say('insertReplacementText', text, s.getRangeAt(0), () => { n.replaceData(from, to - from, text); s.collapse(n, from + text.length); }); } });
+  const proof = await read(); t.check('iPhone: several corrections of Writing Tools in one go', proof === 'This is a letter', JSON.stringify(proof));
+  await put(p, 'this are¦'); await p.evaluate(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })); const s = getSelection(), n = s.focusNode; n.data = 'This is'; s.setBaseAndExtent(n, 0, n, 7); say('insertReplacementText', null, s.getRangeAt(0)); });
+  const during = await read(); await put(p, 'say teh¦'); await p.evaluate(() => { const n = getSelection().focusNode; say('insertReplacementText', 'the', null, () => { n.data = 'say the'; }); }); const unsaid = await read(); await p.keyboard.press('Shift');
+  t.check('iPhone: and with a key still said to be down, or without a word on what is replaced', during === 'This is' && unsaid === 'say the', JSON.stringify([during, unsaid]));
+
+  await write('# Home\n\n¦', 'teh '); await p.locator('#btn-save').tap(); await p.waitForFunction(() => !saving && current.savedAt); await H.settle(p, 300); t.check('iPhone: the corrected word is what is saved', gh.files['Home.md'] === '# Home\n\nthe ', JSON.stringify(gh.files['Home.md']));
+  // Backspace, and what is put in over a selection.
+  for (const [what, before, key, after] of [
+    ['Backspace takes a letter', 'ab¦c', 'Backspace', 'a¦c'], ['joins two lines', 'a\n¦b', 'Backspace', 'a¦b'], ['takes an empty line', 'a\n¦\nb', 'Backspace', 'a¦\nb'], ['does nothing at the start', '¦a', 'Backspace', '¦a'], ['takes what is selected', 'a‹b\n\nc›d', 'Backspace', 'a¦d'], ['takes a whole sign', 'a\ud83d\udc4d¦', 'Backspace', 'a¦'],
+    ['a letter takes the place of what is selected', 'a‹b\n\nc›d', 'x', 'ax¦d'], ['of a whole long note', '‹' + 'Words\n'.repeat(3000) + '›', 'x', 'x¦'], ['and leaves the rest of the line as it is', 'a\u00a0b ¦', 'c', 'a\u00a0b c¦'],
+  ]) { await put(p, before); await p.keyboard.press(key); const got = await now(p); t.check(`iPhone: ${what}`, got === after, JSON.stringify(got.slice(0, 90))); }
+  // The editor draws a tab as some spaces, and a letter that cannot be seen as a dot: such a place in the page is not the place in the note.
+  for (const [what, before, keys, after] of [
+    ['a new task under one with a tab', '- [ ]\tone¦', 'Enter t w o', '- [ ]\tone\n- [ ]\ttwo¦'], ['its last word written anew', '- [ ]\tone¦', 'Backspace Backspace Backspace t w o', '- [ ]\ttwo¦'], ['and the tab taken out as well', '- [x]\tone¦', 'Backspace Backspace Backspace Backspace', '- [x]¦'],
+    ['the first word before bold', '-\tcall¦ **Ann**', 'Backspace Backspace Backspace Backspace a s k', '-\task¦ **Ann**'], ['before a link', '1.\tMilk¦ from [[Shop]]', 'Backspace Backspace Backspace Backspace T e a', '1.\tTea¦ from [[Shop]]'], ['in code with two tabs', '```\n\tx = 1\told¦\n```', 'Backspace Backspace Backspace n e w', '```\n\tx = 1\tnew¦\n```'],
+    ['a letter before the tab', '-¦\tcall **Ann**', 'x', '-x¦\tcall **Ann**'], ['at the start of a line that begins with one', 'a\n¦\tcall **Ann**', 'x', 'a\nx¦\tcall **Ann**'], ['a selection up to a tab', '1. one\n‹2.\t›Milk from [[Shop]] today', 'Backspace', '1. one\n¦Milk from [[Shop]] today'], ['from a tab on', 'a **b\t‹c** d› e', 'Backspace', 'a **b\t¦ e'], ['beside a place to break a word', '- so\u00ad¦ft **b** x', 'Backspace', '- so¦ft **b** x'],
+  ]) { await put(p, before); for (const key of keys.split(' ')) await p.keyboard.press(key); const got = await now(p); t.check(`iPhone: beside a tab: ${what}`, got === after, JSON.stringify(got)); }
+  // What the keyboard or a finger has selected in the page is what goes, also where the editor reads that place wrongly.
+  await put(p, '1. one\n2.\tMilk from [[Shop]] today¦'); await p.evaluate(() => { const tab = [...editor.getInputField().querySelectorAll('.cm-tab')].pop().firstChild, w = document.createTreeWalker(editor.getInputField(), 4); let n; while ((n = w.nextNode()) && !n.data.startsWith('2.')); getSelection().setBaseAndExtent(n, 0, tab, tab.data.length); });
+  await p.waitForTimeout(250); await p.keyboard.press('Backspace'); t.check('iPhone: beside a tab: what a finger has selected', await now(p) === '1. one\n¦Milk from [[Shop]] today', JSON.stringify(await now(p)));
+  await put(p, 'one\n\n**two** three¦'); await p.evaluate(() => { document.execCommand('selectAll'); }); await p.waitForTimeout(250); await p.keyboard.press('x'); t.check('iPhone: "Select All" in its own menu, and a letter', await now(p) === 'x¦', JSON.stringify(await now(p)));
+  // Of a very long note only a part is in the page.
+  const long = 'Words here\n'.repeat(5000); for (const [what, before, key, after] of [['all of it selected at its start, and Backspace', '¦' + long, 'Backspace', '¦'], ['the same at its end', long + '¦', 'Backspace', '¦'], ['a letter in place of all of it', '¦' + long, 'x', 'x¦']]) { await put(p, before); await p.evaluate(() => editor.execCommand('selectAll')); await p.keyboard.press(key); const got = await now(p); t.check(`iPhone: a very long note: ${what}`, got === after, got.length + ' ' + JSON.stringify(got.slice(0, 60))); }
+  await put(p, '‹' + long + '›'); await p.evaluate(() => { const n = getSelection().focusNode; getSelection().collapse(n.nodeType === 3 ? n : document.createTreeWalker(n, 4).nextNode(), 0); }); await p.keyboard.press('x'); t.check('iPhone: a very long note: only a letter, where a finger has just put the cursor', (await words(p)).length === long.length + 1, String((await words(p)).length));
+  await put(p, 'one ¦two'); await p.evaluate(() => { getSelection().collapse(getSelection().focusNode, 0); }); await p.keyboard.press('x'); const to = await now(p);
+  await put(p, 'one ¦two'); await p.evaluate(() => { const n = getSelection().focusNode; getSelection().collapse(n, n.data.length); }); await p.keyboard.press('x'); t.check('iPhone: a letter goes where the keyboard has just moved the cursor to', to === 'x¦one two' && await now(p) === 'one twox¦', JSON.stringify([to, await now(p)]));
+  // The editor keeps a character of its own on an empty line: a phone may name that one, or none at all.
+  await put(p, 'a\n¦\nb'); await p.evaluate(() => { const s = getSelection(), n = document.createTreeWalker(s.focusNode.nodeType === 3 ? s.focusNode.parentNode : s.focusNode, 4).nextNode(); s.collapse(n, n.data.length); system('deleteContentBackward', -n.data.length, ''); }); const filler = await now(p); await p.evaluate(() => { system('insertText', 0, ''); });
+  t.check('iPhone: Backspace takes an empty line, whatever it names there, and nothing put in takes nothing', filler === 'a¦\nb' && await now(p) === filler, JSON.stringify([filler, await now(p)]));
+  await put(p, 'say ‹teh› now'); await p.evaluate(() => { const s = getSelection(), r = s.getRangeAt(0), e = new InputEvent('beforeinput', { inputType: 'formatBold', bubbles: true, cancelable: true }); Object.defineProperty(e, 'getTargetRanges', { value: () => [new StaticRange(r)] }); editor.getInputField().dispatchEvent(e); }); t.check('iPhone: Bold in its own menu takes no words away', await words(p) === 'say teh now', JSON.stringify(await words(p)));
+  await put(p, 'one ¦'); await p.evaluate(() => { document.execCommand('insertText', false, 'two'); }); await p.keyboard.press(' '); await H.settle(p, 200); t.check('iPhone: words put in without a key, and a key straight after', await now(p) === 'one two ¦', JSON.stringify(await now(p)));
+  await put(p, 'Words\n'.repeat(60) + '¦'); await p.evaluate(() => { editor.scrollTo(null, editor.charCoords({ line: 60, ch: 0 }, 'local').top - editor.getScrollInfo().clientHeight - 60); }); await p.keyboard.press('x'); t.check('iPhone: the line written in comes into view', await p.evaluate(() => editor.cursorCoords(null, 'window').bottom <= document.getElementById('editor-pane').getBoundingClientRect().bottom + 1));
+  await put(p, '¦' + 'Words\n'.repeat(9000)); await p.evaluate(() => { editor.scrollTo(null, 30000); }); await p.waitForFunction(() => !editor.hasFocus()); await p.keyboard.press('Enter'); t.check('iPhone: Enter with the cursor far out of sight', (await words(p)).startsWith('\nWords'), JSON.stringify((await words(p)).slice(0, 20)));
+  // Another maker's keyboard sends no keys, only text.
+  const line = async () => { if (H.engine() === 'chromium') await (await c.newCDPSession(p)).send('Input.dispatchKeyEvent', { type: 'char', text: '\r' }); else await p.evaluate(() => { document.execCommand('insertParagraph'); }); await H.settle(p, 200); return now(p); };
+  await put(p, '- a¦'); const next = await line(); await put(p, 'in ¦'); await typed(p, '[[pla'); const picked = await line(); t.check('iPhone: a new line put in without a key carries the list on, and picks the note', next === '- a\n- ¦' && picked === 'in [[Plan]]¦', JSON.stringify([next, picked]));
+  await put(p, 'say ¦'); await p.waitForTimeout(250); await p.evaluate(() => { document.execCommand('insertText', false, 'teh'); fix(); }); await H.settle(p, 200); t.check('iPhone: a suggestion tapped before the word was read', await now(p) === 'say the¦', JSON.stringify(await now(p)));
+  if (H.engine() === 'chromium') { // Japanese, say: words are held back until they are finished
+    const cdp = await c.newCDPSession(p), half = async before => { await put(p, before); await p.waitForTimeout(60); await cdp.send('Input.imeSetComposition', { text: 'cd', selectionStart: 2, selectionEnd: 2 }); await H.settle(p, 30); };
+    await half('- a¦'); await cdp.send('Input.insertText', { text: 'cd' }); await p.keyboard.press('Enter'); const one = await now(p); await half('- a¦'); await cdp.send('Input.insertText', { text: 'cd' }); await cdp.send('Input.insertText', { text: ' x' }); await H.settle(p, 200);
+    t.check('iPhone: Enter, and text, straight after a word that was held back', one === '- acd\n- ¦' && await now(p) === '- acd x¦', JSON.stringify([one, await now(p)]));
+    await half('- a¦'); await p.evaluate(() => { window.blurs = 0; editor.getInputField().addEventListener('blur', () => { blurs++; }); }); await p.keyboard.press('!'); await H.settle(p, 100); const held = await p.evaluate(() => { const n = blurs; takeTyped(); return [n, editor.getValue()]; }); await half('- a¦'); await p.keyboard.press('Enter'); await H.settle(p, 200);
+    t.check('iPhone: a key that comes while a word is held back does not let go of the keyboard, and Enter carries the list on', JSON.stringify(held) === '[0,"- acd!"]' && await now(p) === '- acd\n- ¦', JSON.stringify([held, await now(p)]));
+  }
+  if (H.engine() === 'chromium') { const cdp = await c.newCDPSession(p); await put(p, '- a¦'); await p.waitForTimeout(60); await cdp.send('Input.imeSetComposition', { text: 'cd', selectionStart: 2, selectionEnd: 2 }); await H.settle(p, 30); await cdp.send('Input.insertText', { text: 'cd' }); await p.keyboard.press('Backspace'); await H.settle(p, 200); t.check('iPhone: and Backspace straight after such a word', await now(p) === '- ac¦', JSON.stringify(await now(p))); }
+  await put(p, '- a¦'); await p.evaluate(() => applyAccess('Read only')); for (const key of ['Backspace', 'Enter', 'b']) await p.keyboard.press(key); await H.settle(p, 200); const shut = [await words(p), await p.evaluate(() => editor.getInputField().innerText.trim())]; await p.evaluate(() => applyAccess('')); t.check('iPhone: nothing changes in a note that cannot be written to', JSON.stringify(shut) === '["- a","- a"]', JSON.stringify(shut));
+  // Signing out lets go of the note some time before the page goes.
+  await put(p, 'say ¦'); await p.evaluate(() => { window.was = current; current = null; }); await p.keyboard.press(' '); await p.evaluate(() => { current = was; }); t.check('iPhone: a space while the page is being left', p.errors.length === 0, p.errors.join(' | '));
+  // A capital at the start of a line is the phone's own: it cannot be refused, so it has to count.
+  await write('¦', '---\nTags: [garden]\n---\n'); t.check('iPhone: "Tags:" with a capital are tags', await p.evaluate(() => noteTags(edited()).tags.join() + ' ' + JSON.stringify(withTag(edited(), 'work'))) === 'garden "---\\ntags: [\\"garden\\", \\"work\\"]\\n---\\n"', await p.evaluate(() => noteTags(edited()).tags.join() + ' ' + JSON.stringify(withTag(edited(), 'work'))));
+  t.check('iPhone: and such tags written in a way Padgit does not know are left alone', await p.evaluate(() => ['Tags : [a]', '"Tags": [a]'].every(line => withTag('---\n' + line + '\n---\n', 'x') === null)));
+  const foot = []; for (const [mark, text] of [['note', 'Note'], ['Note', 'note']]) { await put(p, `Words[^${mark}] here.\n\n[^${text}]: More of it.\n¦`); await p.locator('#btn-preview').tap(); await p.waitForFunction(() => inPreview() && document.querySelector('#preview p')); foot.push(await p.evaluate(() => [...document.querySelectorAll('#preview sup')].map(el => el.dataset.noteFoot + ':' + el.textContent).join())); await H.edit(p); }
+  t.check('iPhone: and "[^Note]:" belongs to "[^note]", in either order', foot.join(' ') === 'rnote:note,dnote:Note rnote:Note,dnote:note', foot.join(' '));
+  t.check('iPhone: no page errors', p.errors.length === 0, p.errors.join(' | ')); await c.close();
+}
+{ // An iPad says it is a Mac.
+  const c = await H.context(H.fakeGitHub({ files: { ...FILES } }), { touch: true, agent: IPAD, viewport: { width: 1024, height: 768 } }), modes = await H.realEditor(c), p = await H.page(c); await p.addInitScript(() => { Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }); }); await p.reload();
+  await H.signIn(p); await modes(p); await p.waitForFunction(() => treeState === 'ok' && !pinScanning); await p.evaluate(() => openFile('Home.md')); await p.waitForFunction(() => current?.path === 'Home.md'); await H.edit(p); await keyboard(p);
+  await put(p, 'say ¦'); await p.keyboard.type('teh cat'); t.check('iPad: a word is corrected', await now(p) === 'say the cat¦', JSON.stringify(await now(p))); await c.close();
 }
 await H.stop(); t.finish();

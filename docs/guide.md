@@ -71,6 +71,18 @@ name or folder, in any order, then press Enter (arrow keys choose another) or
 tap one. It writes the note's name, with its folders where two notes share it. Escape closes the
 list; just keep typing to link to a note you have not written yet.
 
+**Autocorrect and capitals.** While you write a note on a phone or a tablet, its
+keyboard corrects words and starts sentences with a capital, as in your other
+apps and as the device's own settings say. On an iPhone or iPad, code, the
+properties at the top of a note, tags, addresses and a name you are looking for
+after `[[` stay as you typed them, unless you tap a suggestion. An Android
+keyboard, or one from another maker on an iPhone, does not tell Padgit which
+words it changes, so there it may correct these too; on most, Backspace straight
+afterwards brings your word back. No keyboard lets Padgit refuse a capital: where
+a line of code or a property has to begin with a small letter, tap Shift first.
+Files that are not notes (`.json`, say) are not corrected, and on a computer
+nothing is.
+
 Editor and Preview use a centred reading column on wide screens. Settings →
 **Note text size** changes both at once (Smaller, Normal or Larger), remembers
 the choice in this browser and keeps it after sign-out. Phone text stays at

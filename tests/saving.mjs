@@ -5,8 +5,12 @@ export const said = p => H.status(p), text = p => p.evaluate(() => editor?.getVa
 export const until = async (p, act, ms = 6000) => { for (let i = 0; i < ms / 50; i++) { if (await act()) return true; await p.waitForTimeout(50); } return false; };
 export const at = (p, x) => p.waitForFunction(x => current?.path === x && !opening, x, { timeout: 6000 }).then(() => true, () => false), go = async (p, x) => { await p.evaluate(x => { openFile(x); }, x); return at(p, x); };
 export const drafts = p => p.evaluate(() => Object.fromEntries([localStorage, sessionStorage].flatMap(s => Object.keys(s).filter(k => k.startsWith('notes.draft')).map(k => [k.split(':').pop(), JSON.parse(s.getItem(k)).text]))));
-// Each of two tabs knows what the other one has written down. How soon a browser passes that on is up to it (https://html.spec.whatwg.org/multipage/webstorage.html#concept-storage-broadcast); a person who goes from one to the other is slower.
-export const bothKnow = (a, b) => until(b, async () => { const [x, y] = [await drafts(a), await drafts(b)].map(d => JSON.stringify(Object.entries(d).sort())); return x === y; });
+// Each of two tabs knows what the other one has written down, and has been told of it. How soon a browser passes that on is up to it, in the order in which it was written (https://html.spec.whatwg.org/multipage/webstorage.html#concept-storage-broadcast); a person who goes from one to the other is slower.
+const told = async (from, to) => {
+  const mark = String(Math.random()); await to.evaluate(mark => { addEventListener('storage', e => { if (e.newValue === mark) window.told = mark; }, true); }, mark);
+  await from.evaluate(mark => { localStorage.setItem('tests.told', mark); localStorage.removeItem('tests.told'); }, mark); return until(to, () => to.evaluate(mark => window.told === mark, mark));
+};
+export const bothKnow = async (a, b) => await until(b, async () => { const [x, y] = [await drafts(a), await drafts(b)].map(d => JSON.stringify(Object.entries(d).sort())); return x === y; }) && await told(a, b) && await told(b, a);
 export const tabs = p => p.evaluate(() => [...document.querySelectorAll('#note-tabs span')].map(s => s.textContent)), none = x => !Object.keys(x).length;
 // As somebody types: at the end of the note, a key at a time.
 export const type = async (p, words) => { await p.evaluate(() => { if (inPreview()) readView(false); editor.focus(); const ta = document.getElementById('cm-stub'); ta.setSelectionRange(ta.value.length, ta.value.length); }); await p.keyboard.type(words); };

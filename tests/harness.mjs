@@ -379,6 +379,7 @@ export async function context(gh, opts = {}) {
     // N67: a scene that holds back or fails requests must see them all: only app-offline.test.mjs lets the app start its service worker.
     // https://playwright.dev/docs/service-workers (serviceWorkers: 'block')
     serviceWorkers: opts.workers ? 'allow' : 'block',
+    ...(opts.agent ? { userAgent: opts.agent } : {}),
     ...(opts.touch ? { hasTouch: true, isMobile: true } : {}) });   // a phone: touch, no mouse
   const deploy = opts.deploy === false ? null : { ...DEPLOY, ...(opts.deploy || {}) };
   await ctx.addInitScript(d => { if (d) window.NOTES_DEPLOYMENT = d; }, deploy);

@@ -3526,3 +3526,65 @@ A sign-in runs out while somebody is writing, and this comes up by itself. Its b
 A tick finds that the note was moved, and the next one comes while the note is being read at its new place. From then on the list belongs to
    the new name, so the text with the first tick has to be there before it does. Otherwise the list is drawn from the text before it: the
    first tick seems to be undone, a second one is refused, and Remove does nothing.
+
+## N702
+
+A phone reads what its keyboard is asked for when the text gets the focus. The editor library asks for no corrections and no capitals. In
+   a note both are wanted; in a file for a program (`data.json`, say) every letter is to stay. Words written ahead in grey, which newer
+   phones offer, were not asked for, and would be a word half typed after every letter (N317). A computer is asked for neither, as before.
+
+## N703
+
+An iPhone shows a key to the page first, and its own keyboard hears of it only if the page lets it pass. The library stops every key and
+   puts the letter in itself. So the keyboard never had a word to correct, and did not know that its capital had been used. There the
+   keys are let pass now (Enter and Backspace here, the rest at N708), and the text is taken a step later, when Safari says what it is
+   about to put in (N705). This is how WebKit does it: `handleEditingKeyboardEvent` in WebPageIOS.mm, `_interpretKeyEvent` in
+   WKContentViewInteraction.mm; and other editors have gone the same way (Slate, Lexical, CodeMirror 6). An iPad says it is a Mac, but no Mac has a touch screen. An Android keyboard works by itself anyway,
+   and what it does is read as before (N317).
+   A key made up by the page (N333's, when the cursor was scrolled far out of sight) has no keyboard behind it: it is dealt with at once.
+   `byKey`: a word put in the place of another while a key is down, or just after, is the keyboard's own correction; all others come without one (N706).
+
+## N704
+
+While a capital is due, every key of an iPhone's keyboard says that Shift is down. A Shift that somebody pressed comes as a key of its own
+   first, and counts for the Enter or Tab right after it. Otherwise the second Enter would not end a list, nor Enter choose a note.
+
+## N705
+
+What an iPhone is about to put in, take out, or put in the place of a word is done here instead, through the library: so it is one change
+   like any other, to save, to undo, and for lists and the notes offered after `[[`. Read from the page afterwards, an Enter at the end of a
+   line was lost, and a no-break space came back as a plain one. A word that is held back (Japanese, say) is left to the library until it is
+   finished. Some keyboards of other makers send no keys, only this. The plain editor needs it for Enter alone.
+
+## N706
+
+Only a correction that belongs to a key is dealt with here. A suggestion that is tapped goes in anywhere, as somebody chose it, and is left to
+   Safari and the library, as before. So are Apple's Writing Tools: they change the page without a word, and say at the end that something was
+   replaced, but not with what (`WritingToolsCompositionCommand::commit` in WebKit). Taken for a key's work, that emptied the passage, or the note.
+   Where every letter counts, the keyboard's own correction is refused: in code and HTML, in the properties (also while they are still
+   being written), in a name looked for after `[[`, in an address, in a word with `#`, `@` or `/`, and in a file that is not a note. Code is
+   known by its colour, and by its fences where it has none (in a quote, or in a block of Markdown or HTML). Safari has selected the word
+   by then: unless the cursor goes back behind it at once, the space that follows takes its place.
+   Capitals cannot be refused, so what Padgit looks for counts with them too (N709).
+
+## N707
+
+The keyboard names a place in the page, and the page does not show every letter as it is: a tab is drawn as some spaces, a letter that cannot
+   be seen as a dot, and an empty line keeps a character of the library's own. So the letters before the place are counted as what they stand
+   for. The library's own way to find such a place goes wrong beside a tab in a coloured piece, and the words went in somewhere else.
+   A place in a line that has been drawn anew since is none: then the library's own selection counts. So it does where that reaches further
+   than what is drawn: of a note over 50,000 characters only a part is in the page, and Select all and Backspace took no more than that.
+   Where nothing lies between the two places (an empty line, the middle of a tab), Backspace takes what is before the cursor.
+
+## N708
+
+What a keyboard, or the browser's list of spelling suggestions, puts in by itself is read by the library 80 ms later. A key pressed sooner
+   went into the text from before, and the corrected word was the old one again.
+   On an iPhone the key goes on to the keyboard from here. Not quotation marks and hyphens: "Smart Punctuation" would curl the one and make a
+   dash of the other, also in `---`. Nor a space where every letter counts (N706): of two it would make a full stop.
+
+## N709
+
+A phone starts a line with a capital, so `Tags:` are tags as well. When a tag is added or taken off, the line begins with `tags:` again.
+   And the text of a footnote that begins with `[^Note]:` belongs to `[^note]`: GitHub does not mind the capital either (`map.c` in cmark-gfm).
+   `Www.` is left alone: GitHub makes no link of it.
